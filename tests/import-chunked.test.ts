@@ -5,9 +5,9 @@ import { createHash } from "node:crypto";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { ApiError } from "../src/services/ApiClient";
 import { ImportService } from "../src/services/ImportService";
-import { ImportChunks } from "../src/domain/ImportChunks";
-import type { ImportPreview, ImportedWorkout } from "../src/domain/WorkoutImport";
-import type { Workout } from "../src/lib/types";
+import { ImportChunks } from "@tyaga-app/core/domain/ImportChunks";
+import type { ImportPreview, ImportedWorkout } from "@tyaga-app/core/domain/WorkoutImport";
+import type { Workout } from "@tyaga-app/core/lib/types";
 
 const sets = [8, 8, 7].map((reps) => ({ weight: 100, reps, rir: 2, warmup: false, done: true }));
 /** Год записей: 210 тренировок, 45 разных личных упражнений на файл — больше, чем помещается в один запрос. */
@@ -39,12 +39,12 @@ function memoryStorage() {
 
 async function sandbox() {
   const mf = new Miniflare(convertV4MiniflareOptions({
-    workers: [{ modules: true, scriptPath: "dist/server/index.js", compatibilityDate: "2025-09-27", d1Databases: ["DB"] }],
+    workers: [{ modules: true, scriptPath: "node_modules/@tyaga-app/api-core/dist/server/index.js", compatibilityDate: "2025-09-27", d1Databases: ["DB"] }],
     cf: false,
   }));
   const db = await mf.getD1Database("DB");
-  for (const file of (await readdir("drizzle")).filter((p) => p.endsWith(".sql")).sort())
-    for (const statement of (await readFile("drizzle/" + file, "utf8")).split("--> statement-breakpoint").filter((s) => s.trim()))
+  for (const file of (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((p) => p.endsWith(".sql")).sort())
+    for (const statement of (await readFile("node_modules/@tyaga-app/core/drizzle/" + file, "utf8")).split("--> statement-breakpoint").filter((s) => s.trim()))
       await db.prepare(statement.trim()).run();
   const base = "http://localhost";
   let cookie = "";

@@ -5,7 +5,7 @@ import { ApiError, type ApiClient } from "../src/services/ApiClient";
 import {
   BodyweightDocument,
   type WeightDocument,
-} from "../src/domain/BodyweightDocument";
+} from "@tyaga-app/core/domain/BodyweightDocument";
 const original = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
 afterEach(() => {
   if (original) Object.defineProperty(globalThis, "localStorage", original);

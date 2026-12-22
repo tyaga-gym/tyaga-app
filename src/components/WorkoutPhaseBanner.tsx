@@ -1,5 +1,5 @@
-import { DELOAD_PRESETS, type DeloadMode } from "../domain/DeloadEngine";
-import type { LaidWeekGuide } from "../domain/LaidDupPlan";
+import { DELOAD_PRESETS, type DeloadMode } from "@tyaga-app/core/domain/DeloadEngine";
+import type { LaidWeekGuide } from "@tyaga-app/core/domain/LaidDupPlan";
 
 type Props = {
   laidGuide: LaidWeekGuide | null;

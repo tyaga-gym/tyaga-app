@@ -1,12 +1,12 @@
-import type { AccountProfile } from "../lib/account";
-import { localDate } from "../lib/calendar";
-import type { Draft } from "../lib/draft";
-import { entryName, type ProductData, type Settings, type Workout } from "../lib/model";
+import type { AccountProfile } from "@tyaga-app/core/lib/account";
+import { localDate } from "@tyaga-app/core/lib/calendar";
+import type { Draft } from "@tyaga-app/core/lib/draft";
+import { entryName, type ProductData, type Settings, type Workout } from "@tyaga-app/core/lib/model";
 import { saveFile } from "../lib/saveFile";
-import { getCurrentTheme } from "../lib/theme";
-import { CsvExport } from "../domain/CsvExport";
-import { JournalBackup, type WeightBackup } from "../domain/JournalBackup";
-import { UserPreferences } from "../domain/UserPreferences";
+import { getCurrentTheme } from "@tyaga-app/core/lib/theme";
+import { CsvExport } from "@tyaga-app/core/domain/CsvExport";
+import { JournalBackup, type WeightBackup } from "@tyaga-app/core/domain/JournalBackup";
+import { UserPreferences } from "@tyaga-app/core/domain/UserPreferences";
 
 type UseJournalExportOptions = {
   account: AccountProfile;
@@ -34,7 +34,7 @@ export function useJournalExport({
 }: UseJournalExportOptions) {
   const exportHistory = async () => {
     const todayIso = localDate(new Date(), account.timeZone);
-    const { NutritionStore } = await import("../domain/AdaptiveNutritionEngine");
+    const { NutritionStore } = await import("@tyaga-app/core/domain/AdaptiveNutritionEngine");
     const nutrition = new NutritionStore(account.id).readRaw(todayIso) ?? undefined;
     const preferences = UserPreferences.readLocal(account.id);
     return saveFile(

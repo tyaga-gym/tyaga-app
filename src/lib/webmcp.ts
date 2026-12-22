@@ -7,8 +7,8 @@ import {
   type Workout,
   type Equipment,
   type Settings,
-} from "./model";
-import type { Draft } from "../components/WorkoutView";
+} from "@tyaga-app/core/lib/model";
+import type { Draft } from "@tyaga-app/core/lib/draft";
 
 export function useTrainingTools(state: {
   draft: Draft | null;

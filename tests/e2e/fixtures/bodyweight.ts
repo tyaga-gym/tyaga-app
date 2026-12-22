@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { WeightDocument } from "../../../src/domain/BodyweightDocument";
+import type { WeightDocument } from "@tyaga-app/core/domain/BodyweightDocument";
 export function weightFixture() {
   return { documents: new Map<string, WeightDocument>(), offline: false };
 }

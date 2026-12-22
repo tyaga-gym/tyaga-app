@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { LiveRoom, LiveState } from "./liveRoom";
+import type { LiveRoom, LiveState } from "@tyaga-app/core/lib/liveRoom";
 
 export type LiveRoomApiState = {
   room: LiveRoom | null;

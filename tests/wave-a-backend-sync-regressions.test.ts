@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import initSqlJs from "sql.js";
 import { LocalD1 } from "../src/device/LocalD1";
-import { handleApi, type Env } from "../server/index";
-import { SyncService } from "../server/SyncService";
-import { BackupImportService } from "../server/BackupImportService";
-import { PersonalExerciseFactory } from "../server/PersonalExerciseFactory";
+import { handleApi, type Env } from "@tyaga-app/api-core/index";
+import { SyncService } from "@tyaga-app/api-core/SyncService";
+import { BackupImportService } from "@tyaga-app/api-core/BackupImportService";
+import { PersonalExerciseFactory } from "@tyaga-app/api-core/PersonalExerciseFactory";
 import { replicate } from "../src/lib/replicate";
-import { ImportChunks } from "../src/domain/ImportChunks";
-import { WorkoutImport } from "../src/domain/WorkoutImport";
-import { PendingWorkouts } from "../src/domain/PendingWorkouts";
-import { DEFAULT_SETTINGS, makeWorkout, type Workout } from "../src/lib/model";
+import { ImportChunks } from "@tyaga-app/core/domain/ImportChunks";
+import { WorkoutImport } from "@tyaga-app/core/domain/WorkoutImport";
+import { PendingWorkouts } from "@tyaga-app/core/domain/PendingWorkouts";
+import { DEFAULT_SETTINGS, makeWorkout, type Workout } from "@tyaga-app/core/lib/model";
 
 const APP = "https://localhost";
 
@@ -19,8 +19,8 @@ async function freshDb() {
   const SQL = await initSqlJs();
   const db = new SQL.Database();
   db.exec("PRAGMA foreign_keys = ON");
-  for (const file of (await readdir("drizzle")).filter((f) => f.endsWith(".sql")).sort()) {
-    db.exec(await readFile("drizzle/" + file, "utf8"));
+  for (const file of (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((f) => f.endsWith(".sql")).sort()) {
+    db.exec(await readFile("node_modules/@tyaga-app/core/drizzle/" + file, "utf8"));
   }
   return { sqlDb: db, d1: new LocalD1(db) as unknown as D1Database };
 }

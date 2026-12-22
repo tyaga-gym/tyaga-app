@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Watch, Heart, Flame, Upload, Trash2 } from "lucide-react";
-import type { Workout, WearableSummary } from "../lib/types";
-import type { HealthWorkoutCandidate } from "../domain/AppleHealthImport";
-import { fmt } from "../lib/model";
+import type { Workout, WearableSummary } from "@tyaga-app/core/lib/types";
+import type { HealthWorkoutCandidate } from "@tyaga-app/core/domain/AppleHealthImport";
+import { fmt } from "@tyaga-app/core/lib/model";
 import { api, ApiError } from "../services/ApiClient";
 
 export default function AppleHealthPanel({ workout, onSaved, readOnly = false }: { workout:Workout; onSaved:(w:Workout)=>void; readOnly?:boolean }) {

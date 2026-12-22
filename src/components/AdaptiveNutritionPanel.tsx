@@ -28,11 +28,11 @@ import {
   type NutritionCheckinRecord,
   type NutritionState,
   type TrainingLevel,
-} from "../domain/AdaptiveNutritionEngine";
-import { BiomechanicsProfileStore } from "../domain/BiomechanicsProfile";
-import { DateText } from "../domain/DateText";
-import { isCalendarDate } from "../lib/calendar";
-import { fmt } from "../lib/model";
+} from "@tyaga-app/core/domain/AdaptiveNutritionEngine";
+import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { isCalendarDate } from "@tyaga-app/core/lib/calendar";
+import { fmt } from "@tyaga-app/core/lib/model";
 import { NutritionSync, type NutritionSyncStatus } from "../services/NutritionSync";
 
 const GOAL_META: Array<{ id: GoalMode; label: string; short: string }> = [

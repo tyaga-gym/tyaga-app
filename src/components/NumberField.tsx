@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from "react";
-import { DecimalInput, type DecimalBounds } from "../domain/DecimalInput";
+import { DecimalInput, type DecimalBounds } from "@tyaga-app/core/domain/DecimalInput";
 
 /**
  * Поле числа для калькуляторов: хранит ровно набранный текст, расчёт получает число в границах.

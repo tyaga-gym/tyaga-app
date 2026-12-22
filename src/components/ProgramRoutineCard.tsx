@@ -2,12 +2,12 @@ import { useState } from "react";
 import { CalendarDays, ChevronDown, Copy, Eye, Pencil, Play, Trash2 } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 import { TargetMuscles } from "./MiniBodySilhouette";
-import { LaidDupPlan } from "../domain/LaidDupPlan";
-import { PlanLine } from "../domain/PlanLine";
-import { DAY_NAMES, TrainingProgram, weightSourceSummary } from "../domain/TrainingProgram";
-import { entryName, exerciseForEntry, fmt } from "../lib/model";
-import { quantity } from "../lib/quantity";
-import type { Routine, Workout } from "../lib/types";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
+import { PlanLine } from "@tyaga-app/core/domain/PlanLine";
+import { DAY_NAMES, TrainingProgram, weightSourceSummary } from "@tyaga-app/core/domain/TrainingProgram";
+import { entryName, exerciseForEntry, fmt } from "@tyaga-app/core/lib/model";
+import { quantity } from "@tyaga-app/core/lib/quantity";
+import type { Routine, Workout } from "@tyaga-app/core/lib/types";
 import { LaidRoutineLine } from "./LaidDupPanel";
 
 type Props = {

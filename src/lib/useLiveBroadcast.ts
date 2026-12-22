@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useLiveRoom } from "./liveRoomContext";
-import { LiveBroadcastPolicy } from "../domain/LiveSession";
-import { entryName } from "./catalog";
-import { storedDraftId, type Draft } from "./draft";
+import { LiveBroadcastPolicy } from "@tyaga-app/core/domain/LiveSession";
+import { entryName } from "@tyaga-app/core/lib/catalog";
+import { storedDraftId, type Draft } from "@tyaga-app/core/lib/draft";
 
 /**
  * Передаёт состояние идущей тренировки в комнату. Правка сохранённой тренировки не транслируется.

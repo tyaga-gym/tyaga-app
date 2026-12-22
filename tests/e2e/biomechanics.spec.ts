@@ -1,16 +1,16 @@
-import { newDraft } from "../../src/lib/draft";
-import type { MachineInstance } from "../../src/lib/types";
-import { MachineRegistry } from "../../src/domain/MachineRegistry";
+import { newDraft } from "@tyaga-app/core/lib/draft";
+import type { MachineInstance } from "@tyaga-app/core/lib/types";
+import { MachineRegistry } from "@tyaga-app/core/domain/MachineRegistry";
 import { test, expect, type Page } from "@playwright/test";
 import {
   DEFAULT_SETTINGS,
   addCalendarDays,
   localDate,
   makeWorkout,
-} from "../../src/lib/model";
+} from "@tyaga-app/core/lib/model";
 import { mockWeights } from "./fixtures/bodyweight";
 import { mockImportRuns } from "./fixtures/importRuns";
-import type { Workout } from "../../src/lib/types";
+import type { Workout } from "@tyaga-app/core/lib/types";
 
 const today = localDate(new Date(), "UTC");
 

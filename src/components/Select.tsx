@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Check, ChevronDown } from "lucide-react";
-import { matchesSearch } from "../lib/search";
+import { matchesSearch } from "@tyaga-app/core/lib/search";
 
 export type SelectOption = {
   value: string;

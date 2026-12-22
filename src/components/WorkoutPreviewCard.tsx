@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Activity, ChevronDown, Flame, ShieldCheck, Sparkles, Zap } from "lucide-react";
-import { WorkoutPreview, type PreviewMuscleImpact } from "../domain/WorkoutPreview";
-import { fmt, localDate, type Muscle, type Workout } from "../lib/model";
+import { WorkoutPreview, type PreviewMuscleImpact } from "@tyaga-app/core/domain/WorkoutPreview";
+import { fmt, localDate, type Muscle, type Workout } from "@tyaga-app/core/lib/model";
 import { useLiveClock, useStorageRevision } from "../lib/useNow";
 import { MiniBodySilhouette } from "./MiniBodySilhouette";
 

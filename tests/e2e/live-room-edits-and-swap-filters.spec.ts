@@ -2,7 +2,7 @@ import { test, expect, type BrowserContext, type Page } from "@playwright/test";
 import { nav, round01Fixture, startWith, doneWorkout, openExerciseSwap } from "./fixtures/round01";
 import { liveMock, mockLive, roomWithPartner, type LiveMock } from "./fixtures/live";
 import { smallInDialog, clipped } from "./fixtures/touch";
-import type { Workout } from "../../src/lib/types";
+import type { Workout } from "@tyaga-app/core/lib/types";
 
 /**
  * Раунд 9: R09-REQ01…REQ05 на телефоне (390×844, 360×800, 320×640), приложение на подставных ответах.

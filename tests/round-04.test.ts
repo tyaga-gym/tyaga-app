@@ -4,18 +4,18 @@ import { readFile, readdir } from "node:fs/promises";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { DecimalInput } from "../src/domain/DecimalInput";
-import { DeloadPlan } from "../src/domain/DeloadPlan";
-import { DeloadEngine, DELOAD_PRESETS } from "../src/domain/DeloadEngine";
-import { OneRepMaxFormulas } from "../src/domain/OneRepMaxFormulas";
-import { TimeZoneChoices } from "../src/domain/TimeZoneChoices";
-import { TrainingProgram } from "../src/domain/TrainingProgram";
-import { WarmupLadderCalculator } from "../src/domain/WarmupLadderCalculator";
-import { MUSCLES } from "../src/data/muscles";
-import { ExerciseSearchRank } from "../src/domain/ExerciseSearchRank";
-import { normalizeSearch } from "../src/lib/search";
-import { estimatedOneRepMax, exerciseById, exerciseCatalog, makeWorkout } from "../src/lib/model";
-import type { Routine, Workout } from "../src/lib/types";
+import { DecimalInput } from "@tyaga-app/core/domain/DecimalInput";
+import { DeloadPlan } from "@tyaga-app/core/domain/DeloadPlan";
+import { DeloadEngine, DELOAD_PRESETS } from "@tyaga-app/core/domain/DeloadEngine";
+import { OneRepMaxFormulas } from "@tyaga-app/core/domain/OneRepMaxFormulas";
+import { TimeZoneChoices } from "@tyaga-app/core/domain/TimeZoneChoices";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
+import { WarmupLadderCalculator } from "@tyaga-app/core/domain/WarmupLadderCalculator";
+import { MUSCLES } from "@tyaga-app/core/data/muscles";
+import { ExerciseSearchRank } from "@tyaga-app/core/domain/ExerciseSearchRank";
+import { normalizeSearch } from "@tyaga-app/core/lib/search";
+import { estimatedOneRepMax, exerciseById, exerciseCatalog, makeWorkout } from "@tyaga-app/core/lib/model";
+import type { Routine, Workout } from "@tyaga-app/core/lib/types";
 import OneRepMaxCalculator from "../src/components/OneRepMaxCalculator";
 import PlateCalculator from "../src/components/PlateCalculator";
 import { WarmupModal } from "../src/components/WarmupModal";
@@ -165,12 +165,12 @@ test("R04-REQ08: у группы мышц одно название на все�
 
 async function sandbox(email = "r4@example.test") {
   const mf = new Miniflare(convertV4MiniflareOptions({
-    workers: [{ modules: true, scriptPath: "dist/server/index.js", compatibilityDate: "2025-09-27", d1Databases: ["DB"] }],
+    workers: [{ modules: true, scriptPath: "node_modules/@tyaga-app/api-core/dist/server/index.js", compatibilityDate: "2025-09-27", d1Databases: ["DB"] }],
     cf: false,
   }));
   const db = await mf.getD1Database("DB");
-  for (const file of (await readdir("drizzle")).filter((p) => p.endsWith(".sql")).sort())
-    for (const statement of (await readFile("drizzle/" + file, "utf8")).split("--> statement-breakpoint").filter((s) => s.trim()))
+  for (const file of (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((p) => p.endsWith(".sql")).sort())
+    for (const statement of (await readFile("node_modules/@tyaga-app/core/drizzle/" + file, "utf8")).split("--> statement-breakpoint").filter((s) => s.trim()))
       await db.prepare(statement.trim()).run();
   const base = "http://localhost";
   const owner = "user-r4";

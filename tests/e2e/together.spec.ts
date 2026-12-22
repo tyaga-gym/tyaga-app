@@ -2,9 +2,9 @@ import { mockWeights } from "./fixtures/bodyweight";
 import { liveMock, liveState, member, mockLive, ROOM_CODE, roomWithPartner, UNKNOWN_CODE } from "./fixtures/live";
 import { mockImportRuns } from "./fixtures/importRuns";
 import { test, expect, type Page } from "@playwright/test";
-import { DEFAULT_SETTINGS, makeWorkout } from "../../src/lib/model";
-import type { FriendsData } from "../../src/domain/FriendsService";
-import type { LiveRoom } from "../../src/lib/liveRoom";
+import { DEFAULT_SETTINGS, makeWorkout } from "@tyaga-app/core/lib/model";
+import type { FriendsData } from "@tyaga-app/core/domain/FriendsService";
+import type { LiveRoom } from "@tyaga-app/core/lib/liveRoom";
 
 // Все запросы перехвачены: ни настоящие пользователи, ни прод-D1 здесь не затрагиваются.
 async function fixture(page: Page, options: { room?: LiveRoom | null; signedIn?: boolean; saved?: boolean } = {}) {

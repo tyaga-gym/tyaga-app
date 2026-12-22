@@ -8,16 +8,16 @@ import {
   generateSQLiteMigration,
   type DrizzleSQLiteSnapshotJSON,
 } from "drizzle-kit/api";
-import * as schema from "../db/schema";
+import * as schema from "@tyaga-app/core/schema";
 import { setup } from "./fixtures/api";
-import { MachineRegistry } from "../src/domain/MachineRegistry";
-import { LiveStateBuilder } from "../src/domain/LiveSession";
-import { JournalBackup } from "../src/domain/JournalBackup";
-import { DEFAULT_SETTINGS, entryName, makeWorkout } from "../src/lib/model";
+import { MachineRegistry } from "@tyaga-app/core/domain/MachineRegistry";
+import { LiveStateBuilder } from "@tyaga-app/core/domain/LiveSession";
+import { JournalBackup } from "@tyaga-app/core/domain/JournalBackup";
+import { DEFAULT_SETTINGS, entryName, makeWorkout } from "@tyaga-app/core/lib/model";
 import { LocalD1 } from "../src/device/LocalD1";
-import { SyncService } from "../server/SyncService";
-import type { LiveRoom } from "../src/lib/liveRoom";
-import type { MachineInstance, ProductData, Workout } from "../src/lib/types";
+import { SyncService } from "@tyaga-app/api-core/SyncService";
+import type { LiveRoom } from "@tyaga-app/core/lib/liveRoom";
+import type { MachineInstance, ProductData, Workout } from "@tyaga-app/core/lib/types";
 
 type Journal = {
   entries: { idx: number; when: number; tag: string; breakpoints: boolean }[];
@@ -29,7 +29,7 @@ const snapshot = async (path: string) =>
   JSON.parse(await readFile(path, "utf8")) as DrizzleSQLiteSnapshotJSON;
 
 async function migrationFiles() {
-  return (await readdir("drizzle")).filter((file) => file.endsWith(".sql")).sort();
+  return (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((file) => file.endsWith(".sql")).sort();
 }
 
 function rows(db: Database, query: string) {
@@ -43,7 +43,7 @@ async function applyByFilename(db: Database, files: string[]) {
     if (applied.has(file)) continue;
     db.exec("BEGIN");
     try {
-      db.exec(await readFile(`drizzle/${file}`, "utf8"));
+      db.exec(await readFile(`node_modules/@tyaga-app/core/drizzle/${file}`, "utf8"));
       db.run("INSERT INTO d1_migrations(name) VALUES (?)", [file]);
       db.exec("COMMIT");
     } catch (error) {
@@ -63,11 +63,11 @@ const seedCommon = (db: Database) => db.exec(`
 `);
 
 test("SETUP: both published 0010 files and original snapshots retain their provenance", async () => {
-  assert.equal(sha256(await readFile(`drizzle/${roomsFile}`)), "09938ab09d9bb0d81750fad6c3c6115d16eb1faedeb7970ff3ef069eadfc9a3d");
-  assert.equal(sha256(await readFile(`drizzle/${machinesFile}`)), "91f6eb0effb0e109e05702fbeffbf07341d1363ccf47a5132fb196ee66f77eb9");
-  assert.equal(sha256(await readFile("drizzle/meta/0010_snapshot.json")), "bd31820cd90d2e78203a4c136451742113f4ba4405686104420971fe297c0367");
-  assert.equal(sha256(await readFile("drizzle/provenance/0010_machines_snapshot.original.json")), "a4e6aa9adaa1cf0446c0cc14bb97da72d96c74a7aad636affc70b838320a84b8");
-  const journal = JSON.parse(await readFile("drizzle/meta/_journal.json", "utf8")) as Journal;
+  assert.equal(sha256(await readFile(`node_modules/@tyaga-app/core/drizzle/${roomsFile}`)), "09938ab09d9bb0d81750fad6c3c6115d16eb1faedeb7970ff3ef069eadfc9a3d");
+  assert.equal(sha256(await readFile(`node_modules/@tyaga-app/core/drizzle/${machinesFile}`)), "91f6eb0effb0e109e05702fbeffbf07341d1363ccf47a5132fb196ee66f77eb9");
+  assert.equal(sha256(await readFile("node_modules/@tyaga-app/core/drizzle/meta/0010_snapshot.json")), "bd31820cd90d2e78203a4c136451742113f4ba4405686104420971fe297c0367");
+  assert.equal(sha256(await readFile("node_modules/@tyaga-app/core/drizzle/provenance/0010_machines_snapshot.original.json")), "a4e6aa9adaa1cf0446c0cc14bb97da72d96c74a7aad636affc70b838320a84b8");
+  const journal = JSON.parse(await readFile("node_modules/@tyaga-app/core/drizzle/meta/_journal.json", "utf8")) as Journal;
   assert.deepEqual(journal.entries.map((entry) => entry.idx), journal.entries.map((_, index) => index));
   assert.equal(new Set(journal.entries.map((entry) => entry.tag)).size, journal.entries.length);
   assert.equal(journal.entries[10].tag, "0010_live_rooms");
@@ -75,9 +75,9 @@ test("SETUP: both published 0010 files and original snapshots retain their prove
   assert.equal(journal.entries[11].tag, "0010_machines");
   assert.equal(journal.entries[11].when, 1794468210926);
   assert.deepEqual((await migrationFiles()).slice(0, 12), journal.entries.slice(0, 12).map((entry) => `${entry.tag}.sql`));
-  const rooms = await snapshot("drizzle/meta/0010_snapshot.json");
-  const machines = await snapshot("drizzle/provenance/0010_machines_snapshot.original.json");
-  const combined = await snapshot("drizzle/meta/0011_snapshot.json");
+  const rooms = await snapshot("node_modules/@tyaga-app/core/drizzle/meta/0010_snapshot.json");
+  const machines = await snapshot("node_modules/@tyaga-app/core/drizzle/provenance/0010_machines_snapshot.original.json");
+  const combined = await snapshot("node_modules/@tyaga-app/core/drizzle/meta/0011_snapshot.json");
   assert.equal(combined.prevId, rooms.id);
   assert.notEqual(combined.id, rooms.id);
   assert.notEqual(combined.id, machines.id);
@@ -88,8 +88,8 @@ test("SETUP: both published 0010 files and original snapshots retain their prove
 });
 
 test("SETUP: Drizzle emits the additive 0012 email index and 0013 session device columns", async () => {
-  const combined = await snapshot("drizzle/meta/0011_snapshot.json");
-  const latest = await snapshot("drizzle/meta/0012_snapshot.json");
+  const combined = await snapshot("node_modules/@tyaga-app/core/drizzle/meta/0011_snapshot.json");
+  const latest = await snapshot("node_modules/@tyaga-app/core/drizzle/meta/0012_snapshot.json");
   const current = await generateSQLiteDrizzleJson(schema, combined.id);
   const diffFrom11 = await generateSQLiteMigration(combined, current);
   assert.ok(diffFrom11.includes("CREATE UNIQUE INDEX `idx_accounts_email` ON `accounts` (`email`);"));
@@ -134,7 +134,7 @@ for (const branch of ["empty", "rooms-only", "machines-only"] as const) {
         assert.deepEqual(rows(db, "SELECT payload FROM machine_models WHERE id='setup-model'"), [['{"sentinel":"immutable-model"}']]);
       }
       const tableNames = new Set(rows(db, "SELECT name FROM sqlite_master WHERE type='table'").map((row) => row[0]));
-      const combined = await snapshot("drizzle/meta/0011_snapshot.json");
+      const combined = await snapshot("node_modules/@tyaga-app/core/drizzle/meta/0011_snapshot.json");
       for (const name of Object.keys(combined.tables)) assert.ok(tableNames.has(name), name);
       assert.equal(rows(db, "SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'sync_machine_%'").length, 6);
       for (const index of ["idx_accounts_email", "idx_live_members_account", "idx_live_members_code", "idx_machines_owner"]) {

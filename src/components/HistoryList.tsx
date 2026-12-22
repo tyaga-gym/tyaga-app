@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useReducedMotion } from "motion/react";
 import { ArrowUp, Search, X } from "lucide-react";
-import type { Workout } from "../lib/types";
-import { HistoryFilter, type HistoryQuery } from "../domain/HistoryFilter";
-import { HistoryInsights } from "../domain/HistoryInsights";
-import { DateText } from "../domain/DateText";
-import { VolumeLabel } from "../domain/VolumeLabel";
-import { quantity, quantityWord } from "../lib/quantity";
+import type { Workout } from "@tyaga-app/core/lib/types";
+import { HistoryFilter, type HistoryQuery } from "@tyaga-app/core/domain/HistoryFilter";
+import { HistoryInsights } from "@tyaga-app/core/domain/HistoryInsights";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
+import { quantity, quantityWord } from "@tyaga-app/core/lib/quantity";
 
 const IN_MONTH = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
 const previousMonth = (key: string) => {

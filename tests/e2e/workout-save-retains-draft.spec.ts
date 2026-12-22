@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { PersonalExerciseFactory } from "../../server/PersonalExerciseFactory";
+import { PersonalExerciseFactory } from "@tyaga-app/api-core/PersonalExerciseFactory";
 import { mark, nav, round01Fixture, startWith } from "./fixtures/round01";
 
 const BENCH = "Жим штанги лёжа";

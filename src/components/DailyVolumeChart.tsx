@@ -5,9 +5,9 @@ import {
   localDate,
   volumeSummary,
   type Workout,
-} from "../lib/model";
-import { DateText } from "../domain/DateText";
-import { VolumeLabel } from "../domain/VolumeLabel";
+} from "@tyaga-app/core/lib/model";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
 
 /** Interactive 28-day daily tonnage chart: click bars or pick any date via the accessible select + live readout. */
 export default function DailyVolumeChart({

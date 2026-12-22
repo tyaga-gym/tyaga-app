@@ -1,9 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { nav, round01Fixture, startWith, mark, NOW } from "./fixtures/round01";
-import { makeWorkout } from "../../src/lib/model";
-import { TrainingProgram } from "../../src/domain/TrainingProgram";
-import type { Workout } from "../../src/lib/types";
+import { makeWorkout } from "@tyaga-app/core/lib/model";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
+import type { Workout } from "@tyaga-app/core/lib/types";
 
 /**
  * Раунд 7: R07-REQ01…REQ05 на телефоне (390×844 и 360×800), приложение на подставных ответах.

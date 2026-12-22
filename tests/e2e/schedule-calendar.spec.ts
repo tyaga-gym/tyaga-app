@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import type { AccountProfile } from "../../src/lib/account";
-import type { ProductData, Routine, Workout } from "../../src/lib/types";
+import type { AccountProfile } from "@tyaga-app/core/lib/account";
+import type { ProductData, Routine, Workout } from "@tyaga-app/core/lib/types";
 import { mockWeights } from "./fixtures/bodyweight";
 import { mockLive } from "./fixtures/live";
 

@@ -1,9 +1,9 @@
 // Keeps the phone's offline journal and the Cloudflare account in step:
 // local changes go up, cloud changes come down, the newer edit wins.
 import { api } from "../services/ApiClient";
-import { browserTimeZone } from "../lib/calendar";
+import { browserTimeZone } from "@tyaga-app/core/lib/calendar";
 import { replicate, type SyncPage } from "../lib/replicate";
-import type { AccountProfile } from "../lib/account";
+import type { AccountProfile } from "@tyaga-app/core/lib/account";
 
 export const CLOUD_URL = (import.meta.env?.VITE_CLOUD_URL ?? "").replace(/\/$/, "");
 export type CloudState = {

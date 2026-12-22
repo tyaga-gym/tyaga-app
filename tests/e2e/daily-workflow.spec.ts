@@ -3,9 +3,9 @@ import { mockLive } from "./fixtures/live";
 import { mockImportRuns } from "./fixtures/importRuns";
 import { test, expect, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
-import { DEFAULT_SETTINGS, makeWorkout } from "../../src/lib/model";
+import { DEFAULT_SETTINGS, makeWorkout } from "@tyaga-app/core/lib/model";
 import { mockWeights, weightFixture } from "./fixtures/bodyweight";
-import type { FriendsData } from "../../src/domain/FriendsService";
+import type { FriendsData } from "@tyaga-app/core/domain/FriendsService";
 test.use({ timezoneId: "Europe/Saratov" });
 
 const NOW = new Date("2026-11-10T12:00:00Z");

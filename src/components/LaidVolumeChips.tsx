@@ -1,4 +1,4 @@
-import { LaidDupPlan, type LaidVolumeSummary } from "../domain/LaidDupPlan";
+import { LaidDupPlan, type LaidVolumeSummary } from "@tyaga-app/core/domain/LaidDupPlan";
 
 /** Each exercise counts once per muscle, even when it appears in both lists. */
 export default function LaidVolumeChips({ volume, baseline }: { volume: LaidVolumeSummary; baseline: LaidVolumeSummary }) {

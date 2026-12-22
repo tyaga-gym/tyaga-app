@@ -1,9 +1,9 @@
 import { useState, type RefObject } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { Bell, RotateCcw, Trash2, X } from "lucide-react";
-import { WorkoutRestTimer } from "../../domain/WorkoutRestTimer";
-import { WorkoutUndo } from "../../domain/WorkoutUndo";
-import type { Draft } from "../../lib/draft";
+import { WorkoutRestTimer } from "@tyaga-app/core/domain/WorkoutRestTimer";
+import { WorkoutUndo } from "@tyaga-app/core/domain/WorkoutUndo";
+import type { Draft } from "@tyaga-app/core/lib/draft";
 import type { RestTimerState } from "../../services/RestTimerService";
 import { WorkoutRestBar } from "./WorkoutRestBar";
 

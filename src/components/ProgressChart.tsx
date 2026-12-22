@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { m, useReducedMotion } from "motion/react";
-import { ProgressSeries, type ChartPoint } from "../domain/ProgressSeries";
-import { fmt } from "../lib/model";
-import { DateText } from "../domain/DateText";
+import { ProgressSeries, type ChartPoint } from "@tyaga-app/core/domain/ProgressSeries";
+import { fmt } from "@tyaga-app/core/lib/model";
+import { DateText } from "@tyaga-app/core/domain/DateText";
 
 /** Fixed-height responsive plot with area gradient, crosshair readout and keyboard/touch selection. */
 export default function ProgressChart({

@@ -1,10 +1,10 @@
-import type { AnalysisOptions } from "../domain/TrainingAnalytics";
+import type { AnalysisOptions } from "@tyaga-app/core/domain/TrainingAnalytics";
 import { useMemo, useState } from "react";
 import { m, AnimatePresence, useReducedMotion } from "motion/react";
 import { BookOpen, Dumbbell, Flame } from "lucide-react";
 import BodyMap from "./BodyMap";
-import { AnatomyPresenter, type AnatomyPart } from "../domain/AnatomyPresenter";
-import { VolumeLandmarksCalculator } from "../domain/VolumeLandmarks";
+import { AnatomyPresenter, type AnatomyPart } from "@tyaga-app/core/domain/AnatomyPresenter";
+import { VolumeLandmarksCalculator } from "@tyaga-app/core/domain/VolumeLandmarks";
 import {
   ANATOMICAL_MUSCLES,
   MUSCLES,
@@ -14,9 +14,9 @@ import {
   type Muscle,
   type MuscleLoad,
   type Workout,
-} from "../lib/model";
-import { quantity } from "../lib/quantity";
-import { CHEST_HEADS, DELTOID_HEADS } from "../data/muscles";
+} from "@tyaga-app/core/lib/model";
+import { quantity } from "@tyaga-app/core/lib/quantity";
+import { CHEST_HEADS, DELTOID_HEADS } from "@tyaga-app/core/data/muscles";
 import "../styles/progress.css";
 
 interface HeadStat {

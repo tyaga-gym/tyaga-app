@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { UserPreferences, type UserPreferencesPayload } from "../domain/UserPreferences";
+import { UserPreferences, type UserPreferencesPayload } from "@tyaga-app/core/domain/UserPreferences";
 import { PreferencesSync } from "../services/PreferencesSync";
 
 const PREFERENCE_EVENTS = [

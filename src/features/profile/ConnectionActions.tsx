@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Check, UserPlus, UserMinus, X } from "lucide-react";
-import type { FriendAthleteWorkouts } from "../../domain/FriendsService";
+import type { FriendAthleteWorkouts } from "@tyaga-app/core/domain/FriendsService";
 import { friendsApi } from "../../services/FriendsApi";
 import Modal from "../../components/Modal";
 

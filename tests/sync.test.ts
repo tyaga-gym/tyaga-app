@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import initSqlJs from "sql.js";
 import { LocalD1 } from "../src/device/LocalD1";
-import { handleApi, type Env } from "../server/index";
-import cloud from "../server/cloud";
-import type { SyncDoc } from "../server/SyncService";
+import { handleApi, type Env } from "@tyaga-app/api-core/index";
+import cloud from "@tyaga-app/api-core/cloud";
+import type { SyncDoc } from "@tyaga-app/api-core/SyncService";
 import { replicate, type SyncPage } from "../src/lib/replicate";
-import { makeWorkout, type Workout } from "../src/lib/model";
+import { makeWorkout, type Workout } from "@tyaga-app/core/lib/model";
 
 const CLOUD = "https://tyaga.example";
 const APP = "https://localhost"; // the Android WebView origin
@@ -16,8 +16,8 @@ async function database() {
   const SQL = await initSqlJs();
   const db = new SQL.Database();
   db.exec("PRAGMA foreign_keys = ON");
-  for (const file of (await readdir("drizzle")).filter((f) => f.endsWith(".sql")).sort())
-    db.exec(await readFile("drizzle/" + file, "utf8"));
+  for (const file of (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((f) => f.endsWith(".sql")).sort())
+    db.exec(await readFile("node_modules/@tyaga-app/core/drizzle/" + file, "utf8"));
   return new LocalD1(db);
 }
 

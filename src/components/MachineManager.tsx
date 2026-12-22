@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { MachineRegistry } from "../domain/MachineRegistry";
-import type { MachineInstance } from "../lib/types";
+import { MachineRegistry } from "@tyaga-app/core/domain/MachineRegistry";
+import type { MachineInstance } from "@tyaga-app/core/lib/types";
 import Select from "./Select";
 export default function MachineManager({
   machines,

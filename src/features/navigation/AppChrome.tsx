@@ -14,9 +14,9 @@ import {
   Users,
   X,
 } from "lucide-react";
-import type { AccountProfile } from "../../lib/account";
-import { elapsedMs, type Draft } from "../../lib/draft";
-import { BackdatedWorkout } from "../../domain/BackdatedWorkout";
+import type { AccountProfile } from "@tyaga-app/core/lib/account";
+import { elapsedMs, type Draft } from "@tyaga-app/core/lib/draft";
+import { BackdatedWorkout } from "@tyaga-app/core/domain/BackdatedWorkout";
 
 export type ProductView =
   | "overview"

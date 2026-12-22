@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { DraftTabs, type TabContext } from "../src/lib/draftTabs";
-import { draftRecord, matchesDraftRecord, newDraft, parseDraft, removeDraftRecord, type Draft, type DraftRecord } from "../src/lib/draft";
-import { makeWorkout } from "../src/lib/model";
+import { draftRecord, matchesDraftRecord, newDraft, parseDraft, removeDraftRecord, type Draft, type DraftRecord } from "@tyaga-app/core/lib/draft";
+import { makeWorkout } from "@tyaga-app/core/lib/model";
 
 const draftOf = (id: string, extra: Partial<Draft> = {}): Draft => ({ ...newDraft(makeWorkout(["bench"], [], "UTC")), ...extra, workout: { ...newDraft(makeWorkout(["bench"], [], "UTC")).workout, id } });
 const raw = (d: Draft, owner?: string, claim?: number) => JSON.stringify({ ...d, ...(owner ? { owner, claim } : {}) });
@@ -299,9 +299,9 @@ test("R11-REQ02: перезагрузка основной вкладки и з�
 });
 
 // ───────────── R11-REQ01: Лейд — «Повторить прошлые» и «+2,5 кг» не трогают вес по плану ─────────────
-import { LaidDupPlan } from "../src/domain/LaidDupPlan";
-import { TrainingProgram } from "../src/domain/TrainingProgram";
-import type { LaidMaxes } from "../src/lib/types";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
+import type { LaidMaxes } from "@tyaga-app/core/lib/types";
 
 const MAXES: LaidMaxes = { squat: 100, bench: 80, deadlift: 140, ohp: 60 };
 const cycle = LaidDupPlan.routines({ maxes: MAXES, extras: true, light: false, startMonday: "2026-11-09" });
@@ -335,7 +335,7 @@ test("R11-REQ01: заметка плана остаётся прежним те�
 });
 
 // ───────────── R11-REQ03: два цикла Лейда при восстановлении ─────────────
-import { RestorePlan } from "../src/domain/RestorePlan";
+import { RestorePlan } from "@tyaga-app/core/domain/RestorePlan";
 const cycleAt = (startMonday: string) => LaidDupPlan.routines({ maxes: MAXES, extras: true, light: false, startMonday });
 const plain = { ...cycleAt("2026-11-09")[0], id: "plain-1", periodization: undefined } as never;
 
@@ -398,7 +398,7 @@ test("R11-REQ04: окна оценок называются словами — �
 });
 
 // ───────────── R11-REQ05: поиск по привычным названиям тренажёра ─────────────
-import { exerciseCatalog } from "../src/lib/catalog";
+import { exerciseCatalog } from "@tyaga-app/core/lib/catalog";
 const found = (text: string) => exerciseCatalog.search({ text, zone: "all", equipment: "all" }).map((e) => e.name);
 test("R11-REQ05: «пек-дек», «бабочка», «peck», «reverse fly», «rear delt» — в любом написании находят заднюю дельту", () => {
   for (const q of ["пек-дек", "Пек дек", "пекдек", "ПЕК-ДЕК", "peck", "peck deck", "Pec Deck", "pec-deck", "бабочка", "Обратная бабочка", "reverse fly", "rear delt", "Rear-Delt"])

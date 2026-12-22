@@ -2,9 +2,9 @@ import { readFile } from "node:fs/promises";
 import { test, expect, type Page } from "@playwright/test";
 import { nav, round01Fixture, doneWorkout } from "./fixtures/round01";
 import { smallTargets, clipped } from "./fixtures/touch";
-import { LaidDupPlan } from "../../src/domain/LaidDupPlan";
-import { TrainingProgram } from "../../src/domain/TrainingProgram";
-import type { LaidMaxes, Routine, Workout } from "../../src/lib/types";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
+import type { LaidMaxes, Routine, Workout } from "@tyaga-app/core/lib/types";
 
 /**
  * Раунд 10: программа Дэвида Лейда (DUP, 9 недель, 6 дней) на телефоне (390×844, 360×800, 320×640).

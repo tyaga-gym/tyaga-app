@@ -1,7 +1,7 @@
 import { useBodyweight } from "../state/bodyweightStore";
-import { BodyMass } from "../domain/BodyMass";
-import { BodyweightTracker } from "../domain/BodyweightTracker";
-import { localDate } from "../lib/calendar";
+import { BodyMass } from "@tyaga-app/core/domain/BodyMass";
+import { BodyweightTracker } from "@tyaga-app/core/domain/BodyweightTracker";
+import { localDate } from "@tyaga-app/core/lib/calendar";
 import { Suspense, useState, useEffect, useCallback, type FormEvent } from "react";
 import { CloudSyncPanel } from "./chunks";
 import Modal from "./Modal";
@@ -11,14 +11,14 @@ import { Laptop, LogOut, Smartphone, Trash2, UserRound, Sparkles } from "lucide-
 import { api } from "../services/ApiClient";
 import { signOutAccount } from "../services/signOut";
 import { useAndroidApkAvailable } from "../lib/androidApk";
-import type { AccountProfile, SessionDevice } from "../lib/account";
+import type { AccountProfile, SessionDevice } from "@tyaga-app/core/lib/account";
 import { cloudState } from "../device/cloudSync";
 import {
   THEMES,
   applyTheme,
   getCurrentTheme,
   type ThemeId,
-} from "../lib/theme";
+} from "@tyaga-app/core/lib/theme";
 
 // On Android the profile is created silently with a stored password, so
 // signing out or changing the password would lock the owner out.

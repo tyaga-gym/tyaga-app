@@ -1,9 +1,9 @@
 import { useState, useMemo } from "react";
 import { Dumbbell, Minus, Plus, Check } from "lucide-react";
-import { DecimalInput } from "../domain/DecimalInput";
-import { GymInventoryStore } from "../domain/GymInventory";
-import { PlateLoadingCalculator } from "../domain/PlateLoadingCalculator";
-import { calculatePlatesGreedy, type PlateSpec } from "../domain/plateSpecs";
+import { DecimalInput } from "@tyaga-app/core/domain/DecimalInput";
+import { GymInventoryStore } from "@tyaga-app/core/domain/GymInventory";
+import { PlateLoadingCalculator } from "@tyaga-app/core/domain/PlateLoadingCalculator";
+import { calculatePlatesGreedy, type PlateSpec } from "@tyaga-app/core/domain/plateSpecs";
 
 export type { PlateSpec };
 

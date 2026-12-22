@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PendingWorkouts } from "../src/domain/PendingWorkouts";
-import type { Workout } from "../src/lib/types";
+import { PendingWorkouts } from "@tyaga-app/core/domain/PendingWorkouts";
+import type { Workout } from "@tyaga-app/core/lib/types";
 import { ApiError } from "../src/services/ApiClient";
 
 const mine: Workout = { id: "original", revision: 1, date: "2026-11-02", name: "Спина", notes: "моя правка", duration: 71,

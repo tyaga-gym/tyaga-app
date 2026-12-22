@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
-import { DEFAULT_SETTINGS, makeWorkout } from "../../../src/lib/model";
-import type { Exercise, Routine, Workout } from "../../../src/lib/types";
-import { PersonalExerciseFactory } from "../../../server/PersonalExerciseFactory";
+import { DEFAULT_SETTINGS, makeWorkout } from "@tyaga-app/core/lib/model";
+import type { Exercise, Routine, Workout } from "@tyaga-app/core/lib/types";
+import { PersonalExerciseFactory } from "@tyaga-app/api-core/PersonalExerciseFactory";
 import { mockWeights, weightFixture } from "./bodyweight";
 import { mockLive } from "./live";
 

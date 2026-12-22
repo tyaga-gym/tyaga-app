@@ -4,13 +4,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ClearableNumberInput } from "../src/components/ClearableNumberInput";
 import PersonalExerciseEditor from "../src/components/PersonalExerciseEditor";
-import { SetPropagation } from "../src/domain/SetPropagation";
-import { WorkoutDiscard } from "../src/domain/WorkoutDiscard";
+import { SetPropagation } from "@tyaga-app/core/domain/SetPropagation";
+import { WorkoutDiscard } from "@tyaga-app/core/domain/WorkoutDiscard";
 import { trimLeadingZeros } from "../src/lib/numberField";
-import { quantityWord } from "../src/lib/quantity";
-import { newDraft } from "../src/lib/draft";
-import { exerciseById, exerciseCatalog, makeExerciseEntry, makeWorkout, recordingLabel, recordingNote, recordingSentence } from "../src/lib/model";
-import type { SetEntry } from "../src/lib/types";
+import { quantityWord } from "@tyaga-app/core/lib/quantity";
+import { newDraft } from "@tyaga-app/core/lib/draft";
+import { exerciseById, exerciseCatalog, makeExerciseEntry, makeWorkout, recordingLabel, recordingNote, recordingSentence } from "@tyaga-app/core/lib/model";
+import type { SetEntry } from "@tyaga-app/core/lib/types";
 
 const set = (patch: Partial<SetEntry> = {}): SetEntry => ({
   id: crypto.randomUUID(),

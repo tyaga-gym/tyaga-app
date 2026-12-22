@@ -1,10 +1,10 @@
 import { useBodyweight } from "../state/bodyweightStore";
-import { JournalBackup, type ProfileBackup } from "../domain/JournalBackup";
-import { NutritionStore } from "../domain/AdaptiveNutritionEngine";
-import { UserPreferences } from "../domain/UserPreferences";
+import { JournalBackup, type ProfileBackup } from "@tyaga-app/core/domain/JournalBackup";
+import { NutritionStore } from "@tyaga-app/core/domain/AdaptiveNutritionEngine";
+import { UserPreferences } from "@tyaga-app/core/domain/UserPreferences";
 import { NutritionSync } from "../services/NutritionSync";
 import { PreferencesSync } from "../services/PreferencesSync";
-import type { ThemeId } from "../lib/theme";
+import type { ThemeId } from "@tyaga-app/core/lib/theme";
 import { useMemo, useRef, useState } from "react";
 import { FileUp, Import, ShieldCheck } from "lucide-react";
 import {
@@ -12,14 +12,14 @@ import {
   type ImportFormat,
   type ImportPreview,
   type ImportOptions,
-} from "../domain/WorkoutImport";
-import { ImportNameMatcher } from "../domain/ImportNameMatcher";
-import { DateText } from "../domain/DateText";
-import { RestorePlan, type ExistingData } from "../domain/RestorePlan";
+} from "@tyaga-app/core/domain/WorkoutImport";
+import { ImportNameMatcher } from "@tyaga-app/core/domain/ImportNameMatcher";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { RestorePlan, type ExistingData } from "@tyaga-app/core/domain/RestorePlan";
 import { importService } from "../services/ImportService";
 import Select from "./Select";
-import { EXERCISES, exerciseById, localDate } from "../lib/model";
-import type { Exercise, Settings } from "../lib/types";
+import { EXERCISES, exerciseById, localDate } from "@tyaga-app/core/lib/model";
+import type { Exercise, Settings } from "@tyaga-app/core/lib/types";
 
 type Props = {
   timeZone: string;

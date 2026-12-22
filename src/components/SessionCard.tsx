@@ -1,15 +1,15 @@
 import { memo } from "react";
 import { ChevronRight, Clock3, RotateCcw, Trophy } from "lucide-react";
 import { m } from "motion/react";
-import { DateText } from "../domain/DateText";
-import { HistoryInsights } from "../domain/HistoryInsights";
-import { VolumeLabel } from "../domain/VolumeLabel";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { HistoryInsights } from "@tyaga-app/core/domain/HistoryInsights";
+import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
 import {
   entryName,
   volumeSummary,
   workingSets,
   type Workout,
-} from "../lib/model";
+} from "@tyaga-app/core/lib/model";
 
 type Props = {
   workout: Workout;

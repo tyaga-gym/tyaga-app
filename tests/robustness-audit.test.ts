@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 import initSqlJs from "sql.js";
-import cloud from "../server/cloud";
-import { handleApi, type Env } from "../server/index";
-import { validLiveState } from "../server/LiveRoomService";
-import { SyncService } from "../server/SyncService";
-import { InputError, validSettings, validWorkout } from "../server/validation";
+import cloud from "@tyaga-app/api-core/cloud";
+import { handleApi, type Env } from "@tyaga-app/api-core/index";
+import { validLiveState } from "@tyaga-app/api-core/LiveRoomService";
+import { SyncService } from "@tyaga-app/api-core/SyncService";
+import { InputError, validSettings, validWorkout } from "@tyaga-app/api-core/validation";
 import { LocalD1 } from "../src/device/LocalD1";
-import { DEFAULT_SETTINGS, makeWorkout } from "../src/lib/model";
+import { DEFAULT_SETTINGS, makeWorkout } from "@tyaga-app/core/lib/model";
 
 test("settings and workout choices must be strings, not arrays containing a choice", () => {
   assert.equal(validSettings(DEFAULT_SETTINGS).equipment, "gym");
@@ -37,8 +37,8 @@ test("sync aligns legacy workout dates with the row and rejects impossible versi
   const SQL = await initSqlJs();
   const raw = new SQL.Database();
   try {
-    for (const file of (await readdir("drizzle")).filter((name) => name.endsWith(".sql")).sort())
-      raw.exec(await readFile(`drizzle/${file}`, "utf8"));
+    for (const file of (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((name) => name.endsWith(".sql")).sort())
+      raw.exec(await readFile(`node_modules/@tyaga-app/core/drizzle/${file}`, "utf8"));
     const db = new LocalD1(raw) as unknown as D1Database;
     const sync = new SyncService(db, "test-owner");
     const id = "test-workout";

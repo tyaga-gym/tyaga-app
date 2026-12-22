@@ -1,6 +1,6 @@
-import { LaidDupPlan } from "../domain/LaidDupPlan";
-import { dateLabel } from "../lib/calendar";
-import type { Routine, Workout } from "../lib/types";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
+import { dateLabel } from "@tyaga-app/core/lib/calendar";
+import type { Routine, Workout } from "@tyaga-app/core/lib/types";
 
 type StatusState = ReturnType<typeof LaidDupPlan.dayStatus>;
 

@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { nav, round01Fixture, startWith, openExerciseSwap } from "./fixtures/round01";
 import { smallTargets, clipped } from "./fixtures/touch";
-import type { Draft } from "../../src/lib/draft";
-import type { PendingItem } from "../../src/domain/PendingWorkouts";
+import type { Draft } from "@tyaga-app/core/lib/draft";
+import type { PendingItem } from "@tyaga-app/core/domain/PendingWorkouts";
 
 /**
  * Раунд 11 на телефоне (390×844, 360×800, 320×640), приложение на подставных ответах.
@@ -366,8 +366,8 @@ test("R11-REQ02: старый запрос завершения не стави�
 
 // ───────────── REQ01: Лейд — «Повторить прошлые» и «+2,5 кг» ─────────────
 import { doneWorkout } from "./fixtures/round01";
-import { LaidDupPlan } from "../../src/domain/LaidDupPlan";
-import type { LaidMaxes, Routine, Workout } from "../../src/lib/types";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
+import type { LaidMaxes, Routine, Workout } from "@tyaga-app/core/lib/types";
 
 const MAXES: LaidMaxes = { squat: 100, bench: 80, deadlift: 140, ohp: 60 };
 const sixRoutines = (startMonday = "2026-11-09") => LaidDupPlan.routines({ maxes: MAXES, extras: true, light: false, startMonday }).map((r) => ({ ...r, revision: 1 }));

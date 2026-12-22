@@ -4,18 +4,18 @@ import { readFile, readdir } from "node:fs/promises";
 import initSqlJs from "sql.js";
 import { setup } from "./fixtures/api";
 import { LocalD1 } from "../src/device/LocalD1";
-import { AuthError } from "../server/AccountService";
-import { NutritionRepository } from "../server/NutritionRepository";
-import { PreferencesRepository } from "../server/PreferencesRepository";
-import { InputError } from "../server/validation";
-import type { NutritionCheckinRecord, NutritionState } from "../src/domain/AdaptiveNutritionEngine";
-import { ExerciseNotesStore } from "../src/domain/ExerciseNotesStore";
-import { GymInventoryStore } from "../src/domain/GymInventory";
-import { JournalBackup } from "../src/domain/JournalBackup";
-import { UserPreferences, type UserPreferencesPayload } from "../src/domain/UserPreferences";
-import { WorkoutImport } from "../src/domain/WorkoutImport";
+import { AuthError } from "@tyaga-app/api-core/AccountService";
+import { NutritionRepository } from "@tyaga-app/api-core/NutritionRepository";
+import { PreferencesRepository } from "@tyaga-app/api-core/PreferencesRepository";
+import { InputError } from "@tyaga-app/api-core/validation";
+import type { NutritionCheckinRecord, NutritionState } from "@tyaga-app/core/domain/AdaptiveNutritionEngine";
+import { ExerciseNotesStore } from "@tyaga-app/core/domain/ExerciseNotesStore";
+import { GymInventoryStore } from "@tyaga-app/core/domain/GymInventory";
+import { JournalBackup } from "@tyaga-app/core/domain/JournalBackup";
+import { UserPreferences, type UserPreferencesPayload } from "@tyaga-app/core/domain/UserPreferences";
+import { WorkoutImport } from "@tyaga-app/core/domain/WorkoutImport";
 import { DeviceAccountData } from "../src/lib/deviceAccountData";
-import { DEFAULT_SETTINGS, makeWorkout, type ProductData } from "../src/lib/model";
+import { DEFAULT_SETTINGS, makeWorkout, type ProductData } from "@tyaga-app/core/lib/model";
 import type { ApiClient } from "../src/services/ApiClient";
 import { PreferencesSync } from "../src/services/PreferencesSync";
 
@@ -270,8 +270,8 @@ test("D1 migration 0016 drops bodyweight_logs, adds user_preferences and saves c
   const SQL = await initSqlJs();
   const db = new SQL.Database();
   db.exec("PRAGMA foreign_keys = ON");
-  for (const file of (await readdir("drizzle")).filter((f) => f.endsWith(".sql")).sort()) {
-    db.exec(await readFile("drizzle/" + file, "utf8"));
+  for (const file of (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((f) => f.endsWith(".sql")).sort()) {
+    db.exec(await readFile("node_modules/@tyaga-app/core/drizzle/" + file, "utf8"));
   }
 
   const tables = db

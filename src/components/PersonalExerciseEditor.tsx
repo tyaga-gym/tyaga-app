@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
-import type { Exercise, Equipment, MuscleRole, RecordingSpec } from "../lib/types";
-import { MUSCLES, EXERCISES, exerciseById } from "../lib/model";
+import type { Exercise, Equipment, MuscleRole, RecordingSpec } from "@tyaga-app/core/lib/types";
+import { MUSCLES, EXERCISES, exerciseById } from "@tyaga-app/core/lib/model";
 import { productService } from "../services/ProductService";
 import Select from "./Select";
 import BiomechanicalAgentPanel from "./BiomechanicalAgentPanel";

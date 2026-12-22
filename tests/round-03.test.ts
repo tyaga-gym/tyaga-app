@@ -2,18 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
-import { ExerciseSearchRank } from "../src/domain/ExerciseSearchRank";
-import { ImportUndoMessage } from "../src/domain/ImportUndoMessage";
-import { PreviousSets } from "../src/domain/PreviousSets";
-import { SetCompleteness } from "../src/domain/SetCompleteness";
-import { TrainingProgram } from "../src/domain/TrainingProgram";
-import { WorkoutSession } from "../src/domain/WorkoutSession";
+import { ExerciseSearchRank } from "@tyaga-app/core/domain/ExerciseSearchRank";
+import { ImportUndoMessage } from "@tyaga-app/core/domain/ImportUndoMessage";
+import { PreviousSets } from "@tyaga-app/core/domain/PreviousSets";
+import { SetCompleteness } from "@tyaga-app/core/domain/SetCompleteness";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
+import { WorkoutSession } from "@tyaga-app/core/domain/WorkoutSession";
 import { OfflineSnapshot } from "../src/lib/offlineSnapshot";
 import { DeviceAccountData } from "../src/lib/deviceAccountData";
-import { PendingWorkouts } from "../src/domain/PendingWorkouts";
+import { PendingWorkouts } from "@tyaga-app/core/domain/PendingWorkouts";
 import { ApiError } from "../src/services/ApiClient";
-import { estimatedOneRepMax, exerciseById, makeExerciseEntry, makeSets, makeWorkout} from "../src/lib/model";
-import type { Routine, Workout } from "../src/lib/types";
+import { estimatedOneRepMax, exerciseById, makeExerciseEntry, makeSets, makeWorkout} from "@tyaga-app/core/lib/model";
+import type { Routine, Workout } from "@tyaga-app/core/lib/types";
 
 const bench = () => exerciseById("bench")!;
 
@@ -132,12 +132,12 @@ test("R03-REQ04: офлайн-копия хранит профиль и данн
 
 async function sandbox() {
   const mf = new Miniflare(convertV4MiniflareOptions({
-    workers: [{ modules: true, scriptPath: "dist/server/index.js", compatibilityDate: "2025-09-27", d1Databases: ["DB"] }],
+    workers: [{ modules: true, scriptPath: "node_modules/@tyaga-app/api-core/dist/server/index.js", compatibilityDate: "2025-09-27", d1Databases: ["DB"] }],
     cf: false,
   }));
   const db = await mf.getD1Database("DB");
-  for (const file of (await readdir("drizzle")).filter((p) => p.endsWith(".sql")).sort())
-    for (const statement of (await readFile("drizzle/" + file, "utf8")).split("--> statement-breakpoint").filter((s) => s.trim()))
+  for (const file of (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((p) => p.endsWith(".sql")).sort())
+    for (const statement of (await readFile("node_modules/@tyaga-app/core/drizzle/" + file, "utf8")).split("--> statement-breakpoint").filter((s) => s.trim()))
       await db.prepare(statement.trim()).run();
   const base = "http://localhost";
   const owner = "user-r3";

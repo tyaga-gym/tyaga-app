@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { TrendingUp } from "lucide-react";
-import { LaidDupPlan, type LaidLift, type LaidWaveLiftProgress } from "../domain/LaidDupPlan";
+import { LaidDupPlan, type LaidLift, type LaidWaveLiftProgress } from "@tyaga-app/core/domain/LaidDupPlan";
 
 type Props = {
   series: LaidWaveLiftProgress[];

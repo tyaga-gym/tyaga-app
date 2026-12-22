@@ -1,16 +1,16 @@
 import { useMemo, useState } from "react";
 import { Flame, Layers3, CheckCircle2, Trophy, Share2, Check, Sparkles, Camera, Activity } from "lucide-react";
-import { DeloadEngine } from "../domain/DeloadEngine";
-import { MuscleReadiness } from "../domain/MuscleReadiness";
-import { BiomechanicsProfileStore } from "../domain/BiomechanicsProfile";
-import { DateText } from "../domain/DateText";
-import { SessionComparison } from "../domain/SessionComparison";
-import { SessionReport } from "../domain/SessionReport";
-import { fmt, type Workout, type Settings } from "../lib/model";
-import type { AccountProfile } from "../lib/account";
+import { DeloadEngine } from "@tyaga-app/core/domain/DeloadEngine";
+import { MuscleReadiness } from "@tyaga-app/core/domain/MuscleReadiness";
+import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { SessionComparison } from "@tyaga-app/core/domain/SessionComparison";
+import { SessionReport } from "@tyaga-app/core/domain/SessionReport";
+import { fmt, type Workout, type Settings } from "@tyaga-app/core/lib/model";
+import type { AccountProfile } from "@tyaga-app/core/lib/account";
 import { useStorageRevision } from "../lib/useNow";
 import Modal from "./Modal";
-import { setsSummaryLine, workingSets } from "../lib/quantity";
+import { setsSummaryLine, workingSets } from "@tyaga-app/core/lib/quantity";
 import { ShareStoryCardModal } from "./ShareStoryCardModal";
 
 export default function SessionInsights({

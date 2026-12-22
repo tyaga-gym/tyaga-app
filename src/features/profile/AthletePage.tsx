@@ -19,14 +19,14 @@ import type {
   ProfilePrivacy,
   FriendAthleteWorkouts,
   FriendWorkout,
-} from "../../domain/FriendsService";
-import { StrengthTotal } from "../../domain/StrengthTotal";
-import { TrainingVolume } from "../../domain/TrainingVolume";
-import { VolumeLabel } from "../../domain/VolumeLabel";
-import type { AccountProfile } from "../../lib/account";
-import { addCalendarDays, calendarWeek } from "../../lib/calendar";
-import { fmt, type Workout } from "../../lib/model";
-import { quantity } from "../../lib/quantity";
+} from "@tyaga-app/core/domain/FriendsService";
+import { StrengthTotal } from "@tyaga-app/core/domain/StrengthTotal";
+import { TrainingVolume } from "@tyaga-app/core/domain/TrainingVolume";
+import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
+import type { AccountProfile } from "@tyaga-app/core/lib/account";
+import { addCalendarDays, calendarWeek } from "@tyaga-app/core/lib/calendar";
+import { fmt, type Workout } from "@tyaga-app/core/lib/model";
+import { quantity } from "@tyaga-app/core/lib/quantity";
 import { friendsApi } from "../../services/FriendsApi";
 import { profilePath } from "../navigation/profileRoute";
 import plate from "../../assets/tyaga-plate.webp";

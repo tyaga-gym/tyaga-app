@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { WorkoutIdleClock } from "../../domain/WorkoutIdleClock";
+import { WorkoutIdleClock } from "@tyaga-app/core/domain/WorkoutIdleClock";
 
 export function IdleClockReview({ elapsedMs, onResolve }: {
   elapsedMs: number;

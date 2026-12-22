@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { doneWorkout, nav, round01Fixture, startWith } from "./fixtures/round01";
-import type { Workout } from "../../src/lib/types";
+import type { Workout } from "@tyaga-app/core/lib/types";
 
 /**
  * Раунд 3: R03-REQ01…REQ08 на телефоне, приложение на подставных ответах.
@@ -241,7 +241,7 @@ test("R03-REQ07: в редакторе программы видно, откуд
     repMin: 8, repMax: 12, incrementKg: 2.5, revision: 1,
     exercises: [] as any[],
   };
-  const { makeWorkout } = await import("../../src/lib/model");
+  const { makeWorkout } = await import("@tyaga-app/core/lib/model");
   const w = makeWorkout(["bench", "ohp", "pullup", "squat"]);
   w.exercises[0].sets.forEach((s) => (s.weight = 0));
   w.exercises[1].sets.forEach((s) => (s.weight = 35));
@@ -403,7 +403,7 @@ test("QA-R03-03: выход стирает всё личное с устройс
 });
 
 test("QA-R03-02: тренировка из программы — подход N из «Прошлого» (8/8/7), без истории поля пусты, ✓ без ввода не пишет", async ({ page }) => {
-  const { makeWorkout } = await import("../../src/lib/model");
+  const { makeWorkout } = await import("@tyaga-app/core/lib/model");
   const w = makeWorkout(["bench", "lat-pulldown"]);
   const routine = {
     id: "r-start", name: "Верх тела", notes: "", days: [1], restSeconds: 90, progression: "repeat" as const,

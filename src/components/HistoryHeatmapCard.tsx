@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { Flame, TrendingDown, TrendingUp } from "lucide-react";
-import { HistoryHeatmap } from "../domain/HistoryHeatmap";
-import { fmt, type Workout } from "../lib/model";
-import { quantityWord } from "../lib/quantity";
+import { HistoryHeatmap } from "@tyaga-app/core/domain/HistoryHeatmap";
+import { fmt, type Workout } from "@tyaga-app/core/lib/model";
+import { quantityWord } from "@tyaga-app/core/lib/quantity";
 
 const DAY_LABELS = ["Пн", "", "Ср", "", "Пт", "", "Вс"] as const;
 

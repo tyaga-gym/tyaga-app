@@ -3,10 +3,10 @@ import { CalendarDays, Clock3, Dumbbell, Layers3, Trash2, Trophy } from "lucide-
 import Modal from "./Modal";
 import SessionInsights from "./SessionInsights";
 import { AppleHealthPanel } from "./chunks";
-import { DateText } from "../domain/DateText";
-import { DeloadEngine } from "../domain/DeloadEngine";
-import { HistoryInsights, type ExerciseInsight } from "../domain/HistoryInsights";
-import { VolumeLabel } from "../domain/VolumeLabel";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { DeloadEngine } from "@tyaga-app/core/domain/DeloadEngine";
+import { HistoryInsights, type ExerciseInsight } from "@tyaga-app/core/domain/HistoryInsights";
+import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
 import {
   entryName,
   exerciseForEntry,
@@ -19,8 +19,8 @@ import {
   type Settings,
   type Workout,
   type WorkoutExercise,
-} from "../lib/model";
-import type { AccountProfile } from "../lib/account";
+} from "@tyaga-app/core/lib/model";
+import type { AccountProfile } from "@tyaga-app/core/lib/account";
 
 /** «пн, 9 ноября» и «сб, 20 декабря 2025» для записи не текущего года. */
 const dateLabel = (date: string, currentYear: string) => {

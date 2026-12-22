@@ -33,22 +33,22 @@ export default defineConfig(({ mode }) => ({
           if (id.includes("/node_modules/lucide-react"))
             return "icons";
           if (
-            id.includes("/src/data/catalog-v3") ||
-            id.includes("/src/data/muscles") ||
-            id.includes("/src/lib/catalog")
+            id.includes("/data/catalog-v3") ||
+            id.includes("/data/muscles") ||
+            id.includes("/lib/catalog")
           )
             return "catalog";
           if (
-            id.includes("/src/domain/LaidDup") ||
-            id.includes("/src/domain/laidDup") ||
-            id.includes("/src/domain/Biomechanics") ||
-            id.includes("/src/domain/Kinematic") ||
-            id.includes("/src/domain/HypertrophyAudit") ||
-            id.includes("/src/domain/WeakLink") ||
-            id.includes("/src/domain/JointGuard")
+            id.includes("/domain/LaidDup") ||
+            id.includes("/domain/laidDup") ||
+            id.includes("/domain/Biomechanics") ||
+            id.includes("/domain/Kinematic") ||
+            id.includes("/domain/HypertrophyAudit") ||
+            id.includes("/domain/WeakLink") ||
+            id.includes("/domain/JointGuard")
           )
             return "training-engines";
-          if (id.includes("/src/domain/AdaptiveNutritionEngine"))
+          if (id.includes("/domain/AdaptiveNutritionEngine"))
             return "nutrition-engine";
         },
       },

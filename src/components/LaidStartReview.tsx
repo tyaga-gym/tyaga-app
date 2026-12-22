@@ -1,9 +1,9 @@
 import { ChevronDown } from "lucide-react";
-import { LaidDupPlan as Plan, type LaidLift } from "../domain/LaidDupPlan";
-import { startPreview, type StartCalendar } from "../domain/LaidV2Start";
-import { OneRepMaxFormulas } from "../domain/OneRepMaxFormulas";
-import { dateLabel } from "../lib/calendar";
-import type { V2TmAnchor } from "../lib/types";
+import { LaidDupPlan as Plan, type LaidLift } from "@tyaga-app/core/domain/LaidDupPlan";
+import { startPreview, type StartCalendar } from "@tyaga-app/core/domain/LaidV2Start";
+import { OneRepMaxFormulas } from "@tyaga-app/core/domain/OneRepMaxFormulas";
+import { dateLabel } from "@tyaga-app/core/lib/calendar";
+import type { V2TmAnchor } from "@tyaga-app/core/lib/types";
 import { formatWorkoutClock } from "./workout/formatWorkoutClock";
 
 const kg = Plan.kg;

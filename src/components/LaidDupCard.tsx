@@ -1,5 +1,5 @@
-import { v2RecoveryReview } from "../domain/LaidV2Recovery";
-import { LaidV2Review } from "../domain/LaidV2Review";
+import { v2RecoveryReview } from "@tyaga-app/core/domain/LaidV2Recovery";
+import { LaidV2Review } from "@tyaga-app/core/domain/LaidV2Review";
 import { useMemo, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import {
@@ -19,11 +19,11 @@ import {
   LaidDupPlan,
   LAID_WEEKS,
   type LaidCalibrationGraduation,
-} from "../domain/LaidDupPlan";
-import type { EnergyStatus } from "../domain/LaidDupV3";
-import { DAY_NAMES } from "../domain/TrainingProgram";
-import { dateLabel } from "../lib/calendar";
-import type { Routine, Workout } from "../lib/types";
+} from "@tyaga-app/core/domain/LaidDupPlan";
+import type { EnergyStatus } from "@tyaga-app/core/domain/LaidDupV3";
+import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
+import { dateLabel } from "@tyaga-app/core/lib/calendar";
+import type { Routine, Workout } from "@tyaga-app/core/lib/types";
 import { LaidTmReview } from "./LaidTmReview";
 import { LaidStatus } from "./LaidStatus";
 

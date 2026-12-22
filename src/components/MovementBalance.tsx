@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { PersonalRecordsCalculator } from "../domain/PersonalRecords";
-import type { Workout } from "../lib/model";
+import { PersonalRecordsCalculator } from "@tyaga-app/core/domain/PersonalRecords";
+import type { Workout } from "@tyaga-app/core/lib/model";
 
 export default function MovementBalance({
   workouts,

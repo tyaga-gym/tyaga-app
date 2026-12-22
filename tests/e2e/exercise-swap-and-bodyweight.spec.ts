@@ -1,13 +1,13 @@
 import { test, expect, type Page } from "@playwright/test";
 import { nav, round01Fixture, startWith, mark, doneWorkout, openExerciseSwap } from "./fixtures/round01";
 import { smallTargets, clipped } from "./fixtures/touch";
-import type { Workout } from "../../src/lib/types";
-import { EXERCISES } from "../../src/lib/catalog";
+import type { Workout } from "@tyaga-app/core/lib/types";
+import { EXERCISES } from "@tyaga-app/core/lib/catalog";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { BodyweightEntry } from "../../src/domain/BodyweightTracker";
+import type { BodyweightEntry } from "@tyaga-app/core/domain/BodyweightTracker";
 
 /**
  * Раунд 8: R08-REQ01…REQ05 на телефоне (390×844 и 360×800), приложение на подставных ответах.

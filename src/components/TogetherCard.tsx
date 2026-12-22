@@ -1,11 +1,11 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { Check, Copy, DoorOpen, LoaderCircle, LogOut, Play, Share2, Timer, Users, WifiOff } from "lucide-react";
-import { LivePresenter, RoomCode, RoomLink } from "../domain/LiveSession";
+import { LivePresenter, RoomCode, RoomLink } from "@tyaga-app/core/domain/LiveSession";
 import { CLOUD_URL } from "../device/cloudSync";
-import type { LiveMember } from "../lib/liveRoom";
+import type { LiveMember } from "@tyaga-app/core/lib/liveRoom";
 import { copyText, shareLink } from "../lib/shareLink";
-import { fmt } from "../lib/model";
+import { fmt } from "@tyaga-app/core/lib/model";
 import { useNow } from "../lib/useNow";
 import LiveAvatar from "./LiveAvatar";
 import { useLiveRoom } from "../lib/liveRoomContext";

@@ -5,9 +5,9 @@ import {
   MEASUREMENT_FIELDS,
   type BodyMeasurementEntry,
   type BodyMeasurementField,
-} from "../domain/BodyMeasurements";
-import { DateText } from "../domain/DateText";
-import { fmt } from "../lib/model";
+} from "@tyaga-app/core/domain/BodyMeasurements";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { fmt } from "@tyaga-app/core/lib/model";
 
 type DraftValues = Record<BodyMeasurementField, string>;
 

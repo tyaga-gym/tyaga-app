@@ -1,5 +1,5 @@
-import { TrainingProgram } from "../../src/domain/TrainingProgram";
-import { makeExerciseEntry, type Routine } from "../../src/lib/model";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
+import { makeExerciseEntry, type Routine } from "@tyaga-app/core/lib/model";
 import { test, expect } from "@playwright/test";
 const BASE = "http://localhost:5173";
 const headers = { Origin: BASE };

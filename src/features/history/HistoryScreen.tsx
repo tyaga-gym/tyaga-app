@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { Download, FileSpreadsheet, History, Plus, Upload } from "lucide-react";
-import { entryName, localDate, volumeSummary, type Settings, type Workout } from "../../lib/model";
-import type { AccountProfile } from "../../lib/account";
-import { DateText } from "../../domain/DateText";
-import type { ImportRecord } from "../../domain/ImportUndo";
-import { VolumeLabel } from "../../domain/VolumeLabel";
-import { quantity } from "../../lib/quantity";
+import { entryName, localDate, volumeSummary, type Settings, type Workout } from "@tyaga-app/core/lib/model";
+import type { AccountProfile } from "@tyaga-app/core/lib/account";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import type { ImportRecord } from "@tyaga-app/core/domain/ImportUndo";
+import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
+import { quantity } from "@tyaga-app/core/lib/quantity";
 import HistoryList, { HistoryStats } from "../../components/HistoryList";
 import HistoryHeatmapCard from "../../components/HistoryHeatmapCard";
 import SessionInsights from "../../components/SessionInsights";

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { nav, round01Fixture, doneWorkout } from "./fixtures/round01";
-import { LaidDupPlan } from "../../src/domain/LaidDupPlan";
-import type { LaidMaxes, Routine, Workout } from "../../src/lib/types";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
+import type { LaidMaxes, Routine, Workout } from "@tyaga-app/core/lib/types";
 
 /**
  * Максимумы Лейда. По умолчанию тихого автоповышения нет: подход на 5 % выше действующего максимума

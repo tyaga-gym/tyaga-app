@@ -1,4 +1,4 @@
-import type { LiveRoom, LiveState } from "../lib/liveRoom";
+import type { LiveRoom, LiveState } from "@tyaga-app/core/lib/liveRoom";
 import { friendsApi } from "./FriendsApi";
 
 type Reply = { room: LiveRoom | null };

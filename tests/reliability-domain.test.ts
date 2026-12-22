@@ -1,20 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BodyMass } from "../src/domain/BodyMass";
-import { JournalBackup } from "../src/domain/JournalBackup";
-import { WorkoutImport } from "../src/domain/WorkoutImport";
+import { BodyMass } from "@tyaga-app/core/domain/BodyMass";
+import { JournalBackup } from "@tyaga-app/core/domain/JournalBackup";
+import { WorkoutImport } from "@tyaga-app/core/domain/WorkoutImport";
 import {
   TeamChallengeProgress,
   type ChallengeParticipant,
-} from "../src/domain/TeamChallenge";
-import { RestTimerAction } from "../src/domain/RestTimerAction";
+} from "@tyaga-app/core/domain/TeamChallenge";
+import { RestTimerAction } from "@tyaga-app/core/domain/RestTimerAction";
 import {
   RestTimerService,
   type RestTimerBridge,
   type RestTimerCommand,
 } from "../src/services/RestTimerService";
-import { DEFAULT_SETTINGS, makeWorkout } from "../src/lib/model";
-import { newDraft } from "../src/lib/draft";
+import { DEFAULT_SETTINGS, makeWorkout } from "@tyaga-app/core/lib/model";
+import { newDraft } from "@tyaga-app/core/lib/draft";
 const entries = [
   { id: "old", date: "2026-11-01", weightKg: 70, createdAt: 1, note: "" },
   { id: "new", date: "2026-11-10", weightKg: 72, createdAt: 2, note: "" },

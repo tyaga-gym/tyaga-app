@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { round01Fixture } from "./fixtures/round01";
-import { makeWorkout } from "../../src/lib/model";
-import type { Workout } from "../../src/lib/types";
+import { makeWorkout } from "@tyaga-app/core/lib/model";
+import type { Workout } from "@tyaga-app/core/lib/types";
 
 function benchWorkout(id: string, date: string, weight: number, reps: number, rir: number, setsCount: number): Workout {
   const w = makeWorkout(["bench"], [], "UTC");

@@ -4,11 +4,11 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { nav, round01Fixture } from "./fixtures/round01";
-import { makeWorkout, exerciseById } from "../../src/lib/model";
-import { WorkoutImport } from "../../src/domain/WorkoutImport";
-import { ImportNameMatcher } from "../../src/domain/ImportNameMatcher";
-import { PersonalExerciseFactory } from "../../server/PersonalExerciseFactory";
-import type { Exercise, Workout } from "../../src/lib/types";
+import { makeWorkout, exerciseById } from "@tyaga-app/core/lib/model";
+import { WorkoutImport } from "@tyaga-app/core/domain/WorkoutImport";
+import { ImportNameMatcher } from "@tyaga-app/core/domain/ImportNameMatcher";
+import { PersonalExerciseFactory } from "@tyaga-app/api-core/PersonalExerciseFactory";
+import type { Exercise, Workout } from "@tyaga-app/core/lib/types";
 
 /**
  * Раунд 5: R05-REQ01…REQ07 на телефоне, приложение на подставных ответах (ни один запрос не уходит на воркер или D1).

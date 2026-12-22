@@ -19,9 +19,9 @@ import {
   type CoachActionV2,
   type CoachInsightCategory,
   type CoachStateV2,
-} from "../domain/SmartCoach";
-import type { DeloadPlanRecord } from "../domain/DeloadPlan";
-import { fmt, localDate, type Routine, type Workout } from "../lib/model";
+} from "@tyaga-app/core/domain/SmartCoach";
+import type { DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
+import { fmt, localDate, type Routine, type Workout } from "@tyaga-app/core/lib/model";
 import { useLiveClock, useStorageRevision } from "../lib/useNow";
 import "../styles/progress.css";
 

@@ -1,7 +1,7 @@
 import { ArrowRight, Check, CheckCircle2, ChevronDown, Flame, List, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
-import type { WorkoutFlow, WorkoutSetPosition } from "../domain/WorkoutFlow";
-import { entryName } from "../lib/model";
+import type { WorkoutFlow, WorkoutSetPosition } from "@tyaga-app/core/domain/WorkoutFlow";
+import { entryName } from "@tyaga-app/core/lib/model";
 
 type Props = {
   flow: WorkoutFlow;

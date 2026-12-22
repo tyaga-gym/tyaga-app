@@ -3,16 +3,16 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import initSqlJs from "sql.js";
 import { LocalD1 } from "../src/device/LocalD1";
-import { handleApi, type Env } from "../server/index";
-import { makeWorkout, type Workout } from "../src/lib/model";
+import { handleApi, type Env } from "@tyaga-app/api-core/index";
+import { makeWorkout, type Workout } from "@tyaga-app/core/lib/model";
 
 // The Android build runs this same API on sql.js instead of Cloudflare D1.
 test("offline backend: profile, session token, workout save and atomic batches on sql.js", async () => {
   const SQL = await initSqlJs();
   const db = new SQL.Database();
   db.exec("PRAGMA foreign_keys = ON");
-  for (const file of (await readdir("drizzle")).filter((f) => f.endsWith(".sql")).sort())
-    db.exec(await readFile("drizzle/" + file, "utf8"));
+  for (const file of (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((f) => f.endsWith(".sql")).sort())
+    db.exec(await readFile("node_modules/@tyaga-app/core/drizzle/" + file, "utf8"));
   let token = "";
   const env = { DB: new LocalD1(db), onSessionToken: (t: string) => (token = t) } as unknown as Env;
   const call = async (path: string, method = "GET", body?: unknown) => {

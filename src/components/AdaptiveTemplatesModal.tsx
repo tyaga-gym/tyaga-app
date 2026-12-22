@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { ADAPTIVE, adaptiveDays, adaptiveRoutine, type AdaptiveVariant } from "../domain/AdaptiveTemplates";
-import { DAY_NAMES } from "../domain/TrainingProgram";
-import { addCalendarDays, dateLabel, isCalendarDate } from "../lib/calendar";
-import { exerciseById } from "../lib/catalog";
-import { workingSets } from "../lib/quantity";
-import type { Routine } from "../lib/types";
+import { ADAPTIVE, adaptiveDays, adaptiveRoutine, type AdaptiveVariant } from "@tyaga-app/core/domain/AdaptiveTemplates";
+import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
+import { addCalendarDays, dateLabel, isCalendarDate } from "@tyaga-app/core/lib/calendar";
+import { exerciseById } from "@tyaga-app/core/lib/catalog";
+import { workingSets } from "@tyaga-app/core/lib/quantity";
+import type { Routine } from "@tyaga-app/core/lib/types";
 import Modal from "./Modal";
 
 const variants: Record<AdaptiveVariant, string> = {

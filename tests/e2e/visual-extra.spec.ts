@@ -1,11 +1,11 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
-import { DEFAULT_SETTINGS, demoWorkouts, makeExerciseEntry } from "../../src/lib/model";
-import { TrainingProgram } from "../../src/domain/TrainingProgram";
+import { DEFAULT_SETTINGS, demoWorkouts, makeExerciseEntry } from "@tyaga-app/core/lib/model";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
 import { mockWeights } from "./fixtures/bodyweight";
 import { mockLive } from "./fixtures/live";
 import { mockImportRuns } from "./fixtures/importRuns";
-import type { AccountProfile } from "../../src/lib/account";
+import type { AccountProfile } from "@tyaga-app/core/lib/account";
 
 // Визуальный обход поверхностей: окна, инструменты, живая анимация.
 // Все ответы API замоканы в браузере — стенд и D1 не нужны.

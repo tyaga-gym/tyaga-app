@@ -1,8 +1,8 @@
 import { setup } from "./fixtures/api";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeWorkout } from "../src/lib/model";
-import type { FriendsData } from "../src/domain/FriendsService";
+import { makeWorkout } from "@tyaga-app/core/lib/model";
+import type { FriendsData } from "@tyaga-app/core/domain/FriendsService";
 
 test("weight documents are private, compare-and-swap, retry safe, and keep delete tombstones", async () => {
   const { call, ids, db } = await setup();

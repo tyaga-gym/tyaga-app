@@ -12,10 +12,10 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import { DeloadHint } from "../../domain/DeloadHint";
-import type { DeloadPlanRecord } from "../../domain/DeloadPlan";
-import type { Draft } from "../../lib/draft";
-import { fmt, type Workout } from "../../lib/model";
+import { DeloadHint } from "@tyaga-app/core/domain/DeloadHint";
+import type { DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
+import type { Draft } from "@tyaga-app/core/lib/draft";
+import { fmt, type Workout } from "@tyaga-app/core/lib/model";
 import type { RestTimerState } from "../../services/RestTimerService";
 import LiveStrip from "../LiveStrip";
 import RoomBadge from "../RoomBadge";

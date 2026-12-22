@@ -10,14 +10,14 @@ import {
   sendWebPushMessage,
   pushEndpoint,
   encryptWebPushPayload,
-} from "../server/WebPushCrypto";
-import { REST_TIMER_TTL_MS, RestTimerCoordinator } from "../server/RestTimerCoordinator";
+} from "@tyaga-app/api-core/WebPushCrypto";
+import { REST_TIMER_TTL_MS, RestTimerCoordinator } from "@tyaga-app/api-core/RestTimerCoordinator";
 import { buildServiceWorkerSource } from "../scripts/serviceWorkerPlugin";
 import ToolsHub from "../src/components/ToolsHub";
 import RestNotificationSettings from "../src/components/RestNotificationSettings";
 import { setup } from "./fixtures/api";
 import { LocalD1 } from "../src/device/LocalD1";
-import { WebPushService } from "../server/WebPushService";
+import { WebPushService } from "@tyaga-app/api-core/WebPushService";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -248,7 +248,7 @@ function serviceWorker() {
   const restart = () => {
     listeners = new Map();
     const sandbox = {
-      URL, Request, Response, Headers, AbortController, setTimeout, clearTimeout,
+      URL, Request, Response, Headers, AbortController, setTimeout, clearTimeout, crypto,
       Date: { now: () => clock.now },
       fetch: async (url: string, init: RequestInit) => {
         requests.push({ url, body: JSON.parse(String(init.body)) as Record<string, unknown> });

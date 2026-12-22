@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { round01Fixture } from "./fixtures/round01";
-import { PeriodizationRules } from "../../src/domain/PeriodizationRules";
-import type { Routine } from "../../src/lib/types";
+import { PeriodizationRules } from "@tyaga-app/core/domain/PeriodizationRules";
+import type { Routine } from "@tyaga-app/core/lib/types";
 
 test("David Laid DUP v3 creates 5-day cycle with 8 side-delt sets, supersets, and live RTS backoff in WorkoutView", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });

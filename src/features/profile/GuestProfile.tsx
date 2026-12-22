@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useProfileRefresh } from "./useProfileRefresh";
 import { ArrowRight, LockKeyhole, UserPlus } from "lucide-react";
 import { m } from "motion/react";
-import type { ProfileCard } from "../../domain/FriendsService";
+import type { ProfileCard } from "@tyaga-app/core/domain/FriendsService";
 import { api, ApiError } from "../../services/ApiClient";
 import plate from "../../assets/tyaga-plate.webp";
 import "./athlete.css";

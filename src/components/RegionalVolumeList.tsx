@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { AUDITED_REGIONS, REGION_META } from "../domain/BiomechanicsCatalogV3";
-import type { HypertrophyAuditReport } from "../domain/HypertrophyAuditEngine";
-import type { RegionVolume } from "../domain/RegionalVolume";
-import { exerciseById, fmt } from "../lib/model";
+import { AUDITED_REGIONS, REGION_META } from "@tyaga-app/core/domain/BiomechanicsCatalogV3";
+import type { HypertrophyAuditReport } from "@tyaga-app/core/domain/HypertrophyAuditEngine";
+import type { RegionVolume } from "@tyaga-app/core/domain/RegionalVolume";
+import { exerciseById, fmt } from "@tyaga-app/core/lib/model";
 
 function RegionRow({ row, maximum }: { row: RegionVolume; maximum: number }) {
   const { direct, indirect, volume, sources, region } = row;

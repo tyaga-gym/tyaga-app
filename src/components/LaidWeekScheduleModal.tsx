@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { LaidDupPlan, type LaidDay, type LaidWeekSlot } from "../domain/LaidDupPlan";
-import { quantity } from "../lib/quantity";
-import type { Routine } from "../lib/types";
+import { LaidDupPlan, type LaidDay, type LaidWeekSlot } from "@tyaga-app/core/domain/LaidDupPlan";
+import { quantity } from "@tyaga-app/core/lib/quantity";
+import type { Routine } from "@tyaga-app/core/lib/types";
 import LaidWeekOrderEditor from "./LaidWeekOrderEditor";
 import Modal from "./Modal";
 

@@ -12,12 +12,12 @@ import {
   DELOAD_PRESETS,
   type DeloadMode,
   type FatigueAssessment,
-} from "../domain/DeloadEngine";
-import type { Workout } from "../lib/model";
-import { DeloadPlan, type DeloadApplication, type DeloadPlanRecord } from "../domain/DeloadPlan";
-import { DecimalInput } from "../domain/DecimalInput";
+} from "@tyaga-app/core/domain/DeloadEngine";
+import type { Workout } from "@tyaga-app/core/lib/model";
+import { DeloadPlan, type DeloadApplication, type DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
+import { DecimalInput } from "@tyaga-app/core/domain/DecimalInput";
 import { NumberField } from "./NumberField";
-import { dateLabel } from "../lib/calendar";
+import { dateLabel } from "@tyaga-app/core/lib/calendar";
 
 export function DeloadModal({
   workouts,

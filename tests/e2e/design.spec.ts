@@ -7,9 +7,9 @@ import {
   DEFAULT_SETTINGS,
   demoWorkouts,
   makeExerciseEntry,
-} from "../../src/lib/model";
-import { TrainingProgram } from "../../src/domain/TrainingProgram";
-import type { AccountProfile } from "../../src/lib/account";
+} from "@tyaga-app/core/lib/model";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
+import type { AccountProfile } from "@tyaga-app/core/lib/account";
 
 // Entirely browser-isolated fixtures: never forward a request to local D1.
 // Run only this spec against the already running preview, not the mutating E2E suite.

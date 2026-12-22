@@ -1,14 +1,14 @@
 import { useMemo, useState } from "react";
 import InteractiveStrengthChart, { type StrengthChartMode } from "../../components/InteractiveStrengthChart";
 import Select from "../../components/Select";
-import { DateText } from "../../domain/DateText";
-import { ExecutionIdentity } from "../../domain/ExecutionIdentity";
-import { ImportOrigin } from "../../domain/ImportOrigin";
-import { ProgressSeries } from "../../domain/ProgressSeries";
-import { StrengthExercises } from "../../domain/StrengthExercises";
-import { addCalendarDays } from "../../lib/calendar";
-import { entryName, fmt, recordingSentence, type Workout } from "../../lib/model";
-import { quantity } from "../../lib/quantity";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { ExecutionIdentity } from "@tyaga-app/core/domain/ExecutionIdentity";
+import { ImportOrigin } from "@tyaga-app/core/domain/ImportOrigin";
+import { ProgressSeries } from "@tyaga-app/core/domain/ProgressSeries";
+import { StrengthExercises } from "@tyaga-app/core/domain/StrengthExercises";
+import { addCalendarDays } from "@tyaga-app/core/lib/calendar";
+import { entryName, fmt, recordingSentence, type Workout } from "@tyaga-app/core/lib/model";
+import { quantity } from "@tyaga-app/core/lib/quantity";
 
 type StrengthPeriod = "4w" | "12w" | "year" | "all";
 const STRENGTH_PERIODS: ReadonlyArray<{ id: StrengthPeriod; label: string; days?: number }> = [

@@ -1,16 +1,16 @@
 import { Suspense, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { Download, Dumbbell, RotateCcw, Shield, Sparkles } from "lucide-react";
-import { AVOID_REASON_LABELS, ExerciseAvoidStore } from "../../domain/SubstitutionPolicy";
+import { AVOID_REASON_LABELS, ExerciseAvoidStore } from "@tyaga-app/core/domain/SubstitutionPolicy";
 import {
   GYM_BAR_OPTIONS,
   GYM_MIN_PLATE_OPTIONS,
   GymInventoryStore,
   type GymInventory,
-} from "../../domain/GymInventory";
+} from "@tyaga-app/core/domain/GymInventory";
 import {
   BiomechanicsProfileStore,
   type BiomechanicsProfile,
-} from "../../domain/BiomechanicsProfile";
+} from "@tyaga-app/core/domain/BiomechanicsProfile";
 import {
   DEFAULT_SETTINGS,
   MUSCLES,
@@ -24,16 +24,16 @@ import {
   type Routine,
   type Settings,
   type Workout,
-} from "../../lib/model";
-import type { AccountProfile } from "../../lib/account";
-import { newDraft, type Draft } from "../../lib/draft";
-import { TrainingProgram } from "../../domain/TrainingProgram";
-import { WorkoutSession } from "../../domain/WorkoutSession";
-import { WorkoutConflict } from "../../domain/WorkoutConflict";
-import type { DeloadMode } from "../../domain/DeloadEngine";
-import type { DeloadApplication, DeloadPlanRecord } from "../../domain/DeloadPlan";
-import type { ImportRecord } from "../../domain/ImportUndo";
-import { applyTheme, type ThemeId } from "../../lib/theme";
+} from "@tyaga-app/core/lib/model";
+import type { AccountProfile } from "@tyaga-app/core/lib/account";
+import { newDraft, type Draft } from "@tyaga-app/core/lib/draft";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
+import { WorkoutSession } from "@tyaga-app/core/domain/WorkoutSession";
+import { WorkoutConflict } from "@tyaga-app/core/domain/WorkoutConflict";
+import type { DeloadMode } from "@tyaga-app/core/domain/DeloadEngine";
+import type { DeloadApplication, DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
+import type { ImportRecord } from "@tyaga-app/core/domain/ImportUndo";
+import { applyTheme, type ThemeId } from "@tyaga-app/core/lib/theme";
 import { api } from "../../services/ApiClient";
 import { productService } from "../../services/ProductService";
 import { importService } from "../../services/ImportService";

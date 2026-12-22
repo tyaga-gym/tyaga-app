@@ -1,15 +1,15 @@
-import { calendarWeek, dateLabel, localDate, trailingWindow } from "../lib/calendar";
+import { calendarWeek, dateLabel, localDate, trailingWindow } from "@tyaga-app/core/lib/calendar";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ChevronDown, Layers, Sparkles } from "lucide-react";
 import {
   AUDITED_REGIONS,
   type AuditedHypertrophyRegion,
-} from "../domain/BiomechanicsCatalogV3";
-import { BiomechanicsProfileStore } from "../domain/BiomechanicsProfile";
-import { HypertrophyAuditEngine } from "../domain/HypertrophyAuditEngine";
-import { JointGuardEngine, JointPainStore } from "../domain/JointGuardEngine";
-import { WeakLinkAnalyzer } from "../domain/WeakLinkAnalyzer";
-import { exerciseById, fmt, type Routine, type Workout } from "../lib/model";
+} from "@tyaga-app/core/domain/BiomechanicsCatalogV3";
+import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
+import { HypertrophyAuditEngine } from "@tyaga-app/core/domain/HypertrophyAuditEngine";
+import { JointGuardEngine, JointPainStore } from "@tyaga-app/core/domain/JointGuardEngine";
+import { WeakLinkAnalyzer } from "@tyaga-app/core/domain/WeakLinkAnalyzer";
+import { exerciseById, fmt, type Routine, type Workout } from "@tyaga-app/core/lib/model";
 
 import RegionalVolumeList from "./RegionalVolumeList";
 

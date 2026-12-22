@@ -1,8 +1,8 @@
-import type { Exercise } from "../lib/types";
-import type { ImportPreview, ImportedWorkout } from "../domain/WorkoutImport";
-import { ImportChunks } from "../domain/ImportChunks";
+import type { Exercise } from "@tyaga-app/core/lib/types";
+import type { ImportPreview, ImportedWorkout } from "@tyaga-app/core/domain/WorkoutImport";
+import { ImportChunks } from "@tyaga-app/core/domain/ImportChunks";
 import { apiClient } from "./ApiClient";
-import { exerciseCatalog } from "../lib/catalog";
+import { exerciseCatalog } from "@tyaga-app/core/lib/catalog";
 
 type Progress = (status: { phase: string; done: number; total: number; imported: number; skipped: number }) => void;
 type ImportResult = {

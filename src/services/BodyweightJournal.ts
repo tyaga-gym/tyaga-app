@@ -1,16 +1,16 @@
-import { addCalendarDays } from "../lib/calendar";
-import { BodyMass } from "../domain/BodyMass";
-import { JournalBackup, type WeightBackup } from "../domain/JournalBackup";
+import { addCalendarDays } from "@tyaga-app/core/lib/calendar";
+import { BodyMass } from "@tyaga-app/core/domain/BodyMass";
+import { JournalBackup, type WeightBackup } from "@tyaga-app/core/domain/JournalBackup";
 import {
   BodyweightTracker,
   type BodyweightEntry,
   type BodyweightGoal,
-} from "../domain/BodyweightTracker";
+} from "@tyaga-app/core/domain/BodyweightTracker";
 import {
   BodyweightDocument,
   type WeightDocument,
   type WeightValue,
-} from "../domain/BodyweightDocument";
+} from "@tyaga-app/core/domain/BodyweightDocument";
 import { apiClient, ApiError, type ApiClient } from "./ApiClient";
 
 type Pending = { value: WeightValue; revision: number; mutationId: string };

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DraftTabs, type TabAction, type TabRole } from "./draftTabs";
-import { draftRecord, matchesDraft, matchesDraftRecord, parseDraft, persistDraft, removeDraftRecord, type Draft, type DraftRecord, type PersistenceStatus } from "./draft";
+import { draftRecord, matchesDraft, matchesDraftRecord, parseDraft, persistDraft, removeDraftRecord, type Draft, type DraftRecord, type PersistenceStatus } from "@tyaga-app/core/lib/draft";
 
 // Действует на загрузку документа: «Дублировать вкладку» копирует sessionStorage (QA-R11-02).
-const TAB_ID = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+const TAB_ID = crypto.randomUUID().slice(0, 8) + Date.now().toString(36);
 const HANDOFF_FAILED = "Не удалось передать тренировку в это окно. Проверь хранилище и попробуй снова.";
 
 type Options = {

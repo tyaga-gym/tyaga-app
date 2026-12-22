@@ -3,9 +3,9 @@
 import initSqlJs, { type Database, type SqlValue } from "sql.js";
 import { LocalD1 } from "./LocalD1";
 import wasmUrl from "sql.js/dist/sql-wasm.wasm?url";
-import { handleApi, type Env } from "../../server/index";
+import { handleApi, type Env } from "@tyaga-app/api-core/index";
 
-const migrations = import.meta.glob("../../drizzle/*.sql", {
+const migrations = import.meta.glob("../../node_modules/@tyaga-app/core/drizzle/*.sql", {
   query: "?raw",
   import: "default",
   eager: true,

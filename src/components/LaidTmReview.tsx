@@ -1,10 +1,10 @@
 import { ChevronDown } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
-import { LaidDupPlan, type V2TmReview } from "../domain/LaidDupPlan";
-import { LAID_V2_WAVE_RIR } from "../domain/laidDupData";
-import type { V2SessionSignal } from "../domain/LaidV2Progression";
-import { dateLabel } from "../lib/calendar";
-import type { RoutinePeriodization } from "../lib/types";
+import { LaidDupPlan, type V2TmReview } from "@tyaga-app/core/domain/LaidDupPlan";
+import { LAID_V2_WAVE_RIR } from "@tyaga-app/core/domain/laidDupData";
+import type { V2SessionSignal } from "@tyaga-app/core/domain/LaidV2Progression";
+import { dateLabel } from "@tyaga-app/core/lib/calendar";
+import type { RoutinePeriodization } from "@tyaga-app/core/lib/types";
 import { formatWorkoutClock as clock } from "./workout/formatWorkoutClock";
 
 type Props = {

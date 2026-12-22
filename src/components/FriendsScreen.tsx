@@ -1,6 +1,6 @@
 import { JournalMarker } from "./JournalMarker";
-import { VolumeLabel } from "../domain/VolumeLabel";
-import { quantity, workingSets } from "../lib/quantity";
+import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
+import { quantity, workingSets } from "@tyaga-app/core/lib/quantity";
 import {
   useCallback,
   useEffect,
@@ -37,20 +37,20 @@ import {
   type FriendWorkoutBreakdown,
   type FriendWorkoutSet,
   type FriendsData,
-} from "../domain/FriendsService";
-import { DateText } from "../domain/DateText";
-import { LaidDupPlan } from "../domain/LaidDupPlan";
+} from "@tyaga-app/core/domain/FriendsService";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
 import {
   SHARED_TEMPLATES,
   SharedProgramBuilder,
   type SharedProgram,
-} from "../domain/SharedProgram";
+} from "@tyaga-app/core/domain/SharedProgram";
 import { friendsApi } from "../services/FriendsApi";
 import { CLOUD_URL, cloudState } from "../device/cloudSync";
-import { fmt } from "../lib/model";
-import { localDate } from "../lib/calendar";
+import { fmt } from "@tyaga-app/core/lib/model";
+import { localDate } from "@tyaga-app/core/lib/calendar";
 import { useNow } from "../lib/useNow";
-import type { Routine, Workout } from "../lib/types";
+import type { Routine, Workout } from "@tyaga-app/core/lib/types";
 import { useLiveRoom } from "../lib/liveRoomContext";
 import Modal from "./Modal";
 import RoomInvite from "./RoomInvite";

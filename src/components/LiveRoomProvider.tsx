@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { LiveLink, LivePushPolicy, LIVE_RETRY_MS, LIVE_REQUEST_TIMEOUT_MS, type LiveLinkIssue, type LivePush } from "../domain/LiveSession";
+import { LiveLink, LivePushPolicy, LIVE_RETRY_MS, LIVE_REQUEST_TIMEOUT_MS, type LiveLinkIssue, type LivePush } from "@tyaga-app/core/domain/LiveSession";
 import { ApiError } from "../services/ApiClient";
 import { CLOUD_URL, cloudState } from "../device/cloudSync";
-import type { LiveRoom, LiveState } from "../lib/liveRoom";
+import type { LiveRoom, LiveState } from "@tyaga-app/core/lib/liveRoom";
 import { LiveRoomContext, type LiveRoomApiState } from "../lib/liveRoomContext";
 import { liveRoomApi } from "../services/LiveRoomApi";
 import "../styles/together.css";

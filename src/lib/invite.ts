@@ -1,4 +1,4 @@
-import { RoomLink } from "../domain/LiveSession";
+import { RoomLink } from "@tyaga-app/core/domain/LiveSession";
 
 let pending: string | null = null;
 

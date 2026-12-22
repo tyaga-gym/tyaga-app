@@ -1,8 +1,8 @@
 import ProgressChart from "./ProgressChart";
-import { VolumeLabel } from "../domain/VolumeLabel";
-import { quantity } from "../lib/quantity";
-import type { StrengthPoint } from "../domain/ProgressSeries";
-export type { StrengthPoint } from "../domain/ProgressSeries";
+import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
+import { quantity } from "@tyaga-app/core/lib/quantity";
+import type { StrengthPoint } from "@tyaga-app/core/domain/ProgressSeries";
+export type { StrengthPoint } from "@tyaga-app/core/domain/ProgressSeries";
 export type StrengthChartMode = "max" | "e1rm" | "volume";
 
 export default function InteractiveStrengthChart({

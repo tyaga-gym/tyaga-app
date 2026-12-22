@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import type { LiveMember, LiveRoom, LiveState } from "../../../src/lib/liveRoom";
+import type { LiveMember, LiveRoom, LiveState } from "@tyaga-app/core/lib/liveRoom";
 
 /** Состояние комнаты «Вместе» для UI-проверок: ни один запрос не уходит на настоящий воркер или D1. */
 export type LiveMock = {

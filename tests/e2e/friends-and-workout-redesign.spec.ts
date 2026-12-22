@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
-import { DEFAULT_SETTINGS, makeExerciseEntry, makeSets, type Routine } from "../../src/lib/model";
-import { TrainingProgram } from "../../src/domain/TrainingProgram";
-import type { FriendsData } from "../../src/domain/FriendsService";
-import type { SharedProgram } from "../../src/domain/SharedProgram";
+import { DEFAULT_SETTINGS, makeExerciseEntry, makeSets, type Routine } from "@tyaga-app/core/lib/model";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
+import type { FriendsData } from "@tyaga-app/core/domain/FriendsService";
+import type { SharedProgram } from "@tyaga-app/core/domain/SharedProgram";
 import { mockWeights } from "./fixtures/bodyweight";
 import { liveMock, mockLive } from "./fixtures/live";
 import { mockImportRuns } from "./fixtures/importRuns";

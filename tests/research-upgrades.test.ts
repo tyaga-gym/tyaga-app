@@ -1,18 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ExerciseAvoidStore, SubstitutionPolicy } from "../src/domain/SubstitutionPolicy";
-import { LaidDupPlan } from "../src/domain/LaidDupPlan";
-import { PeriodizationRules } from "../src/domain/PeriodizationRules";
-import { OneRepMaxFormulas } from "../src/domain/OneRepMaxFormulas";
-import { BiomechanicsEngine } from "../src/domain/BiomechanicsEngine";
-import { DeloadEngine } from "../src/domain/DeloadEngine";
-import { TrainingProgram } from "../src/domain/TrainingProgram";
+import { ExerciseAvoidStore, SubstitutionPolicy } from "@tyaga-app/core/domain/SubstitutionPolicy";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
+import { PeriodizationRules } from "@tyaga-app/core/domain/PeriodizationRules";
+import { OneRepMaxFormulas } from "@tyaga-app/core/domain/OneRepMaxFormulas";
+import { BiomechanicsEngine } from "@tyaga-app/core/domain/BiomechanicsEngine";
+import { DeloadEngine } from "@tyaga-app/core/domain/DeloadEngine";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
 import { OfflineMutationQueue } from "../src/lib/offlineMutationQueue";
-import { SmartCoach } from "../src/domain/SmartCoach";
+import { SmartCoach } from "@tyaga-app/core/domain/SmartCoach";
 import { ApiClient } from "../src/services/ApiClient";
-import { DEFAULT_SETTINGS, exerciseById, makeExerciseEntry, makeSets } from "../src/lib/model";
-import { InputError, validPeriodization, validSettings } from "../server/validation";
-import type { LaidMaxes, Routine, Workout } from "../src/lib/types";
+import { DEFAULT_SETTINGS, exerciseById, makeExerciseEntry, makeSets } from "@tyaga-app/core/lib/model";
+import { InputError, validPeriodization, validSettings } from "@tyaga-app/api-core/validation";
+import type { LaidMaxes, Routine, Workout } from "@tyaga-app/core/lib/types";
 
 const MAXES: LaidMaxes = { squat: 120, bench: 100, deadlift: 160, ohp: 65 };
 

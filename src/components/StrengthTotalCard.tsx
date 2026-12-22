@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { ChevronRight, Minus, Plus, RotateCcw, SlidersHorizontal, Trophy } from "lucide-react";
-import { StrengthTotal, type BigLiftId, type StrengthTotalSummary } from "../domain/StrengthTotal";
-import { fmt } from "../lib/model";
+import { StrengthTotal, type BigLiftId, type StrengthTotalSummary } from "@tyaga-app/core/domain/StrengthTotal";
+import { fmt } from "@tyaga-app/core/lib/model";
 
 const BIG_THREE: BigLiftId[] = ["squat", "bench", "deadlift"];
 const ALL_FOUR: BigLiftId[] = ["squat", "bench", "deadlift", "ohp"];

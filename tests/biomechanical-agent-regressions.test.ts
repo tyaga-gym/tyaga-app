@@ -4,16 +4,16 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ExerciseSwapModal from "../src/components/ExerciseSwapModal";
 import ExerciseInfo from "../src/components/ExerciseInfo";
-import { PersonalExerciseFactory } from "../server/PersonalExerciseFactory";
-import { BackupImportService } from "../server/BackupImportService";
-import { HistoryImportService } from "../server/HistoryImportService";
-import { PersonalExerciseMarking } from "../src/domain/PersonalExerciseMarking";
-import { WorkoutImport } from "../src/domain/WorkoutImport";
-import { BiomechanicalMuscleAgent } from "../src/domain/BiomechanicalMuscleAgent";
-import { MuscleParticipation } from "../src/domain/MuscleParticipation";
-import { SubstitutionPolicy } from "../src/domain/SubstitutionPolicy";
-import { TrainingAnalytics } from "../src/domain/TrainingAnalytics";
-import { exerciseById, makeWorkout } from "../src/lib/model";
+import { PersonalExerciseFactory } from "@tyaga-app/api-core/PersonalExerciseFactory";
+import { BackupImportService } from "@tyaga-app/api-core/BackupImportService";
+import { HistoryImportService } from "@tyaga-app/api-core/HistoryImportService";
+import { PersonalExerciseMarking } from "@tyaga-app/core/domain/PersonalExerciseMarking";
+import { WorkoutImport } from "@tyaga-app/core/domain/WorkoutImport";
+import { BiomechanicalMuscleAgent } from "@tyaga-app/core/domain/BiomechanicalMuscleAgent";
+import { MuscleParticipation } from "@tyaga-app/core/domain/MuscleParticipation";
+import { SubstitutionPolicy } from "@tyaga-app/core/domain/SubstitutionPolicy";
+import { TrainingAnalytics } from "@tyaga-app/core/domain/TrainingAnalytics";
+import { exerciseById, makeWorkout } from "@tyaga-app/core/lib/model";
 
 const agent = new BiomechanicalMuscleAgent();
 

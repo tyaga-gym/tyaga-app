@@ -1,12 +1,12 @@
 import { useId, useMemo, useState, type Ref } from "react";
 import { CalendarClock, Check, ChevronLeft, ChevronRight, Ellipsis, Play } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
-import { LaidDupPlan } from "../domain/LaidDupPlan";
-import { TrainingCalendar, type ScheduledTraining } from "../domain/TrainingCalendar";
-import { DAY_NAMES } from "../domain/TrainingProgram";
-import { addCalendarDays, calendarWeek, dateLabel } from "../lib/calendar";
-import { quantity } from "../lib/quantity";
-import type { Routine, Workout } from "../lib/types";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
+import { TrainingCalendar, type ScheduledTraining } from "@tyaga-app/core/domain/TrainingCalendar";
+import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
+import { addCalendarDays, calendarWeek, dateLabel } from "@tyaga-app/core/lib/calendar";
+import { quantity } from "@tyaga-app/core/lib/quantity";
+import type { Routine, Workout } from "@tyaga-app/core/lib/types";
 import "../styles/programs.css";
 
 interface ProgramWeekProps {

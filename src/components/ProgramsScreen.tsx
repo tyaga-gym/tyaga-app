@@ -1,9 +1,9 @@
 import { m, useReducedMotion } from "motion/react";
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
 import { ArrowLeftRight, ChevronRight, Play, Plus, Save, Trash2 } from "lucide-react";
-import { TrainingProgram, DAY_NAMES } from "../domain/TrainingProgram";
-import { PlanLine } from "../domain/PlanLine";
-import { TrainingCalendar, type ScheduledTraining } from "../domain/TrainingCalendar";
+import { TrainingProgram, DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
+import { PlanLine } from "@tyaga-app/core/domain/PlanLine";
+import { TrainingCalendar, type ScheduledTraining } from "@tyaga-app/core/domain/TrainingCalendar";
 import WorkoutPreviewCard from "./WorkoutPreviewCard";
 import {
   localDate,
@@ -13,21 +13,21 @@ import {
   makeExerciseEntry,
   makeSets,
   fmt,
-} from "../lib/model";
+} from "@tyaga-app/core/lib/model";
 import ExerciseInfo from "./ExerciseInfo";
 import ExerciseSwapModal from "./ExerciseSwapModal";
-import type { Exercise, Muscle, Routine, Workout } from "../lib/types";
+import type { Exercise, Muscle, Routine, Workout } from "@tyaga-app/core/lib/types";
 import { ApiError } from "../services/ApiClient";
 import Modal from "./Modal";
 import Select from "./Select";
 import { ClearableNumberInput } from "./ClearableNumberInput";
 import { ExerciseLibrary } from "./chunks";
-import { DeloadPlan, type DeloadPlanRecord } from "../domain/DeloadPlan";
-import { dateLabel } from "../lib/calendar";
-import { LaidDupPlan, type LaidVersion } from "../domain/LaidDupPlan";
-import { inferEnergyAndBodyweight } from "../domain/SmartCoach";
+import { DeloadPlan, type DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
+import { dateLabel } from "@tyaga-app/core/lib/calendar";
+import { LaidDupPlan, type LaidVersion } from "@tyaga-app/core/domain/LaidDupPlan";
+import { inferEnergyAndBodyweight } from "@tyaga-app/core/domain/SmartCoach";
 import { useLaidCycleActions } from "../features/programs/useLaidCycleActions";
-import type { EnergyStatus } from "../domain/LaidDupV3";
+import type { EnergyStatus } from "@tyaga-app/core/domain/LaidDupV3";
 import LaidDupModal from "./LaidDupModal";
 import { LaidDupCard, LaidDupSchedule, LaidSubstitutionsModal, LaidWeekScheduleModal } from "./LaidDupPanel";
 import ScheduleOccurrenceModal from "./ScheduleOccurrenceModal";

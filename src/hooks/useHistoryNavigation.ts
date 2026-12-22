@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { profileId } from "../features/navigation/profileRoute";
-import type { Draft } from "../lib/draft";
+import type { Draft } from "@tyaga-app/core/lib/draft";
 import type { ProductView } from "../features/navigation/AppChrome";
 import type { ProgressTab } from "../features/progress/ProgressScreen";
 

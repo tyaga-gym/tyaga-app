@@ -1,5 +1,5 @@
 import { apiClient } from "./ApiClient";
-import type { Routine, ProductData, Exercise, MachineInstance } from "../lib/types";
+import type { Routine, ProductData, Exercise, MachineInstance } from "@tyaga-app/core/lib/types";
 export class ProductService {
   read(signal?: AbortSignal) {
     return apiClient.request<ProductData>(

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, ShieldCheck } from "lucide-react";
-import type { ProfilePrivacy } from "../../domain/FriendsService";
+import type { ProfilePrivacy } from "@tyaga-app/core/domain/FriendsService";
 import { friendsApi } from "../../services/FriendsApi";
 import Modal from "../../components/Modal";
 

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { nav, round01Fixture, NOW, doneWorkout } from "./fixtures/round01";
-import { LaidDupPlan } from "../../src/domain/LaidDupPlan";
-import type { Relationship } from "../../src/domain/FriendsService";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
+import type { Relationship } from "@tyaga-app/core/domain/FriendsService";
 
 test.use({
   viewport: { width: 320, height: 760 },

@@ -7,11 +7,11 @@ import { LiveRoomProvider } from "./LiveRoomProvider";
 import { api, ApiError } from "../services/ApiClient";
 import { offlineSnapshot } from "../lib/offlineSnapshot";
 import { deviceAccountData } from "../lib/deviceAccountData";
-import { DEFAULT_SETTINGS } from "../lib/model";
-import { browserTimeZone } from "../lib/calendar";
+import { DEFAULT_SETTINGS } from "@tyaga-app/core/lib/model";
+import { browserTimeZone } from "@tyaga-app/core/lib/calendar";
 import { useAndroidApkAvailable } from "../lib/androidApk";
 import { disconnectCloud } from "../device/cloudSync";
-import type { AccountProfile, AccountState } from "../lib/account";
+import type { AccountProfile, AccountState } from "@tyaga-app/core/lib/account";
 
 import { profileId } from "../features/navigation/profileRoute";
 

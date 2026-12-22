@@ -1,13 +1,13 @@
-import { setsWord, workingSets } from "../lib/quantity";
+import { setsWord, workingSets } from "@tyaga-app/core/lib/quantity";
 import { useState, useRef, useEffect } from "react";
 import { Download, Image as ImageIcon, Share2, Smartphone } from "lucide-react";
-import type { Workout } from "../lib/model";
-import type { AccountProfile } from "../lib/account";
-import { volumeSummary, fmt } from "../lib/model";
-import { TextFitter } from "../domain/TextFitter";
-import { LivePrDetector } from "../domain/LivePrDetector";
-import { WorkoutPreview } from "../domain/WorkoutPreview";
-import type { Muscle } from "../data/muscles";
+import type { Workout } from "@tyaga-app/core/lib/model";
+import type { AccountProfile } from "@tyaga-app/core/lib/account";
+import { volumeSummary, fmt } from "@tyaga-app/core/lib/model";
+import { TextFitter } from "@tyaga-app/core/domain/TextFitter";
+import { LivePrDetector } from "@tyaga-app/core/domain/LivePrDetector";
+import { WorkoutPreview } from "@tyaga-app/core/domain/WorkoutPreview";
+import type { Muscle } from "@tyaga-app/core/data/muscles";
 
 const DISPLAY = '"Sofia Sans Condensed", "Arial Narrow", sans-serif';
 const BODY = '"Golos Text", system-ui, sans-serif';

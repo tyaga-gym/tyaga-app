@@ -1,10 +1,10 @@
 import { useState, useMemo } from "react";
 import { ArrowLeftRight, Search, X, Sparkles, ChevronRight, Shield, RotateCcw } from "lucide-react";
-import type { Exercise, Workout } from "../lib/types";
-import { EXERCISES } from "../lib/catalog";
-import { ExerciseAlternativesFinder, type DetectedEquipment } from "../domain/ExerciseAlternatives";
-import { ExerciseLabels } from "../domain/ExerciseLabels";
-import { LaidDupPlan } from "../domain/LaidDupPlan";
+import type { Exercise, Workout } from "@tyaga-app/core/lib/types";
+import { EXERCISES } from "@tyaga-app/core/lib/catalog";
+import { ExerciseAlternativesFinder, type DetectedEquipment } from "@tyaga-app/core/domain/ExerciseAlternatives";
+import { ExerciseLabels } from "@tyaga-app/core/domain/ExerciseLabels";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
 import {
   AVOID_REASON_LABELS,
   INJURY_DISCLAIMER,
@@ -14,9 +14,9 @@ import {
   type AvoidReason,
   type InjuryZone,
   type SwapScope,
-} from "../domain/SubstitutionPolicy";
+} from "@tyaga-app/core/domain/SubstitutionPolicy";
 import Modal from "./Modal";
-import { matchesSearch } from "../lib/search";
+import { matchesSearch } from "@tyaga-app/core/lib/search";
 
 function isWeightedEligible(e: Exercise): boolean {
   return (

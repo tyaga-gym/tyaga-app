@@ -7,12 +7,12 @@ import {
   type LaidLift,
   type LaidSlotInfo,
   type LaidSubstitutions,
-} from "../domain/LaidDupPlan";
-import { ExerciseAvoidStore, SubstitutionPolicy } from "../domain/SubstitutionPolicy";
-import { exerciseById } from "../lib/model";
-import { addCalendarDays } from "../lib/calendar";
-import { matchesSearch } from "../lib/search";
-import type { Exercise, LaidMaxes, Routine, Workout } from "../lib/types";
+} from "@tyaga-app/core/domain/LaidDupPlan";
+import { ExerciseAvoidStore, SubstitutionPolicy } from "@tyaga-app/core/domain/SubstitutionPolicy";
+import { exerciseById } from "@tyaga-app/core/lib/model";
+import { addCalendarDays } from "@tyaga-app/core/lib/calendar";
+import { matchesSearch } from "@tyaga-app/core/lib/search";
+import type { Exercise, LaidMaxes, Routine, Workout } from "@tyaga-app/core/lib/types";
 import ExerciseSwapModal from "./ExerciseSwapModal";
 import Modal from "./Modal";
 

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { adaptiveDays, adaptiveRoutine } from "../../src/domain/AdaptiveTemplates";
-import { ROW_GRIPS } from "../../src/domain/RegionalVolume";
+import { adaptiveDays, adaptiveRoutine } from "@tyaga-app/core/domain/AdaptiveTemplates";
+import { ROW_GRIPS } from "@tyaga-app/core/domain/RegionalVolume";
 import { doneWorkout, nav, round01Fixture } from "./fixtures/round01";
 
 for (const width of [320, 390]) {

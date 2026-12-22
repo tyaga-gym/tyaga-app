@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, m, useReducedMotion } from "motion/react";
 import { ArrowLeftRight, Check, RotateCcw, Sparkles } from "lucide-react";
-import { DAY_NAMES } from "../domain/TrainingProgram";
+import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
 import {
   LaidDupPlan,
   type LaidLift,
@@ -9,12 +9,12 @@ import {
   type LaidSubstitutions,
   type LaidVersion,
   type LaidWeekSlot,
-} from "../domain/LaidDupPlan";
-import { ExerciseAvoidStore, SubstitutionPolicy } from "../domain/SubstitutionPolicy";
-import { addCalendarDays, dateLabel } from "../lib/calendar";
-import { exerciseById } from "../lib/model";
-import { setsWord } from "../lib/quantity";
-import type { Exercise, LaidMaxes, Routine, V2TmAnchor, Workout } from "../lib/types";
+} from "@tyaga-app/core/domain/LaidDupPlan";
+import { ExerciseAvoidStore, SubstitutionPolicy } from "@tyaga-app/core/domain/SubstitutionPolicy";
+import { addCalendarDays, dateLabel } from "@tyaga-app/core/lib/calendar";
+import { exerciseById } from "@tyaga-app/core/lib/model";
+import { setsWord } from "@tyaga-app/core/lib/quantity";
+import type { Exercise, LaidMaxes, Routine, V2TmAnchor, Workout } from "@tyaga-app/core/lib/types";
 import ExerciseSwapModal from "./ExerciseSwapModal";
 import LaidStartReview from "./LaidStartReview";
 import LaidVolumeChips from "./LaidVolumeChips";

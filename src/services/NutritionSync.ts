@@ -2,7 +2,7 @@ import type {
   NutritionCheckinRecord,
   NutritionState,
   NutritionStore,
-} from "../domain/AdaptiveNutritionEngine";
+} from "@tyaga-app/core/domain/AdaptiveNutritionEngine";
 import type { ApiClient } from "./ApiClient";
 import { cloudAwareClient } from "./CloudApiClient";
 

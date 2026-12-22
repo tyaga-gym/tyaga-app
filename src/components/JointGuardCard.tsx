@@ -5,13 +5,13 @@ import {
   JOINT_ZONE_LABELS,
   type JointZone,
   type PainSeverity,
-} from "../domain/BiomechanicsCatalogV3";
+} from "@tyaga-app/core/domain/BiomechanicsCatalogV3";
 import {
   JointGuardEngine,
   JointPainStore,
   OPTIONAL_WARMUP_PROTOCOLS,
   type JointPainLog,
-} from "../domain/JointGuardEngine";
+} from "@tyaga-app/core/domain/JointGuardEngine";
 
 const SEVERITY_OPTIONS: ReadonlyArray<{ val: PainSeverity; short: string; title: string }> = [
   { val: 0, short: "Нет", title: "Нет боли (0/10)" },

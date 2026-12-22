@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { ChevronRight, Search, Sparkles, Trophy, X } from "lucide-react";
-import { AnalyticsFacts } from "../domain/AnalyticsFacts";
-import { PersonalRecordsCalculator } from "../domain/PersonalRecords";
-import { addCalendarDays, localDate } from "../lib/calendar";
-import { dateLabel, fmt, type Settings, type Workout } from "../lib/model";
+import { AnalyticsFacts } from "@tyaga-app/core/domain/AnalyticsFacts";
+import { PersonalRecordsCalculator } from "@tyaga-app/core/domain/PersonalRecords";
+import { addCalendarDays, localDate } from "@tyaga-app/core/lib/calendar";
+import { dateLabel, fmt, type Settings, type Workout } from "@tyaga-app/core/lib/model";
 
 type FilterCategory = "big5" | "all" | "chest" | "back" | "legs" | "shoulders" | "arms" | "core";
 type SortMode = "e1rm" | "weight" | "recent";

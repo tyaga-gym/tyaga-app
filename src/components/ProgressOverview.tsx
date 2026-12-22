@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ProgressOverview as Overview, OVERVIEW_PERIODS, type OverviewPeriod } from "../domain/ProgressOverview";
-import { browserTimeZone } from "../lib/calendar";
-import { StrengthTotal } from "../domain/StrengthTotal";
-import { DAY_NAMES } from "../domain/TrainingProgram";
-import { DateText } from "../domain/DateText";
-import { VolumeLabel } from "../domain/VolumeLabel";
+import { ProgressOverview as Overview, OVERVIEW_PERIODS, type OverviewPeriod } from "@tyaga-app/core/domain/ProgressOverview";
+import { browserTimeZone } from "@tyaga-app/core/lib/calendar";
+import { StrengthTotal } from "@tyaga-app/core/domain/StrengthTotal";
+import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
 import { CalendarDays, Dumbbell, Layers3, TrendingUp } from "lucide-react";
 import { JournalMarker } from "./JournalMarker";
 import TrainingCalendarCard from "./TrainingCalendarCard";
@@ -13,8 +13,8 @@ import StrengthTotalCard from "./StrengthTotalCard";
 import StrengthForecastCard from "./StrengthForecastCard";
 import WeakLinkRadarCard from "./WeakLinkRadarCard";
 import HypertrophyAuditCard from "./HypertrophyAuditCard";
-import { quantity } from "../lib/quantity";
-import type { Workout, Settings, Routine } from "../lib/model";
+import { quantity } from "@tyaga-app/core/lib/quantity";
+import type { Workout, Settings, Routine } from "@tyaga-app/core/lib/model";
 
 function AnalysisSection({
   title,

@@ -1,17 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { setup } from "./fixtures/api";
-import { BodyMeasurementsStore } from "../src/domain/BodyMeasurements";
-import { CsvExport } from "../src/domain/CsvExport";
-import { DeloadPlan } from "../src/domain/DeloadPlan";
-import { JournalBackup } from "../src/domain/JournalBackup";
-import { ProgressOverview } from "../src/domain/ProgressOverview";
-import { SessionComparison } from "../src/domain/SessionComparison";
-import { UserPreferences, type UserPreferencesPayload } from "../src/domain/UserPreferences";
-import { WorkoutImport } from "../src/domain/WorkoutImport";
+import { BodyMeasurementsStore } from "@tyaga-app/core/domain/BodyMeasurements";
+import { CsvExport } from "@tyaga-app/core/domain/CsvExport";
+import { DeloadPlan } from "@tyaga-app/core/domain/DeloadPlan";
+import { JournalBackup } from "@tyaga-app/core/domain/JournalBackup";
+import { ProgressOverview } from "@tyaga-app/core/domain/ProgressOverview";
+import { SessionComparison } from "@tyaga-app/core/domain/SessionComparison";
+import { UserPreferences, type UserPreferencesPayload } from "@tyaga-app/core/domain/UserPreferences";
+import { WorkoutImport } from "@tyaga-app/core/domain/WorkoutImport";
 import { DeviceAccountData } from "../src/lib/deviceAccountData";
-import { EXERCISES, exerciseById } from "../src/lib/catalog";
-import { DEFAULT_SETTINGS, entryName, makeWorkout, type Exercise, type ProductData, type Workout } from "../src/lib/model";
+import { EXERCISES, exerciseById } from "@tyaga-app/core/lib/catalog";
+import { DEFAULT_SETTINGS, entryName, makeWorkout, type Exercise, type ProductData, type Workout } from "@tyaga-app/core/lib/model";
 
 function memoryStorage() {
   const map = new Map<string, string>();

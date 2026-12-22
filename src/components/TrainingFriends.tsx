@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
-import type { LiveFriends } from "../domain/FriendsService";
+import type { LiveFriends } from "@tyaga-app/core/domain/FriendsService";
 import { useNow } from "../lib/useNow";
 import { friendsApi } from "../services/FriendsApi";
 

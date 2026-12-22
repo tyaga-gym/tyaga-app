@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { JournalMarker } from "./JournalMarker";
-import { ProgressOverview, type WeekBucket } from "../domain/ProgressOverview";
-import { DateText } from "../domain/DateText";
-import { VolumeLabel } from "../domain/VolumeLabel";
-import { addCalendarDays } from "../lib/calendar";
-import { quantity } from "../lib/quantity";
+import { ProgressOverview, type WeekBucket } from "@tyaga-app/core/domain/ProgressOverview";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
+import { addCalendarDays } from "@tyaga-app/core/lib/calendar";
+import { quantity } from "@tyaga-app/core/lib/quantity";
 
 type TrendMetric = "sets" | "volume" | "workouts";
 

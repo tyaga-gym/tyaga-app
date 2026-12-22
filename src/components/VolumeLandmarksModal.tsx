@@ -1,10 +1,10 @@
 import { useMemo } from "react";
 import { Zap, Info, Activity, AlertTriangle, CheckCircle2 } from "lucide-react";
-import { VolumeLandmarksCalculator } from "../domain/VolumeLandmarks";
-import { BiomechanicsEngine } from "../domain/BiomechanicsEngine";
-import { dateLabel, fmt } from "../lib/model";
-import type { Workout } from "../lib/types";
-import { quantityWord } from "../lib/quantity";
+import { VolumeLandmarksCalculator } from "@tyaga-app/core/domain/VolumeLandmarks";
+import { BiomechanicsEngine } from "@tyaga-app/core/domain/BiomechanicsEngine";
+import { dateLabel, fmt } from "@tyaga-app/core/lib/model";
+import type { Workout } from "@tyaga-app/core/lib/types";
+import { quantityWord } from "@tyaga-app/core/lib/quantity";
 
 export function VolumeLandmarksModal({ workouts, today, mapping, timeZone }: {
   workouts: Workout[];

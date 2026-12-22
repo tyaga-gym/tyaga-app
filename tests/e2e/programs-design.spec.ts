@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { TrainingProgram } from "../../src/domain/TrainingProgram";
-import { makeExerciseEntry, makeSets } from "../../src/lib/model";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
+import { makeExerciseEntry, makeSets } from "@tyaga-app/core/lib/model";
 import { doneWorkout, nav, round01Fixture } from "./fixtures/round01";
 
 const plan = (id: string, name: string, day: number, exercises: string[]) => ({

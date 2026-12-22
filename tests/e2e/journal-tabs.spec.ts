@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { TrainingProgram } from "../../src/domain/TrainingProgram";
-import { makeExerciseEntry } from "../../src/lib/model";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
+import { makeExerciseEntry } from "@tyaga-app/core/lib/model";
 import { doneWorkout, nav, round01Fixture } from "./fixtures/round01";
 
 test.use({ viewport: { width: 360, height: 800 }, hasTouch: true });

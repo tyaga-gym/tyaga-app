@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import initSqlJs from "sql.js";
 import { LocalD1 } from "../src/device/LocalD1";
-import { SyncService, type SyncDoc } from "../server/SyncService";
+import { SyncService, type SyncDoc } from "@tyaga-app/api-core/SyncService";
 
 async function localDatabase(publishedOnly = false) {
   const SQL = await initSqlJs();
   const raw = new SQL.Database();
   raw.exec("PRAGMA foreign_keys=ON");
-  const files = (await readdir("drizzle")).filter((p) => p.endsWith(".sql")).sort();
+  const files = (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((p) => p.endsWith(".sql")).sort();
   for (const file of files.filter((p) => !publishedOnly || p !== "0011_import_receipts.sql"))
-    raw.exec(await readFile(`drizzle/${file}`, "utf8"));
+    raw.exec(await readFile(`node_modules/@tyaga-app/core/drizzle/${file}`, "utf8"));
   return { db: new LocalD1(raw) as unknown as D1Database, raw };
 }
 
@@ -26,7 +26,7 @@ test("0011 is additive to old local D1: no rewritten history, no legacy import r
   try {
     await db.prepare("INSERT INTO workouts(id,owner_id,date,payload,updated_at,revision) VALUES(?,?,?,?,?,?)")
       .bind("import:legacy", "owner", "2026-10-05", '{"notes":"historical"}', "2026-10-05T12:00:00.000Z", 1).run();
-    raw.exec(await readFile("drizzle/0011_import_receipts.sql", "utf8"));
+    raw.exec(await readFile("node_modules/@tyaga-app/core/drizzle/0011_import_receipts.sql", "utf8"));
     const original = await db.prepare("SELECT payload,revision FROM workouts WHERE owner_id=? AND id=?")
       .bind("owner", "import:legacy").first<{ payload: string; revision: number }>();
     assert.deepEqual(original, { payload: '{"notes":"historical"}', revision: 1 });

@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { m } from "motion/react";
 import { Pause, Play, X } from "lucide-react";
 import { audioHaptics } from "../../lib/audioHaptics";
-import { WorkoutRestTimer } from "../../domain/WorkoutRestTimer";
+import { WorkoutRestTimer } from "@tyaga-app/core/domain/WorkoutRestTimer";
 import { formatWorkoutClock } from "./formatWorkoutClock";
 
 /** Изолированный таймер отдыха внизу экрана — тикает только пока идёт отдых. */

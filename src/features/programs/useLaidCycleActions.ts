@@ -1,13 +1,13 @@
-import type { EnergyStatus } from "../../domain/LaidDupV3";
+import type { EnergyStatus } from "@tyaga-app/core/domain/LaidDupV3";
 import {
   LaidDupPlan,
   type LaidCalibrationGraduation,
   type LaidDay,
   type LaidLift,
   type LaidSubstitutions,
-} from "../../domain/LaidDupPlan";
-import { DAY_NAMES } from "../../domain/TrainingProgram";
-import type { LaidMaxes, Routine, Workout } from "../../lib/types";
+} from "@tyaga-app/core/domain/LaidDupPlan";
+import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
+import type { LaidMaxes, Routine, Workout } from "@tyaga-app/core/lib/types";
 
 type UseLaidCycleActionsOptions = {
   workouts: Workout[];

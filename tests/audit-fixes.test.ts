@@ -2,33 +2,33 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import initSqlJs from "sql.js";
-import worker, { handleApi, type Env } from "../server/index";
-import cloud from "../server/cloud";
-import { BodyTooLargeError, readTextLimited } from "../server/http";
+import worker, { handleApi, type Env } from "@tyaga-app/api-core/index";
+import cloud from "@tyaga-app/api-core/cloud";
+import { BodyTooLargeError, readTextLimited } from "@tyaga-app/api-core/http";
 import { LocalD1 } from "../src/device/LocalD1";
 import { parseRelease } from "../src/device/release";
 import { DeviceAccountData } from "../src/lib/deviceAccountData";
-import { WorkoutReference } from "../src/domain/WorkoutReference";
-import { RestorePlan } from "../src/domain/RestorePlan";
-import { BiomechanicsEngine } from "../src/domain/BiomechanicsEngine";
-import { SmartCoach } from "../src/domain/SmartCoach";
-import { BodyweightTracker } from "../src/domain/BodyweightTracker";
-import { WorkoutUndo } from "../src/domain/WorkoutUndo";
-import { TrainingAnalytics } from "../src/domain/TrainingAnalytics";
-import { DeloadEngine } from "../src/domain/DeloadEngine";
-import { TeamChallengeProgress } from "../src/domain/TeamChallenge";
-import { LivePresenter } from "../src/domain/LiveSession";
-import { TrainingProgram } from "../src/domain/TrainingProgram";
-import { StrengthExercises } from "../src/domain/StrengthExercises";
-import { DEFAULT_SETTINGS, makeWorkout, type Workout } from "../src/lib/model";
-import { newDraft } from "../src/lib/draft";
+import { WorkoutReference } from "@tyaga-app/core/domain/WorkoutReference";
+import { RestorePlan } from "@tyaga-app/core/domain/RestorePlan";
+import { BiomechanicsEngine } from "@tyaga-app/core/domain/BiomechanicsEngine";
+import { SmartCoach } from "@tyaga-app/core/domain/SmartCoach";
+import { BodyweightTracker } from "@tyaga-app/core/domain/BodyweightTracker";
+import { WorkoutUndo } from "@tyaga-app/core/domain/WorkoutUndo";
+import { TrainingAnalytics } from "@tyaga-app/core/domain/TrainingAnalytics";
+import { DeloadEngine } from "@tyaga-app/core/domain/DeloadEngine";
+import { TeamChallengeProgress } from "@tyaga-app/core/domain/TeamChallenge";
+import { LivePresenter } from "@tyaga-app/core/domain/LiveSession";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
+import { StrengthExercises } from "@tyaga-app/core/domain/StrengthExercises";
+import { DEFAULT_SETTINGS, makeWorkout, type Workout } from "@tyaga-app/core/lib/model";
+import { newDraft } from "@tyaga-app/core/lib/draft";
 
 async function freshD1() {
   const SQL = await initSqlJs();
   const db = new SQL.Database();
   db.exec("PRAGMA foreign_keys = ON");
-  for (const file of (await readdir("drizzle")).filter((f) => f.endsWith(".sql")).sort()) {
-    db.exec(await readFile("drizzle/" + file, "utf8"));
+  for (const file of (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((f) => f.endsWith(".sql")).sort()) {
+    db.exec(await readFile("node_modules/@tyaga-app/core/drizzle/" + file, "utf8"));
   }
   return { db, d1: new LocalD1(db) as unknown as D1Database };
 }

@@ -5,9 +5,9 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { liveMock, mockLive, roomWithPartner, ROOM_CODE } from "./fixtures/live";
-import { makeWorkout } from "../../src/lib/model";
-import { TrainingProgram } from "../../src/domain/TrainingProgram";
-import type { Workout } from "../../src/lib/types";
+import { makeWorkout } from "@tyaga-app/core/lib/model";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
+import type { Workout } from "@tyaga-app/core/lib/types";
 
 /**
  * Раунд 6: R06-REQ01…REQ06 на телефоне (390×844 и 360×800), приложение на подставных ответах.

@@ -1,5 +1,5 @@
-import { quantity } from "../lib/quantity";
-import { DecimalInput } from "../domain/DecimalInput";
+import { quantity } from "@tyaga-app/core/lib/quantity";
+import { DecimalInput } from "@tyaga-app/core/domain/DecimalInput";
 import { useBodyweight } from "../state/bodyweightStore";
 import {
   useCallback,
@@ -27,16 +27,16 @@ import {
 import {
   BodyweightTracker,
   type BodyweightEntry,
-} from "../domain/BodyweightTracker";
-import { addCalendarDays, browserTimeZone, localDate } from "../lib/calendar";
-import { dateLabel, fmt } from "../lib/model";
+} from "@tyaga-app/core/domain/BodyweightTracker";
+import { addCalendarDays, browserTimeZone, localDate } from "@tyaga-app/core/lib/calendar";
+import { dateLabel, fmt } from "@tyaga-app/core/lib/model";
 import { saveFile } from "../lib/saveFile";
 import { cloudState, syncCloud } from "../device/cloudSync";
 import ProgressChart from "./ProgressChart";
 import { AdaptiveNutritionPanel } from "./AdaptiveNutritionPanel";
 import { BodyMeasurementsCard } from "./BodyMeasurementsCard";
 import "../styles/progress.css";
-import { DateText } from "../domain/DateText";
+import { DateText } from "@tyaga-app/core/domain/DateText";
 
 /** Account-scoped weighing journal, reused by Progress and the quick tool dialog. */
 export function BodyweightModal({

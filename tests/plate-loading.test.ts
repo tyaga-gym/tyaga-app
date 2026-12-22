@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PlateLoadingCalculator, type PlateLoadingResult } from "../src/domain/PlateLoadingCalculator";
+import { PlateLoadingCalculator, type PlateLoadingResult } from "@tyaga-app/core/domain/PlateLoadingCalculator";
 import PlateCalculator from "../src/components/PlateCalculator";
-import { calculatePlatesGreedy, OLYMPIC_PLATES } from "../src/domain/plateSpecs";
+import { calculatePlatesGreedy, OLYMPIC_PLATES } from "@tyaga-app/core/domain/plateSpecs";
 import { WarmupModal } from "../src/components/WarmupModal";
 
 function assertFiniteResult(result: PlateLoadingResult): void {

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { LaidDupPlan } from "../../src/domain/LaidDupPlan";
-import type { LaidMaxes, Routine } from "../../src/lib/types";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
+import type { LaidMaxes, Routine } from "@tyaga-app/core/lib/types";
 import { nav, round01Fixture } from "./fixtures/round01";
 import { clipped, smallTargets } from "./fixtures/touch";
 

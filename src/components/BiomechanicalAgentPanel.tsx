@@ -1,17 +1,17 @@
 import { useMemo, useState } from "react";
 import { Camera, Check, Sparkles, ShieldAlert, SlidersHorizontal, Zap } from "lucide-react";
-import { ANATOMICAL_MUSCLES } from "../data/muscles";
-import { JOINT_ZONES, JOINT_ZONE_LABELS, REGION_META, type HypertrophyRegionId } from "../domain/BiomechanicsCatalogV3";
-import { BiomechanicalMuscleAgent, type AgentExerciseMarking } from "../domain/BiomechanicalMuscleAgent";
-import { BiomechanicsProfileStore } from "../domain/BiomechanicsProfile";
-import { KinematicMuscleSolver } from "../domain/KinematicMuscleSolver";
+import { ANATOMICAL_MUSCLES } from "@tyaga-app/core/data/muscles";
+import { JOINT_ZONES, JOINT_ZONE_LABELS, REGION_META, type HypertrophyRegionId } from "@tyaga-app/core/domain/BiomechanicsCatalogV3";
+import { BiomechanicalMuscleAgent, type AgentExerciseMarking } from "@tyaga-app/core/domain/BiomechanicalMuscleAgent";
+import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
+import { KinematicMuscleSolver } from "@tyaga-app/core/domain/KinematicMuscleSolver";
 import type {
   AgentResolveResponse,
   AnatomicalMuscleIdV4,
   ClarifyingChip,
   ExecutionProfileV4,
-} from "../domain/KinematicTypesV4";
-import { fmt } from "../lib/model";
+} from "@tyaga-app/core/domain/KinematicTypesV4";
+import { fmt } from "@tyaga-app/core/lib/model";
 import { useStorageRevision } from "../lib/useNow";
 
 const MUSCLE_NAME_BY_ID = new Map<string, string>(

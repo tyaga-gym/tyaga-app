@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { makeExerciseEntry } from "../../src/lib/model";
-import type { Routine } from "../../src/lib/types";
+import { makeExerciseEntry } from "@tyaga-app/core/lib/model";
+import type { Routine } from "@tyaga-app/core/lib/types";
 import { nav, round01Fixture } from "./fixtures/round01";
 
 function makeRoutines(count: number): Routine[] {

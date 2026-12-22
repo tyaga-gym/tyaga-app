@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { nav, round01Fixture, startWith } from "./fixtures/round01";
 import { liveMock, mockLive, roomWithPartner, ROOM_CODE } from "./fixtures/live";
-import { makeWorkout } from "../../src/lib/model";
-import { TrainingProgram } from "../../src/domain/TrainingProgram";
+import { makeWorkout } from "@tyaga-app/core/lib/model";
+import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
 
 /**
  * Раунд 4: R04-REQ01…REQ09 на телефоне, приложение на подставных ответах (ни один запрос не уходит на воркер или D1).

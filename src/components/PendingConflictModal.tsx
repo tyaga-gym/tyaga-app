@@ -1,8 +1,8 @@
 import { useState } from "react";
 import Modal from "./Modal";
-import { entryName, exerciseForEntry, fmt, recordedLoad, recordingLabel, type Workout } from "../lib/model";
-import type { PendingDecision, PendingItem, QueueChange } from "../domain/PendingWorkouts";
-import { WorkoutDigest } from "../domain/WorkoutConflict";
+import { entryName, exerciseForEntry, fmt, recordedLoad, recordingLabel, type Workout } from "@tyaga-app/core/lib/model";
+import type { PendingDecision, PendingItem, QueueChange } from "@tyaga-app/core/domain/PendingWorkouts";
+import { WorkoutDigest } from "@tyaga-app/core/domain/WorkoutConflict";
 
 function Version({ label, workout }: { label: string; workout: Workout | null }) {
   return (

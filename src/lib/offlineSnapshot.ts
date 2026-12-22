@@ -1,5 +1,5 @@
-import type { AccountProfile } from "./account";
-import type { ProductData, Settings, Workout } from "./types";
+import type { AccountProfile } from "@tyaga-app/core/lib/account";
+import type { ProductData, Settings, Workout } from "@tyaga-app/core/lib/types";
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export type DataSnapshot = { workouts: Workout[]; settings: Settings; product: ProductData };

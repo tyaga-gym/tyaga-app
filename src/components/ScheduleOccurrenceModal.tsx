@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState } from "react";
-import { DAY_NAMES } from "../domain/TrainingProgram";
-import { addCalendarDays, calendarWeek, dateLabel, isCalendarDate } from "../lib/calendar";
-import type { RoutineOccurrenceOverride } from "../lib/types";
+import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
+import { addCalendarDays, calendarWeek, dateLabel, isCalendarDate } from "@tyaga-app/core/lib/calendar";
+import type { RoutineOccurrenceOverride } from "@tyaga-app/core/lib/types";
 import { ApiError } from "../services/ApiClient";
 import Modal from "./Modal";
 

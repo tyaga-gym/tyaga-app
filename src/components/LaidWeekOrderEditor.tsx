@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowDown, ArrowUp, GripVertical, Moon, RotateCcw } from "lucide-react";
-import { LaidDupPlan, type LaidDay, type LaidVersion, type LaidWeekSlot } from "../domain/LaidDupPlan";
-import { DAY_NAMES } from "../domain/TrainingProgram";
-import type { Routine } from "../lib/types";
+import { LaidDupPlan, type LaidDay, type LaidVersion, type LaidWeekSlot } from "@tyaga-app/core/domain/LaidDupPlan";
+import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
+import type { Routine } from "@tyaga-app/core/lib/types";
 
 type Props = {
   slots: LaidWeekSlot[];

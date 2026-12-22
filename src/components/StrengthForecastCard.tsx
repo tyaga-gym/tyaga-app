@@ -5,12 +5,12 @@ import {
   StrengthForecast,
   type BiologicalSex,
   type LiftForecast,
-} from "../domain/StrengthForecast";
-import { BiomechanicsProfileStore } from "../domain/BiomechanicsProfile";
-import type { BigLiftId } from "../domain/StrengthTotal";
-import { daysBetween } from "../lib/calendar";
-import { DateText } from "../domain/DateText";
-import { fmt, type Workout } from "../lib/model";
+} from "@tyaga-app/core/domain/StrengthForecast";
+import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
+import type { BigLiftId } from "@tyaga-app/core/domain/StrengthTotal";
+import { daysBetween } from "@tyaga-app/core/lib/calendar";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { fmt, type Workout } from "@tyaga-app/core/lib/model";
 import { useStorageRevision } from "../lib/useNow";
 
 const SEX_STORAGE_KEY = "tyaga-dots-sex-v1";

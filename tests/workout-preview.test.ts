@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MuscleReadiness } from "../src/domain/MuscleReadiness";
-import { WorkoutPreview } from "../src/domain/WorkoutPreview";
+import { MuscleReadiness } from "@tyaga-app/core/domain/MuscleReadiness";
+import { WorkoutPreview } from "@tyaga-app/core/domain/WorkoutPreview";
 import WorkoutPreviewCard from "../src/components/WorkoutPreviewCard";
 import SessionInsights from "../src/components/SessionInsights";
-import { DEFAULT_SETTINGS, makeWorkout } from "../src/lib/model";
-import type { Workout } from "../src/lib/types";
+import { DEFAULT_SETTINGS, makeWorkout } from "@tyaga-app/core/lib/model";
+import type { Workout } from "@tyaga-app/core/lib/types";
 
 function makeSession(
   id: string,

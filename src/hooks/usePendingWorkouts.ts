@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PendingWorkouts, type PendingItem } from "../domain/PendingWorkouts";
+import { PendingWorkouts, type PendingItem } from "@tyaga-app/core/domain/PendingWorkouts";
 import { api } from "../services/ApiClient";
-import type { Workout } from "../lib/types";
+import type { Workout } from "@tyaga-app/core/lib/types";
 
 const RETRY_MS = 30000;
 

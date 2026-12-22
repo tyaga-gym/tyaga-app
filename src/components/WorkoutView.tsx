@@ -1,21 +1,21 @@
-import { LAID_V2_WAVE_RIR } from "../domain/laidDupData";
-import { LaidV2Review } from "../domain/LaidV2Review";
-import { LaidV2Log } from "../domain/LaidV2Log";
-import { LaidV2Progression } from "../domain/LaidV2Progression";
-import { MuscleParticipation } from "../domain/MuscleParticipation";
-import { ExecutionIdentity } from "../domain/ExecutionIdentity";
-import { PreviousSets } from "../domain/PreviousSets";
-import { DELOAD_PRESETS, DeloadEngine, type DeloadMode } from "../domain/DeloadEngine";
-import { SetCompleteness, type MissingField } from "../domain/SetCompleteness";
-import { ManualSetEdits } from "../domain/ManualSetEdits";
+import { LAID_V2_WAVE_RIR } from "@tyaga-app/core/domain/laidDupData";
+import { LaidV2Review } from "@tyaga-app/core/domain/LaidV2Review";
+import { LaidV2Log } from "@tyaga-app/core/domain/LaidV2Log";
+import { LaidV2Progression } from "@tyaga-app/core/domain/LaidV2Progression";
+import { MuscleParticipation } from "@tyaga-app/core/domain/MuscleParticipation";
+import { ExecutionIdentity } from "@tyaga-app/core/domain/ExecutionIdentity";
+import { PreviousSets } from "@tyaga-app/core/domain/PreviousSets";
+import { DELOAD_PRESETS, DeloadEngine, type DeloadMode } from "@tyaga-app/core/domain/DeloadEngine";
+import { SetCompleteness, type MissingField } from "@tyaga-app/core/domain/SetCompleteness";
+import { ManualSetEdits } from "@tyaga-app/core/domain/ManualSetEdits";
 import Modal from "./Modal";
-import { WorkoutUndo } from "../domain/WorkoutUndo";
-import { WorkoutRestTimer } from "../domain/WorkoutRestTimer";
-import { WorkoutFlow, type WorkoutSetPosition } from "../domain/WorkoutFlow";
-import { SetPropagation, type SetFollowers } from "../domain/SetPropagation";
-import { WorkoutDiscard } from "../domain/WorkoutDiscard";
-import { ExerciseNotesStore } from "../domain/ExerciseNotesStore";
-import { ExerciseCardSummary } from "../domain/ExerciseCardSummary";
+import { WorkoutUndo } from "@tyaga-app/core/domain/WorkoutUndo";
+import { WorkoutRestTimer } from "@tyaga-app/core/domain/WorkoutRestTimer";
+import { WorkoutFlow, type WorkoutSetPosition } from "@tyaga-app/core/domain/WorkoutFlow";
+import { SetPropagation, type SetFollowers } from "@tyaga-app/core/domain/SetPropagation";
+import { WorkoutDiscard } from "@tyaga-app/core/domain/WorkoutDiscard";
+import { ExerciseNotesStore } from "@tyaga-app/core/domain/ExerciseNotesStore";
+import { ExerciseCardSummary } from "@tyaga-app/core/domain/ExerciseCardSummary";
 import { selectOnFocus } from "../lib/numberField";
 import { ClearableNumberInput } from "./ClearableNumberInput";
 import { ExerciseLibrary } from "./chunks";
@@ -47,25 +47,25 @@ import {
   BookmarkPlus,
   RotateCcw,
 } from "lucide-react";
-import { BiomechanicsProfileStore } from "../domain/BiomechanicsProfile";
-import { GymInventoryStore } from "../domain/GymInventory";
-import { IntraSessionAutoregulator } from "../domain/IntraSessionAutoregulator";
+import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
+import { GymInventoryStore } from "@tyaga-app/core/domain/GymInventory";
+import { IntraSessionAutoregulator } from "@tyaga-app/core/domain/IntraSessionAutoregulator";
 import {
   JointGuardEngine,
   JointPainStore,
   OPTIONAL_WARMUP_PROTOCOLS,
   STANDARD_GYM_INVENTORY_ADAPTER,
-} from "../domain/JointGuardEngine";
-import { LivePrDetector } from "../domain/LivePrDetector";
-import { ProgressionEngine, equipmentStepKg, toProgressionInventory } from "../domain/ProgressionEngine";
-import { SmartRestPlanner } from "../domain/SmartRestPlanner";
-import { PlateApplication } from "../domain/PlateApplication";
-import { LaidDupPlan } from "../domain/LaidDupPlan";
-import { roundPlate } from "../domain/LaidDupV3";
+} from "@tyaga-app/core/domain/JointGuardEngine";
+import { LivePrDetector } from "@tyaga-app/core/domain/LivePrDetector";
+import { ProgressionEngine, equipmentStepKg, toProgressionInventory } from "@tyaga-app/core/domain/ProgressionEngine";
+import { SmartRestPlanner } from "@tyaga-app/core/domain/SmartRestPlanner";
+import { PlateApplication } from "@tyaga-app/core/domain/PlateApplication";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
+import { roundPlate } from "@tyaga-app/core/domain/LaidDupV3";
 import { useLiveRoom } from "../lib/liveRoomContext";
 import { audioHaptics } from "../lib/audioHaptics";
-import type { Exercise, Routine } from "../lib/types";
-import { detectExerciseEquipment } from "../domain/ExerciseAlternatives";
+import type { Exercise, Routine } from "@tyaga-app/core/lib/types";
+import { detectExerciseEquipment } from "@tyaga-app/core/domain/ExerciseAlternatives";
 import {
   MUSCLES,
   exerciseById,
@@ -82,22 +82,22 @@ import {
   type SetEntry,
   type Settings,
   type WorkoutExercise,
-} from "../lib/model";
+} from "@tyaga-app/core/lib/model";
 import {
   checkpointDraft,
   type Draft,
   type PersistenceStatus,
-} from "../lib/draft";
-export type { Draft } from "../lib/draft";
-import { WarmupPlanner } from "../domain/WarmupPlanner";
-import { BackdatedWorkout } from "../domain/BackdatedWorkout";
-import { DeloadHint } from "../domain/DeloadHint";
-import { ExerciseSwap } from "../domain/ExerciseSwap";
-import { ExerciseAvoidStore, type AvoidReason, type SwapScope } from "../domain/SubstitutionPolicy";
+} from "@tyaga-app/core/lib/draft";
+export type { Draft } from "@tyaga-app/core/lib/draft";
+import { WarmupPlanner } from "@tyaga-app/core/domain/WarmupPlanner";
+import { BackdatedWorkout } from "@tyaga-app/core/domain/BackdatedWorkout";
+import { DeloadHint } from "@tyaga-app/core/domain/DeloadHint";
+import { ExerciseSwap } from "@tyaga-app/core/domain/ExerciseSwap";
+import { ExerciseAvoidStore, type AvoidReason, type SwapScope } from "@tyaga-app/core/domain/SubstitutionPolicy";
 import { useWakeLock } from "../hooks/useWakeLock";
 import { restTimerService, type RestTimerState } from "../services/RestTimerService";
-import { setsWord } from "../lib/quantity";
-import type { DeloadPlanRecord } from "../domain/DeloadPlan";
+import { setsWord } from "@tyaga-app/core/lib/quantity";
+import type { DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
 import LaidExerciseGuidanceBar from "./LaidExerciseGuidanceBar";
 import Select from "./Select";
 import WorkoutGym from "./WorkoutGym";

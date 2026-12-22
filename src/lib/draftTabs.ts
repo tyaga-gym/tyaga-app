@@ -1,4 +1,4 @@
-import { draftRecord, matchesDraft, matchesDraftRecord, parseDraft, type Draft, type DraftRecord } from "./draft";
+import { draftRecord, matchesDraft, matchesDraftRecord, parseDraft, type Draft, type DraftRecord } from "@tyaga-app/core/lib/draft";
 
 /** Один общий черновик на аккаунт. Только владелец записи может менять его или закрывать. */
 export type TabRole = "owner" | "follower";

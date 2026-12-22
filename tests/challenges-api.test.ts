@@ -6,9 +6,9 @@ import {
   weekStart,
   localDate,
   addCalendarDays,
-} from "../src/lib/model";
-import type { FriendsData } from "../src/domain/FriendsService";
-import type { TeamChallenge } from "../src/domain/TeamChallenge";
+} from "@tyaga-app/core/lib/model";
+import type { FriendsData } from "@tyaga-app/core/domain/FriendsService";
+import type { TeamChallenge } from "@tyaga-app/core/domain/TeamChallenge";
 test("challenge consent, frozen individual goals, ownership, private summaries and revoked friendship", async () => {
   const { call, ids, db } = await setup();
   try {
@@ -194,7 +194,7 @@ test("release-3 machines save without a station while legacy import keeps its un
     assert.equal(saved.status, 200);
     assert.equal(saved.data.workout.exercises[0].equipmentNote, undefined);
     assert.equal(saved.data.workout.exercises[0].machineInstanceId, undefined);
-    const { WorkoutImport } = await import("../src/domain/WorkoutImport");
+    const { WorkoutImport } = await import("@tyaga-app/core/domain/WorkoutImport");
     const preview = new WorkoutImport({
       dateOrder: "dmy",
       weightUnit: "kg",

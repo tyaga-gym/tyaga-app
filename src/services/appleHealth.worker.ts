@@ -1,5 +1,5 @@
 import { Unzip, UnzipInflate } from "fflate";
-import { AppleHealthImport } from "../domain/AppleHealthImport";
+import { AppleHealthImport } from "@tyaga-app/core/domain/AppleHealthImport";
 self.onmessage = async (event: MessageEvent<{file:File; date:string; timeZone:string}>) => {
   try {
     const { file, date, timeZone } = event.data;

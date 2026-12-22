@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { canonicalHash } from "../server/ImportReceiptService";
-import { MachineRegistry } from "../src/domain/MachineRegistry";
-import type { MachineInstance, ProductData, Workout } from "../src/lib/types";
+import { canonicalHash } from "@tyaga-app/api-core/ImportReceiptService";
+import { MachineRegistry } from "@tyaga-app/core/domain/MachineRegistry";
+import type { MachineInstance, ProductData, Workout } from "@tyaga-app/core/lib/types";
 import { setup } from "./fixtures/api";
 
 function session(id: string, machine?: MachineInstance) {

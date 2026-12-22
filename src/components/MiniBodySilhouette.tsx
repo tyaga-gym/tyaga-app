@@ -1,8 +1,8 @@
 import atlas from "../assets/anatomy/muscle-map.json";
-import { AnatomyPresenter } from "../domain/AnatomyPresenter";
-import { MUSCLES } from "../data/muscles";
-import type { Exercise, Muscle } from "../lib/types";
-import type { WorkoutPreviewAnalysis } from "../domain/WorkoutPreview";
+import { AnatomyPresenter } from "@tyaga-app/core/domain/AnatomyPresenter";
+import { MUSCLES } from "@tyaga-app/core/data/muscles";
+import type { Exercise, Muscle } from "@tyaga-app/core/lib/types";
+import type { WorkoutPreviewAnalysis } from "@tyaga-app/core/domain/WorkoutPreview";
 
 type BodyMap = WorkoutPreviewAnalysis["bodyMap"];
 

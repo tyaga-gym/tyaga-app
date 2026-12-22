@@ -1,4 +1,4 @@
-import type { Settings, Workout, Routine } from "../lib/types";
+import type { Settings, Workout, Routine } from "@tyaga-app/core/lib/types";
 export class ApiError extends Error {
   constructor(
     message: string,

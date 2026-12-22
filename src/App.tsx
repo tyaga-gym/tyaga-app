@@ -36,7 +36,7 @@ import {
   type Routine,
   type Settings,
   type Workout,
-} from "./lib/model";
+} from "@tyaga-app/core/lib/model";
 import { BodyweightProvider } from "./state/BodyweightContext";
 import { useBodyweight } from "./state/bodyweightStore";
 import { useLiveRoom } from "./lib/liveRoomContext";
@@ -54,7 +54,7 @@ import { offlineSnapshot } from "./lib/offlineSnapshot";
 import { OfflineMutationQueue } from "./lib/offlineMutationQueue";
 import { clearRoomInvite, peekRoomInvite } from "./lib/invite";
 import { LiveFinished } from "./lib/liveFinished";
-import { quantity } from "./lib/quantity";
+import { quantity } from "@tyaga-app/core/lib/quantity";
 import {
   DRAFT_KEY,
   checkpointDraft,
@@ -62,34 +62,34 @@ import {
   newDraft,
   readDraft,
   type Draft,
-} from "./lib/draft";
-import type { AccountProfile } from "./lib/account";
+} from "@tyaga-app/core/lib/draft";
+import type { AccountProfile } from "@tyaga-app/core/lib/account";
 import type { InstallableRelease } from "./device/release";
 import { api, ApiError } from "./services/ApiClient";
 import { productService } from "./services/ProductService";
 import { importService } from "./services/ImportService";
 import { friendsApi } from "./services/FriendsApi";
-import { BodyMass } from "./domain/BodyMass";
-import { BackdatedWorkout } from "./domain/BackdatedWorkout";
-import { DeloadEngine } from "./domain/DeloadEngine";
-import { DeloadHint } from "./domain/DeloadHint";
-import { DeloadPlan, type DeloadPlanRecord } from "./domain/DeloadPlan";
-import { ImportUndo, type ImportRecord } from "./domain/ImportUndo";
-import { ImportUndoMessage } from "./domain/ImportUndoMessage";
-import { GymInventoryStore } from "./domain/GymInventory";
-import { LaidDupPlan, LAID_WEEKS, type LaidAutoUpdate } from "./domain/LaidDupPlan";
-import { inferEnergyAndBodyweight } from "./domain/SmartCoach";
-import { LiveBroadcastPolicy, LiveStateBuilder } from "./domain/LiveSession";
-import { MuscleCoverage } from "./domain/MuscleCoverage";
-import { PendingWorkouts, type PendingDecision } from "./domain/PendingWorkouts";
+import { BodyMass } from "@tyaga-app/core/domain/BodyMass";
+import { BackdatedWorkout } from "@tyaga-app/core/domain/BackdatedWorkout";
+import { DeloadEngine } from "@tyaga-app/core/domain/DeloadEngine";
+import { DeloadHint } from "@tyaga-app/core/domain/DeloadHint";
+import { DeloadPlan, type DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
+import { ImportUndo, type ImportRecord } from "@tyaga-app/core/domain/ImportUndo";
+import { ImportUndoMessage } from "@tyaga-app/core/domain/ImportUndoMessage";
+import { GymInventoryStore } from "@tyaga-app/core/domain/GymInventory";
+import { LaidDupPlan, LAID_WEEKS, type LaidAutoUpdate } from "@tyaga-app/core/domain/LaidDupPlan";
+import { inferEnergyAndBodyweight } from "@tyaga-app/core/domain/SmartCoach";
+import { LiveBroadcastPolicy, LiveStateBuilder } from "@tyaga-app/core/domain/LiveSession";
+import { MuscleCoverage } from "@tyaga-app/core/domain/MuscleCoverage";
+import { PendingWorkouts, type PendingDecision } from "@tyaga-app/core/domain/PendingWorkouts";
 import PendingConflictModal from "./components/PendingConflictModal";
-import { SupplementsStore, type SupplementsState } from "./domain/Supplements";
-import { TrainingCalendar, calendarWeekday, type ScheduledTraining } from "./domain/TrainingCalendar";
-import { DAY_NAMES, TrainingProgram } from "./domain/TrainingProgram";
-import { VolumeLandmarksCalculator } from "./domain/VolumeLandmarks";
-import { WorkoutIdleClock } from "./domain/WorkoutIdleClock";
+import { SupplementsStore, type SupplementsState } from "@tyaga-app/core/domain/Supplements";
+import { TrainingCalendar, calendarWeekday, type ScheduledTraining } from "@tyaga-app/core/domain/TrainingCalendar";
+import { DAY_NAMES, TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
+import { VolumeLandmarksCalculator } from "@tyaga-app/core/domain/VolumeLandmarks";
+import { WorkoutIdleClock } from "@tyaga-app/core/domain/WorkoutIdleClock";
 import { IdleClockReview } from "./components/workout/IdleClockReview";
-import { WorkoutSession } from "./domain/WorkoutSession";
+import { WorkoutSession } from "@tyaga-app/core/domain/WorkoutSession";
 import TodayDashboard from "./components/TodayDashboard";
 import SessionCard from "./components/SessionCard";
 import TabErrorBoundary from "./components/TabErrorBoundary";

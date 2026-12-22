@@ -3,19 +3,19 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import initSqlJs from "sql.js";
 import { LocalD1 } from "../src/device/LocalD1";
-import { AuthError } from "../server/AccountService";
-import { NutritionRepository } from "../server/NutritionRepository";
-import { InputError } from "../server/validation";
-import { NutritionStore, type NutritionState } from "../src/domain/AdaptiveNutritionEngine";
-import { JournalBackup } from "../src/domain/JournalBackup";
-import { ProgressSeries } from "../src/domain/ProgressSeries";
-import { StrengthForecast } from "../src/domain/StrengthForecast";
-import { StrengthTotal } from "../src/domain/StrengthTotal";
-import { TrainingVolume } from "../src/domain/TrainingVolume";
-import { WorkoutImport } from "../src/domain/WorkoutImport";
+import { AuthError } from "@tyaga-app/api-core/AccountService";
+import { NutritionRepository } from "@tyaga-app/api-core/NutritionRepository";
+import { InputError } from "@tyaga-app/api-core/validation";
+import { NutritionStore, type NutritionState } from "@tyaga-app/core/domain/AdaptiveNutritionEngine";
+import { JournalBackup } from "@tyaga-app/core/domain/JournalBackup";
+import { ProgressSeries } from "@tyaga-app/core/domain/ProgressSeries";
+import { StrengthForecast } from "@tyaga-app/core/domain/StrengthForecast";
+import { StrengthTotal } from "@tyaga-app/core/domain/StrengthTotal";
+import { TrainingVolume } from "@tyaga-app/core/domain/TrainingVolume";
+import { WorkoutImport } from "@tyaga-app/core/domain/WorkoutImport";
 import { DeviceAccountData } from "../src/lib/deviceAccountData";
-import { DEFAULT_SETTINGS, makeWorkout, progressKey, type ProductData } from "../src/lib/model";
-import type { Workout } from "../src/lib/types";
+import { DEFAULT_SETTINGS, makeWorkout, progressKey, type ProductData } from "@tyaga-app/core/lib/model";
+import type { Workout } from "@tyaga-app/core/lib/types";
 import type { ApiClient } from "../src/services/ApiClient";
 import { NutritionSync } from "../src/services/NutritionSync";
 
@@ -298,8 +298,8 @@ test("NutritionRepository persists profile and reconciles logs in D1 with foreig
   const SQL = await initSqlJs();
   const db = new SQL.Database();
   db.exec("PRAGMA foreign_keys = ON");
-  for (const file of (await readdir("drizzle")).filter((f) => f.endsWith(".sql")).sort()) {
-    db.exec(await readFile("drizzle/" + file, "utf8"));
+  for (const file of (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((f) => f.endsWith(".sql")).sort()) {
+    db.exec(await readFile("node_modules/@tyaga-app/core/drizzle/" + file, "utf8"));
   }
   const d1 = new LocalD1(db) as unknown as D1Database;
 

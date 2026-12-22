@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { UserPreferences, type UserPreferencesPayload } from "../src/domain/UserPreferences";
+import { UserPreferences, type UserPreferencesPayload } from "@tyaga-app/core/domain/UserPreferences";
 import type { ApiClient } from "../src/services/ApiClient";
 import { PreferencesSync } from "../src/services/PreferencesSync";
 

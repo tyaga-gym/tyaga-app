@@ -1,6 +1,6 @@
-import type { Exercise } from "../lib/types";
+import type { Exercise } from "@tyaga-app/core/lib/types";
 import { apiClient, type ApiClient } from "./ApiClient";
-import { exerciseCatalog } from "../lib/catalog";
+import { exerciseCatalog } from "@tyaga-app/core/lib/catalog";
 export interface LibraryFilters {
   search: string;
   muscle: string;

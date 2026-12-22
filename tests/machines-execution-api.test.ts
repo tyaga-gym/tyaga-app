@@ -1,20 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { setup } from "./fixtures/api";
-import { MachineRegistry } from "../src/domain/MachineRegistry";
+import { MachineRegistry } from "@tyaga-app/core/domain/MachineRegistry";
 import {
   makeWorkout,
   progressKey,
   volumeSummary,
   muscleLoad,
-} from "../src/lib/model";
-import { TrainingVolume } from "../src/domain/TrainingVolume";
-import { JournalBackup } from "../src/domain/JournalBackup";
-import { WorkoutImport } from "../src/domain/WorkoutImport";
-import { DEFAULT_SETTINGS } from "../src/lib/model";
-import { SyncService } from "../server/SyncService";
+} from "@tyaga-app/core/lib/model";
+import { TrainingVolume } from "@tyaga-app/core/domain/TrainingVolume";
+import { JournalBackup } from "@tyaga-app/core/domain/JournalBackup";
+import { WorkoutImport } from "@tyaga-app/core/domain/WorkoutImport";
+import { DEFAULT_SETTINGS } from "@tyaga-app/core/lib/model";
+import { SyncService } from "@tyaga-app/api-core/SyncService";
 import { LocalD1 } from "../src/device/LocalD1";
-import type { MachineInstance, ProductData, Workout } from "../src/lib/types";
+import type { MachineInstance, ProductData, Workout } from "@tyaga-app/core/lib/types";
 
 function machine() {
   const m = MachineRegistry.create();

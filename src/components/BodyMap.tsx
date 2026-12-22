@@ -1,16 +1,16 @@
-import type { AnalysisOptions } from "../domain/TrainingAnalytics";
+import type { AnalysisOptions } from "@tyaga-app/core/domain/TrainingAnalytics";
 import { useId, useMemo, useState } from "react";
 import { m } from "motion/react";
 import { RotateCw, Layers } from "lucide-react";
-import { quantity } from "../lib/quantity";
+import { quantity } from "@tyaga-app/core/lib/quantity";
 import atlas from "../assets/anatomy/muscle-map.json";
 import {
   AnatomyPresenter,
   loadColor,
   type AnatomyPart,
-} from "../domain/AnatomyPresenter";
-import { CHEST_HEADS, DELTOID_HEADS } from "../data/muscles";
-import type { Exercise, Muscle, MuscleLoad, Workout } from "../lib/model";
+} from "@tyaga-app/core/domain/AnatomyPresenter";
+import { CHEST_HEADS, DELTOID_HEADS } from "@tyaga-app/core/data/muscles";
+import type { Exercise, Muscle, MuscleLoad, Workout } from "@tyaga-app/core/lib/model";
 const EMPTY_WORKOUTS: Workout[] = [];
 const DEFAULT_OPTIONS = {};
 

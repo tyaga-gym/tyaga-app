@@ -1,4 +1,4 @@
-import { exerciseForEntry, fmt, type SetEntry, type WorkoutExercise } from "../../lib/model";
+import { exerciseForEntry, fmt, type SetEntry, type WorkoutExercise } from "@tyaga-app/core/lib/model";
 
 export const GYM_MODE_KEY = "tyaga_workout_view_mode";
 export const WAKE_LOCK_KEY = "tyaga_wake_lock";

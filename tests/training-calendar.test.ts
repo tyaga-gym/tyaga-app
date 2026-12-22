@@ -2,19 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import initSqlJs from "sql.js";
-import { BackupImportService } from "../server/BackupImportService";
-import { HistoryImportService } from "../server/HistoryImportService";
-import { ProductRepository } from "../server/ProductRepository";
-import { SyncService } from "../server/SyncService";
-import { validOccurrenceOverrides, validRoutine, validWorkout } from "../server/validation";
+import { BackupImportService } from "@tyaga-app/api-core/BackupImportService";
+import { HistoryImportService } from "@tyaga-app/api-core/HistoryImportService";
+import { ProductRepository } from "@tyaga-app/api-core/ProductRepository";
+import { SyncService } from "@tyaga-app/api-core/SyncService";
+import { validOccurrenceOverrides, validRoutine, validWorkout } from "@tyaga-app/api-core/validation";
 import { LocalD1 } from "../src/device/LocalD1";
-import { LaidDupPlan } from "../src/domain/LaidDupPlan";
-import { TrainingCalendar, MAX_OCCURRENCE_OVERRIDES, calendarWeekday } from "../src/domain/TrainingCalendar";
-import { TrainingProgram, DELOAD_CYCLE } from "../src/domain/TrainingProgram";
-import { WorkoutImport } from "../src/domain/WorkoutImport";
-import { addCalendarDays } from "../src/lib/calendar";
-import { makeExerciseEntry, makeWorkout } from "../src/lib/model";
-import type { Routine, Workout } from "../src/lib/types";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
+import { TrainingCalendar, MAX_OCCURRENCE_OVERRIDES, calendarWeekday } from "@tyaga-app/core/domain/TrainingCalendar";
+import { TrainingProgram, DELOAD_CYCLE } from "@tyaga-app/core/domain/TrainingProgram";
+import { WorkoutImport } from "@tyaga-app/core/domain/WorkoutImport";
+import { addCalendarDays } from "@tyaga-app/core/lib/calendar";
+import { makeExerciseEntry, makeWorkout } from "@tyaga-app/core/lib/model";
+import type { Routine, Workout } from "@tyaga-app/core/lib/types";
 
 const MON = "2026-11-09";
 const FRI = "2026-11-13";
@@ -139,8 +139,8 @@ async function database() {
   const SQL = await initSqlJs();
   const raw = new SQL.Database();
   raw.exec("PRAGMA foreign_keys=ON");
-  for (const file of (await readdir("drizzle")).filter((f) => f.endsWith(".sql")).sort())
-    raw.exec(await readFile("drizzle/" + file, "utf8"));
+  for (const file of (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((f) => f.endsWith(".sql")).sort())
+    raw.exec(await readFile("node_modules/@tyaga-app/core/drizzle/" + file, "utf8"));
   return { db: new LocalD1(raw) as unknown as D1Database, raw };
 }
 

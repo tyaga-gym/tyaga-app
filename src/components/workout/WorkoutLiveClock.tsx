@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from "react";
 import { Clock, Pause, Play } from "lucide-react";
-import { elapsedMs, type Draft } from "../../lib/draft";
+import { elapsedMs, type Draft } from "@tyaga-app/core/lib/draft";
 import { formatWorkoutClock } from "./formatWorkoutClock";
 
 export const WorkoutAutoDuration = memo(function WorkoutAutoDuration({

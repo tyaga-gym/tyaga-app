@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from "react";
-import { TimeZoneChoices } from "../domain/TimeZoneChoices";
-import { browserTimeZone, validTimeZone } from "../lib/calendar";
+import { TimeZoneChoices } from "@tyaga-app/core/domain/TimeZoneChoices";
+import { browserTimeZone, validTimeZone } from "@tyaga-app/core/lib/calendar";
 
 /**
  * Часовой пояс без знания IANA: список («Саратов, UTC+4») и «Определить автоматически».

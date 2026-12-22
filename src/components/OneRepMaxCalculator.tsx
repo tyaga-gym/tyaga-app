@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { TrendingUp, Info, Minus, Plus, Award } from "lucide-react";
-import { OneRepMaxFormulas } from "../domain/OneRepMaxFormulas";
-import { DecimalInput } from "../domain/DecimalInput";
+import { OneRepMaxFormulas } from "@tyaga-app/core/domain/OneRepMaxFormulas";
+import { DecimalInput } from "@tyaga-app/core/domain/DecimalInput";
 import { NumberField } from "./NumberField";
 
 export default function OneRepMaxCalculator({

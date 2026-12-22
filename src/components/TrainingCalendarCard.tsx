@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { DateText } from "../domain/DateText";
-import { DAY_NAMES } from "../domain/TrainingProgram";
-import { TrainingVolume } from "../domain/TrainingVolume";
-import { VolumeLabel } from "../domain/VolumeLabel";
-import { addCalendarDays, calendarWeek } from "../lib/calendar";
-import { workingSets } from "../lib/quantity";
-import type { Workout } from "../lib/types";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
+import { TrainingVolume } from "@tyaga-app/core/domain/TrainingVolume";
+import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
+import { addCalendarDays, calendarWeek } from "@tyaga-app/core/lib/calendar";
+import { workingSets } from "@tyaga-app/core/lib/quantity";
+import type { Workout } from "@tyaga-app/core/lib/types";
 
 const WINDOW = 6 * 7;
 

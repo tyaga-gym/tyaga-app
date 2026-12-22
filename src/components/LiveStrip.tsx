@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { Timer, Users } from "lucide-react";
-import { LivePresenter } from "../domain/LiveSession";
+import { LivePresenter } from "@tyaga-app/core/domain/LiveSession";
 import { useNow } from "../lib/useNow";
 import LiveAvatar from "./LiveAvatar";
 import { useLiveRoom } from "../lib/liveRoomContext";

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Compass, Sparkles } from "lucide-react";
-import { WeakLinkAnalyzer, type BalanceAxis, type BalanceAxisId } from "../domain/WeakLinkAnalyzer";
-import { BiomechanicsProfileStore } from "../domain/BiomechanicsProfile";
-import { exerciseById, fmt, type Workout } from "../lib/model";
+import { WeakLinkAnalyzer, type BalanceAxis, type BalanceAxisId } from "@tyaga-app/core/domain/WeakLinkAnalyzer";
+import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
+import { exerciseById, fmt, type Workout } from "@tyaga-app/core/lib/model";
 
 const RADAR_SIZE = 260;
 const CX = RADAR_SIZE / 2;

@@ -16,11 +16,11 @@ import {
   type Routine,
   type Settings,
   type Workout,
-} from "../../lib/model";
-import { MuscleCoverage } from "../../domain/MuscleCoverage";
-import type { DeloadPlanRecord } from "../../domain/DeloadPlan";
-import { calendarWeek, dateLabel } from "../../lib/calendar";
-import { quantity } from "../../lib/quantity";
+} from "@tyaga-app/core/lib/model";
+import { MuscleCoverage } from "@tyaga-app/core/domain/MuscleCoverage";
+import type { DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
+import { calendarWeek, dateLabel } from "@tyaga-app/core/lib/calendar";
+import { quantity } from "@tyaga-app/core/lib/quantity";
 import { AnatomyExplorer } from "../../components/chunks";
 import { BodyweightModal } from "../../components/BodyweightModal";
 import SmartCoachPanel from "../../components/SmartCoachPanel";

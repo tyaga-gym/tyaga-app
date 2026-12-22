@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { doneWorkout, mark, nav, round01Fixture, startWith } from "./fixtures/round01";
-import { makeWorkout } from "../../src/lib/model";
-import type { Routine } from "../../src/lib/types";
+import { makeWorkout } from "@tyaga-app/core/lib/model";
+import type { Routine } from "@tyaga-app/core/lib/types";
 
 /**
  * Раунд 2: R02-REQ01…REQ10 на телефоне, приложение на подставных ответах (ни один запрос не идёт на воркер).

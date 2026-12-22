@@ -1,10 +1,10 @@
-import { calendarWeek, addCalendarDays } from "../lib/calendar";
-import { TrainingVolume } from "../domain/TrainingVolume";
+import { calendarWeek, addCalendarDays } from "@tyaga-app/core/lib/calendar";
+import { TrainingVolume } from "@tyaga-app/core/domain/TrainingVolume";
 import { useMemo } from "react";
 import { Check } from "lucide-react";
-import type { Workout } from "../lib/model";
-import { quantityWord } from "../lib/quantity";
-import { VolumeLabel } from "../domain/VolumeLabel";
+import type { Workout } from "@tyaga-app/core/lib/model";
+import { quantityWord } from "@tyaga-app/core/lib/quantity";
+import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
 
 const weekRange = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" });
 

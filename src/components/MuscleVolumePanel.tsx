@@ -10,8 +10,8 @@ import {
   ShieldAlert,
   TrendingUp,
 } from "lucide-react";
-import { VolumeLandmarksCalculator, type VolumePhase } from "../domain/VolumeLandmarks";
-import { fmt, type Muscle, type MuscleLoad } from "../lib/model";
+import { VolumeLandmarksCalculator, type VolumePhase } from "@tyaga-app/core/domain/VolumeLandmarks";
+import { fmt, type Muscle, type MuscleLoad } from "@tyaga-app/core/lib/model";
 import Select from "./Select";
 import "../styles/progress.css";
 

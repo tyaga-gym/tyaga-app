@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { LogOut, Share2, Users, WifiOff } from "lucide-react";
-import { LiveLink, RoomLink } from "../domain/LiveSession";
+import { LiveLink, RoomLink } from "@tyaga-app/core/domain/LiveSession";
 import { CLOUD_URL } from "../device/cloudSync";
-import { quantity } from "../lib/quantity";
+import { quantity } from "@tyaga-app/core/lib/quantity";
 import { shareLink } from "../lib/shareLink";
 import { useLiveRoom } from "../lib/liveRoomContext";
 

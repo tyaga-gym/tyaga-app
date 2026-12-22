@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SmartCoach } from "../src/domain/SmartCoach";
-import { DeloadEngine } from "../src/domain/DeloadEngine";
-import { PersonalRecordsCalculator } from "../src/domain/PersonalRecords";
-import { AnatomyPresenter } from "../src/domain/AnatomyPresenter";
+import { SmartCoach } from "@tyaga-app/core/domain/SmartCoach";
+import { DeloadEngine } from "@tyaga-app/core/domain/DeloadEngine";
+import { PersonalRecordsCalculator } from "@tyaga-app/core/domain/PersonalRecords";
+import { AnatomyPresenter } from "@tyaga-app/core/domain/AnatomyPresenter";
 import { DeviceAccountData } from "../src/lib/deviceAccountData";
-import { addCalendarDays } from "../src/lib/calendar";
+import { addCalendarDays } from "@tyaga-app/core/lib/calendar";
 import {
   exerciseById,
   exerciseCatalog,
@@ -13,8 +13,8 @@ import {
   makeWorkout,
   progressKey,
   volumeSummary,
-} from "../src/lib/model";
-import type { Exercise, Routine, Workout } from "../src/lib/types";
+} from "@tyaga-app/core/lib/model";
+import type { Exercise, Routine, Workout } from "@tyaga-app/core/lib/types";
 
 function makeSession(
   id: string,

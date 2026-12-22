@@ -4,26 +4,26 @@ import { readFile, readdir } from "node:fs/promises";
 import initSqlJs from "sql.js";
 import { LocalD1 } from "../src/device/LocalD1";
 import { DeviceAccountData } from "../src/lib/deviceAccountData";
-import { BiomechanicsProfileStore } from "../src/domain/BiomechanicsProfile";
+import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
 import {
   JointGuardEngine,
   JointPainStore,
   STANDARD_GYM_INVENTORY_ADAPTER,
   type JointPainLog,
-} from "../src/domain/JointGuardEngine";
-import { ProgressionEngine, toProgressionInventory } from "../src/domain/ProgressionEngine";
-import { IntraSessionAutoregulator } from "../src/domain/IntraSessionAutoregulator";
-import { OneRepMaxFormulas } from "../src/domain/OneRepMaxFormulas";
-import { WeakLinkAnalyzer } from "../src/domain/WeakLinkAnalyzer";
-import { KinematicMuscleSolver, makeDescriptor } from "../src/domain/KinematicMuscleSolver";
-import { SEED_KINEMATICS_74 } from "../src/domain/KinematicSeed74";
-import { BiomechanicalVerifier } from "../src/domain/BiomechanicalVerifier";
-import { BiomechanicsAgentService } from "../server/BiomechanicsAgentService";
-import { BiomechanicsEngine } from "../src/domain/BiomechanicsEngine";
-import { HypertrophyAuditEngine } from "../src/domain/HypertrophyAuditEngine";
-import { ExerciseAvoidStore } from "../src/domain/SubstitutionPolicy";
-import { LaidDupPlan } from "../src/domain/LaidDupPlan";
-import { makeWorkout, type Routine } from "../src/lib/model";
+} from "@tyaga-app/core/domain/JointGuardEngine";
+import { ProgressionEngine, toProgressionInventory } from "@tyaga-app/core/domain/ProgressionEngine";
+import { IntraSessionAutoregulator } from "@tyaga-app/core/domain/IntraSessionAutoregulator";
+import { OneRepMaxFormulas } from "@tyaga-app/core/domain/OneRepMaxFormulas";
+import { WeakLinkAnalyzer } from "@tyaga-app/core/domain/WeakLinkAnalyzer";
+import { KinematicMuscleSolver, makeDescriptor } from "@tyaga-app/core/domain/KinematicMuscleSolver";
+import { SEED_KINEMATICS_74 } from "@tyaga-app/core/domain/KinematicSeed74";
+import { BiomechanicalVerifier } from "@tyaga-app/core/domain/BiomechanicalVerifier";
+import { BiomechanicsAgentService } from "@tyaga-app/api-core/BiomechanicsAgentService";
+import { BiomechanicsEngine } from "@tyaga-app/core/domain/BiomechanicsEngine";
+import { HypertrophyAuditEngine } from "@tyaga-app/core/domain/HypertrophyAuditEngine";
+import { ExerciseAvoidStore } from "@tyaga-app/core/domain/SubstitutionPolicy";
+import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
+import { makeWorkout, type Routine } from "@tyaga-app/core/lib/model";
 
 function memoryStorage() {
   const map = new Map<string, string>();
@@ -286,8 +286,8 @@ test("KinematicMuscleSolver, KinematicSeed74, BiomechanicalVerifier, and Biomech
   const SQL = await initSqlJs();
   const db = new SQL.Database();
   db.exec("PRAGMA foreign_keys = ON");
-  for (const file of (await readdir("drizzle")).filter((f) => f.endsWith(".sql")).sort()) {
-    db.exec(await readFile("drizzle/" + file, "utf8"));
+  for (const file of (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((f) => f.endsWith(".sql")).sort()) {
+    db.exec(await readFile("node_modules/@tyaga-app/core/drizzle/" + file, "utf8"));
   }
   const d1 = new LocalD1(db) as unknown as D1Database;
   const mockAi = {

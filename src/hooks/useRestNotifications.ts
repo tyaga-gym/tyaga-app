@@ -5,10 +5,10 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
-import type { Draft } from "../lib/draft";
-import { entryName } from "../lib/model";
+import type { Draft } from "@tyaga-app/core/lib/draft";
+import { entryName } from "@tyaga-app/core/lib/model";
 import { restTimerService, type RestTimerState } from "../services/RestTimerService";
-import { RestTimerAction } from "../domain/RestTimerAction";
+import { RestTimerAction } from "@tyaga-app/core/domain/RestTimerAction";
 export function useRestNotifications(
   accountId: string,
   draft: Draft | null,

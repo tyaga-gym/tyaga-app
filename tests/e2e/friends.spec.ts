@@ -3,8 +3,8 @@ import { mockLive } from "./fixtures/live";
 import { mockImportRuns } from "./fixtures/importRuns";
 import { test, expect, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
-import { DEFAULT_SETTINGS, makeWorkout, type Routine } from "../../src/lib/model";
-import { FriendsService, type FriendsData } from "../../src/domain/FriendsService";
+import { DEFAULT_SETTINGS, makeWorkout, type Routine } from "@tyaga-app/core/lib/model";
+import { FriendsService, type FriendsData } from "@tyaga-app/core/domain/FriendsService";
 import { mark, round01Fixture, startWith } from "./fixtures/round01";
 
 // All requests are intercepted. These UI checks never use real users or production D1.

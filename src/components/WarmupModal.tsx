@@ -3,9 +3,9 @@ import { Dumbbell, ShieldCheck } from "lucide-react";
 import {
   WarmupLadderCalculator,
   type WarmupStep,
-} from "../domain/WarmupLadderCalculator";
-import { DecimalInput } from "../domain/DecimalInput";
-import { GymInventoryStore } from "../domain/GymInventory";
+} from "@tyaga-app/core/domain/WarmupLadderCalculator";
+import { DecimalInput } from "@tyaga-app/core/domain/DecimalInput";
+import { GymInventoryStore } from "@tyaga-app/core/domain/GymInventory";
 import { NumberField } from "./NumberField";
 
 export function WarmupModal({

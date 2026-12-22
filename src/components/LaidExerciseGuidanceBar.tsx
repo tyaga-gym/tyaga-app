@@ -1,6 +1,6 @@
 import { Dumbbell, TrendingUp } from "lucide-react";
-import { GymInventoryStore } from "../domain/GymInventory";
-import { LaidDupPlan, type LaidAuxProgressionHint, type LaidExerciseGuidance } from "../domain/LaidDupPlan";
+import { GymInventoryStore } from "@tyaga-app/core/domain/GymInventory";
+import { LaidDupPlan, type LaidAuxProgressionHint, type LaidExerciseGuidance } from "@tyaga-app/core/domain/LaidDupPlan";
 
 type Props = {
   guidance: LaidExerciseGuidance;

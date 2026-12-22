@@ -3,8 +3,8 @@ import { mockLive } from "./fixtures/live";
 import { mockImportRuns } from "./fixtures/importRuns";
 import { test, expect, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
-import { makeWorkout, DEFAULT_SETTINGS } from "../../src/lib/model";
-import { DateText } from "../../src/domain/DateText";
+import { makeWorkout, DEFAULT_SETTINGS } from "@tyaga-app/core/lib/model";
+import { DateText } from "@tyaga-app/core/domain/DateText";
 
 const weightNote = `После зала: ${"длиннаязаметка".repeat(10)}`;
 

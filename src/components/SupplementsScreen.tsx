@@ -28,9 +28,9 @@ import {
   type SupplementTiming,
   type SupplementsState,
   type UserSupplement,
-} from "../domain/Supplements";
-import { DAY_NAMES, calendarWeekday } from "../domain/TrainingProgram";
-import { quantityWord } from "../lib/quantity";
+} from "@tyaga-app/core/domain/Supplements";
+import { DAY_NAMES, calendarWeekday } from "@tyaga-app/core/domain/TrainingProgram";
+import { quantityWord } from "@tyaga-app/core/lib/quantity";
 import "../styles/supplements.css";
 
 const RING_RADIUS = 46;

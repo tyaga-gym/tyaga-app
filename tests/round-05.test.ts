@@ -4,17 +4,17 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { WorkoutImport } from "../src/domain/WorkoutImport";
-import { ImportNameMatcher } from "../src/domain/ImportNameMatcher";
-import { DateText } from "../src/domain/DateText";
-import { HistoryFilter } from "../src/domain/HistoryFilter";
-import { ProgressOverview } from "../src/domain/ProgressOverview";
-import { exerciseById } from "../src/lib/model";
+import { WorkoutImport } from "@tyaga-app/core/domain/WorkoutImport";
+import { ImportNameMatcher } from "@tyaga-app/core/domain/ImportNameMatcher";
+import { DateText } from "@tyaga-app/core/domain/DateText";
+import { HistoryFilter } from "@tyaga-app/core/domain/HistoryFilter";
+import { ProgressOverview } from "@tyaga-app/core/domain/ProgressOverview";
+import { exerciseById } from "@tyaga-app/core/lib/model";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { readdir, readFile } from "node:fs/promises";
 import { ApiError } from "../src/services/ApiClient";
 import { ImportService } from "../src/services/ImportService";
-import type { Exercise, Workout } from "../src/lib/types";
+import type { Exercise, Workout } from "@tyaga-app/core/lib/types";
 
 /** Годовой Strong-экспорт из генератора: 240 тренировок, 52 названия. */
 function yearFile() {
@@ -206,12 +206,12 @@ test("R05-REQ05: периоды «6 месяцев», «Год», «Всё» с�
 });
 
 // ---------- REQ02 ----------
-import { PersonalExerciseFactory } from "../server/PersonalExerciseFactory";
-import { PersonalExerciseMarking } from "../src/domain/PersonalExerciseMarking";
-import { MuscleCoverage } from "../src/domain/MuscleCoverage";
-import { TrainingAnalytics } from "../src/domain/TrainingAnalytics";
-import { exerciseCatalog } from "../src/lib/catalog";
-import { RestorePlan } from "../src/domain/RestorePlan";
+import { PersonalExerciseFactory } from "@tyaga-app/api-core/PersonalExerciseFactory";
+import { PersonalExerciseMarking } from "@tyaga-app/core/domain/PersonalExerciseMarking";
+import { MuscleCoverage } from "@tyaga-app/core/domain/MuscleCoverage";
+import { TrainingAnalytics } from "@tyaga-app/core/domain/TrainingAnalytics";
+import { exerciseCatalog } from "@tyaga-app/core/lib/catalog";
+import { RestorePlan } from "@tyaga-app/core/domain/RestorePlan";
 
 const customBody = (familyId: string, name: string, extra: Record<string, unknown> = {}) => ({
   familyId, name, nameEn: "", aliases: [name], notes: "", equipment: "bodyweight", declaredZones: [], origin: "strong",
@@ -299,12 +299,12 @@ test("R05-REQ07: время операции в баннере отмены — 
 // ---------- REQ01 на настоящем воркере: годовой файл целиком ----------
 async function worker() {
   const mf = new Miniflare(convertV4MiniflareOptions({
-    workers: [{ modules: true, scriptPath: "dist/server/index.js", compatibilityDate: "2025-09-27", d1Databases: ["DB"] }],
+    workers: [{ modules: true, scriptPath: "node_modules/@tyaga-app/api-core/dist/server/index.js", compatibilityDate: "2025-09-27", d1Databases: ["DB"] }],
     cf: false,
   }));
   const db = await mf.getD1Database("DB");
-  for (const file of (await readdir("drizzle")).filter((p) => p.endsWith(".sql")).sort())
-    for (const statement of (await readFile("drizzle/" + file, "utf8")).split("--> statement-breakpoint").filter((x) => x.trim()))
+  for (const file of (await readdir("node_modules/@tyaga-app/core/drizzle")).filter((p) => p.endsWith(".sql")).sort())
+    for (const statement of (await readFile("node_modules/@tyaga-app/core/drizzle/" + file, "utf8")).split("--> statement-breakpoint").filter((x) => x.trim()))
       await db.prepare(statement.trim()).run();
   const base = "http://localhost";
   const headers = (cookie = "") => ({ "oai-authenticated-user-id": "owner", Cookie: cookie, Origin: base, "Content-Type": "application/json" });

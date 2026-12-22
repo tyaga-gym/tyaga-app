@@ -1,4 +1,4 @@
-import { UserPreferences, type UserPreferencesPayload } from "../domain/UserPreferences";
+import { UserPreferences, type UserPreferencesPayload } from "@tyaga-app/core/domain/UserPreferences";
 import type { ApiClient } from "./ApiClient";
 import { cloudAwareClient } from "./CloudApiClient";
 

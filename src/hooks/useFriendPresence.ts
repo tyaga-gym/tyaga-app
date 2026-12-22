@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CLOUD_URL, cloudState } from "../device/cloudSync";
-import { BackdatedWorkout } from "../domain/BackdatedWorkout";
-import { FriendsService } from "../domain/FriendsService";
-import type { Draft } from "../lib/draft";
+import { BackdatedWorkout } from "@tyaga-app/core/domain/BackdatedWorkout";
+import { FriendsService } from "@tyaga-app/core/domain/FriendsService";
+import type { Draft } from "@tyaga-app/core/lib/draft";
 import { friendsApi } from "../services/FriendsApi";
 
 const FOCUS_DEBOUNCE_MS = 1500;

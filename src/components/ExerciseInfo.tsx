@@ -1,12 +1,12 @@
-import { ExerciseTaxonomy } from "../domain/ExerciseTaxonomy";
-import { EXERCISES } from "../lib/catalog";
+import { ExerciseTaxonomy } from "@tyaga-app/core/domain/ExerciseTaxonomy";
+import { EXERCISES } from "@tyaga-app/core/lib/catalog";
 import { useMemo } from "react";
-import { ANATOMICAL_MUSCLES, evidenceById, type Exercise } from "../lib/model";
+import { ANATOMICAL_MUSCLES, evidenceById, type Exercise } from "@tyaga-app/core/lib/model";
 import BodyMap from "./BodyMap";
 import { ExternalLink, Globe2, Sparkles } from "lucide-react";
-import { MuscleParticipation } from "../domain/MuscleParticipation";
-import { SubstitutionPolicy } from "../domain/SubstitutionPolicy";
-import { CHEST_HEADS, DELTOID_HEADS, MUSCLES } from "../data/muscles";
+import { MuscleParticipation } from "@tyaga-app/core/domain/MuscleParticipation";
+import { SubstitutionPolicy } from "@tyaga-app/core/domain/SubstitutionPolicy";
+import { CHEST_HEADS, DELTOID_HEADS, MUSCLES } from "@tyaga-app/core/data/muscles";
 const ROLE_NAMES = {
   primary: "Движители",
   assistant: "Помогающие мышцы",
