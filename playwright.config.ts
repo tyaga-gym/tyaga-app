@@ -58,8 +58,9 @@ export default defineConfig({
     : [
         {
           command: process.env.CI
-            ? "rm -rf .wrangler/e2e && npx wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e && npm run preview:server -- --port 8787 --persist-to .wrangler/e2e"
-            : "npx wrangler d1 migrations apply DB --local --persist-to .wrangler/e2e && npm run preview:server -- --port 8787 --persist-to .wrangler/e2e",
+            ? "rm -rf .wrangler/e2e && mkdir -p dist/client && npx wrangler d1 migrations apply DB --local --config wrangler.jsonc --persist-to .wrangler/e2e && npm run preview:server -- --port 8787 --persist-to .wrangler/e2e"
+            : "mkdir -p dist/client && npx wrangler d1 migrations apply DB --local --config wrangler.jsonc --persist-to .wrangler/e2e && npm run preview:server -- --port 8787 --persist-to .wrangler/e2e",
+          cwd: "../tyaga-api",
           url: "http://localhost:8787/api/auth/session",
           reuseExistingServer: !process.env.CI,
           timeout: 60000,
