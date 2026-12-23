@@ -83,11 +83,11 @@ test("ProgressOverview exposes 4 independent non-exclusive analysis accordions",
   });
 
   await nav(page, "Прогресс").click();
-  const details = page.locator(".progress-analysis-accordion details");
+  const details = page.locator(".progress-analysis-accordion > details");
   await expect(details).toHaveCount(4);
 
-  await details.nth(1).locator("summary").click();
-  await details.nth(3).locator("summary").click();
+  await details.nth(1).locator("> summary").click();
+  await details.nth(3).locator("> summary").click();
   await expect(details.nth(1)).toHaveJSProperty("open", true);
   await expect(details.nth(3)).toHaveJSProperty("open", true);
 });
