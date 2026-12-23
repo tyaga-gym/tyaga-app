@@ -78,8 +78,8 @@
 
   /* History Screen — Editorial Ledger */
   .history-head {
-    padding-bottom: 18px;
-    margin-bottom: 18px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
     border-bottom: 1px solid var(--line);
     align-items: flex-end;
   }
@@ -175,13 +175,7 @@
     box-shadow: var(--shadow-card);
   }
 
-  /* Active Workout Cockpit */
-  .workout-screen .workout-bar {
-    background: color-mix(in oklab, var(--bg-elevated) 95%, transparent);
-    border-bottom: 1px solid var(--line);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-  }
+  /* Active Workout Cockpit — keep outer .workout-bar transparent for sticky/gym layouts */
   .workout-screen .workout-command-strip {
     background: var(--surface);
     border: 1px solid var(--line-strong);
@@ -201,7 +195,6 @@
     border: 1px solid var(--line);
     border-radius: var(--r-panel);
     box-shadow: var(--shadow-card);
-    padding: clamp(16px, 2vw, 22px);
   }
   .workout-screen .exercise-card-head h3 {
     font: 700 clamp(1.22rem, 1.05rem + 0.5vw, 1.48rem)/1.08 var(--font-display);
@@ -257,10 +250,6 @@
     white-space: nowrap;
   }
   @media (max-width: 440px) {
-    .workout-screen :is(.sets-header, .set-row) {
-      grid-template-columns: 30px 56px minmax(0, 1fr) minmax(0, 1fr) 40px 40px;
-      gap: 4px;
-    }
     .workout-screen .sets-header {
       font-size: 0.5625rem;
       letter-spacing: 0.03em;
@@ -276,9 +265,14 @@
     -webkit-backdrop-filter: blur(18px);
   }
   .workout-screen .rest-bar .rest-digits {
-    font: 700 2rem/1 var(--font-mono);
+    font: 700 clamp(1.125rem, 0.8rem + 2.2vw, 1.75rem)/1.08 var(--font-mono);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
+  }
+  @media (max-width: 340px) {
+    .workout-screen .rest-bar .rest-digits {
+      font-size: 1.375rem;
+    }
   }
   .workout-screen .rest-notify-cta {
     border-radius: var(--r-btn);

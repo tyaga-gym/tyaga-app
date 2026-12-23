@@ -235,7 +235,7 @@
   .exlib-quick svg { flex: none; color: var(--faint); }
   .exlib-muscles { display: flex; flex-wrap: wrap; gap: 5px; }
   .exlib-muscles > button, .exlib-reset {
-    min-height: 38px;
+    min-height: 44px;
     min-width: 44px;
     font: 500 0.75rem/1.2 var(--font-mono);
     letter-spacing: 0.02em;

@@ -18,13 +18,13 @@ test("рабочие подходы в суперсете чередуются, 
   await expect(next).toContainText(B);
   await mark(page, 1, A);
   await expect(page.getByRole("button", { name: `Отметить выполненным: ${B}, подход 1`, exact: true })).toBeVisible();
-  await expect.poll(readRest).toEqual({ until: NOW.getTime() + 15000, exercise: "squat" });
-  await expect(rest).toContainText("00:15");
+  await expect.poll(readRest).toEqual({ until: NOW.getTime() + 45000, exercise: "squat" });
+  await expect(rest).toContainText("00:45");
   await expect(next).toContainText(A);
   await mark(page, 1, B);
   await expect(page.getByRole("button", { name: `Отметить выполненным: ${A}, подход 2`, exact: true })).toBeVisible();
   await expect.poll(async () => (await readRest()).exercise).toBe("bench");
-  expect((await readRest()).until).toBeGreaterThan(NOW.getTime() + 15000);
+  expect((await readRest()).until).toBeGreaterThan(NOW.getTime() + 45000);
   // В режиме зала только прямой ввод в A2 попадает в диалог (не автоматически заполненный A3).
   const reps = page.getByLabel(`${A}, подход 2, повторы`, { exact: true });
   const originalReps = await reps.inputValue();

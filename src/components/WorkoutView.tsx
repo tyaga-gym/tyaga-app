@@ -2720,16 +2720,23 @@ export default function WorkoutView({
                 </>
               )}
             </article>
-            {we.supersetId && w.exercises[ei + 1]?.supersetId === we.supersetId && (
-              <div className="superset-connector-strip">
-                <div className="connector-line" />
-                <span className="connector-tag">
-                  <Zap size={12} className="text-accent" aria-hidden="true" />
-                  Суперсет · 15 с на переход
-                </span>
-                <div className="connector-line" />
-              </div>
-            )}
+            {we.supersetId && w.exercises[ei + 1]?.supersetId === we.supersetId && (() => {
+              const pairRest =
+                DeloadEngine.axialLoadMultiplier(exerciseForEntry(we)) >= 1.0 ||
+                DeloadEngine.axialLoadMultiplier(exerciseForEntry(w.exercises[ei + 1])) >= 1.0
+                  ? 45
+                  : 15;
+              return (
+                <div className="superset-connector-strip">
+                  <div className="connector-line" />
+                  <span className="connector-tag">
+                    <Zap size={12} className="text-accent" aria-hidden="true" />
+                    Суперсет · {pairRest} с на переход
+                  </span>
+                  <div className="connector-line" />
+                </div>
+              );
+            })()}
           </Fragment>
         );
         })}

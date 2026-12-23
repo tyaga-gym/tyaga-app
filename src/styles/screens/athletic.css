@@ -927,8 +927,8 @@
       font-size: 21px;
     }
     .brand .tyaga-symbol {
-      width: 28px;
-      height: 28px;
+      width: 30px;
+      height: 30px;
     }
     .today-rail .weekly-activity-bar {
       padding: 18px;
@@ -1082,13 +1082,13 @@
 
 @layer product {
   .training-hero.has-cycle .plan-plate {
-    left: 55%;
+    left: 56%;
     width: 56%;
-    top: 48%;
+    top: 46%;
   }
   .has-cycle .hero-laid-strip {
     display: grid;
-    width: 56%;
+    width: 55%;
     gap: 4px;
     padding: 2px 0 2px 12px;
     margin-top: 16px;
@@ -1127,10 +1127,10 @@
   }
   @container (max-width: 560px) {
     .training-hero.has-cycle .plan-plate {
-      left: 54%;
-      width: 60%;
-      top: -4%;
-      translate: 0 0;
+      left: 57%;
+      width: 45%;
+      top: 0;
+      translate: 0 -6%;
     }
     .training-hero.has-cycle .plan-main {
       display: flex;
@@ -1138,7 +1138,7 @@
     }
     .has-cycle .hero-laid-strip {
       width: 100%;
-      margin-top: 14px;
+      margin-top: 24px;
     }
     .has-cycle .plan-meta {
       margin-bottom: auto;
@@ -1148,7 +1148,7 @@
       padding-top: 16px;
     }
     .has-cycle .plan-status-row {
-      width: 66%;
+      width: 56%;
     }
     .has-cycle .plan-main #plan-title {
       min-height: clamp(36px, 25cqi - 58px, 82px);
