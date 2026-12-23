@@ -16,6 +16,7 @@ concurrency:
 defaults:
   run:
     shell: bash
+    working-directory: tyaga-app
 
 jobs:
   build-and-publish-apk:
@@ -25,14 +26,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          path: tyaga-app
           ref: ${{ github.sha }}
           fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: tyaga-gym/tyaga-core
+          path: tyaga-core
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: tyaga-gym/tyaga-api
+          path: tyaga-api
+          token: ${{ secrets.ORG_READ_TOKEN || github.token }}
           persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: npm
+          cache-dependency-path: tyaga-app/package-lock.json
 
       - name: Plan stable APK from current main
         id: plan
@@ -87,6 +102,8 @@ jobs:
         if: steps.plan.outputs.tag != ''
         run: |
           sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          (cd ../tyaga-core && npm ci)
+          (cd ../tyaga-api && npm ci && npm run build)
           npm ci
 
       - name: Build and sync device assets
@@ -94,9 +111,6 @@ jobs:
         env:
           CLOUD_URL: ${{ vars.VITE_CLOUD_URL || secrets.VITE_CLOUD_URL }}
         run: |
-          if [[ -z "$CLOUD_URL" && "$GITHUB_REPOSITORY" == "princeofscale/tyaga" ]]; then
-            CLOUD_URL=https://tyaga.dicksee83.workers.dev
-          fi
           {
             printf 'VITE_GITHUB_REPO=%s\n' "$GITHUB_REPOSITORY"
             if [[ -n "$CLOUD_URL" ]]; then

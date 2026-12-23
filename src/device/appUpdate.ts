@@ -9,7 +9,7 @@ import { isInstallableRelease, latestInstallableGitHubRelease, parseRelease, typ
 export type { InstallableRelease } from "./release";
 const ApkInstaller = registerPlugin<{ install(options: { path: string }): Promise<void> }>("ApkInstaller");
 const UPDATE_APK_FILE = "tyaga-update.apk";
-const DEFAULT_GITHUB_REPO = "princeofscale/tyaga";
+const DEFAULT_GITHUB_REPO = "tyaga-gym/tyaga-app";
 const REPO_SLUG = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 const envGithubRepo = (import.meta.env?.VITE_GITHUB_REPO ?? "").trim();
 const GITHUB_REPO = REPO_SLUG.test(envGithubRepo) ? envGithubRepo : DEFAULT_GITHUB_REPO;
