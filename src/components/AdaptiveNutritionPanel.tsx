@@ -105,6 +105,7 @@ export function AdaptiveNutritionPanel({
   const [proteinInput, setProteinInput] = useState("");
   const [logDayType, setLogDayType] = useState<DupDayType>("push");
   const [partialLog, setPartialLog] = useState(false);
+  const [dayClosed, setDayClosed] = useState(false);
   const [caloriesTouched, setCaloriesTouched] = useState(false);
   const [formNotice, setFormNotice] = useState("");
   const [formError, setFormError] = useState("");
@@ -124,6 +125,9 @@ export function AdaptiveNutritionPanel({
   stateRef.current = state;
   const mountedRef = useRef(true);
   const syncReqRef = useRef(0);
+  const skipLogHydrationRef = useRef<string | null>(null);
+  const dirtyLogDateRef = useRef<string | null>(null);
+  const hydratedLogDateRef = useRef<string | null>(null);
 
   const applySyncedState = useCallback((next: NutritionState) => {
     setState(next);
@@ -184,6 +188,29 @@ export function AdaptiveNutritionPanel({
   }, [syncer, store, today, applySyncedState]);
 
   useEffect(() => {
+    const dateChanged = hydratedLogDateRef.current !== logDate;
+    hydratedLogDateRef.current = logDate;
+    if (dateChanged) {
+      dirtyLogDateRef.current = null;
+    }
+    if (skipLogHydrationRef.current === logDate) {
+      skipLogHydrationRef.current = null;
+      return;
+    }
+    if (!dateChanged && dirtyLogDateRef.current === logDate) {
+      return;
+    }
+    const existing = state.logs.find((log) => log.date === logDate);
+    setCaloriesInput(existing ? String(existing.caloriesKcal) : "");
+    setProteinInput(existing?.proteinG !== undefined ? String(existing.proteinG) : "");
+    setLogDayType(existing?.dayType ?? "push");
+    setPartialLog(Boolean(existing?.partialLog));
+    setDayClosed(Boolean(existing?.dayClosed && !existing.partialLog));
+    setCaloriesTouched(false);
+    setFormError("");
+  }, [logDate, state.logs]);
+
+  useEffect(() => {
     const syncLevers = () => {
       const bioLongLevers = BiomechanicsProfileStore.read(undefined, accountId).longLevers;
       const cur = stateRef.current;
@@ -222,6 +249,7 @@ export function AdaptiveNutritionPanel({
         todayDayType: selectedDay,
         asOfDate: today,
         creatineStartDate: state.creatineStartDate,
+        creatineStopDate: state.creatineStopDate ?? null,
         previousStatus: state.lastEnergyStatus,
         checkInOptions: {
           previousTargetKcal: state.currentTargetKcal,
@@ -238,6 +266,7 @@ export function AdaptiveNutritionPanel({
       selectedDay,
       today,
       state.creatineStartDate,
+      state.creatineStopDate,
       state.lastEnergyStatus,
       state.currentTargetKcal,
       weeksInPhase,
@@ -426,18 +455,26 @@ export function AdaptiveNutritionPanel({
       proteinG: proteinVal,
       dayType: logDayType,
       partialLog,
+      dayClosed,
     });
+    skipLogHydrationRef.current = logDate;
+    dirtyLogDateRef.current = null;
     setState(next);
     pushState(next);
     setCaloriesInput("");
     setProteinInput("");
     setPartialLog(false);
+    setDayClosed(false);
     setCaloriesTouched(false);
     setFormError("");
     setFormNotice(
-      kcal < 800 && !partialLog
-        ? `День ${DateText.day(logDate)} сохранён (${kcal} ккал) — если это не вся еда за день, отметь «Неполный день», чтобы не занизить расчёт расхода.`
-        : `День ${DateText.day(logDate)} сохранён (${kcal} ккал)`,
+      partialLog
+        ? `День ${DateText.day(logDate)} сохранён (${kcal} ккал) и исключён из TDEE как неполный.`
+        : kcal < 400
+          ? `День ${DateText.day(logDate)} сохранён (${kcal} ккал), но значение ниже 400 ккал не участвует в калибровке.`
+          : kcal < 800 && !dayClosed
+            ? `День ${DateText.day(logDate)} сохранён (${kcal} ккал) — для учёта 400–799 ккал отметь «День закрыт».`
+            : `День ${DateText.day(logDate)} сохранён (${kcal} ккал)`,
     );
   };
 
@@ -448,6 +485,8 @@ export function AdaptiveNutritionPanel({
   const dayTypeId = `${idPrefix}-day`;
   const dateId = `${idPrefix}-date`;
   const partialId = `${idPrefix}-partial`;
+  const closedId = `${idPrefix}-closed`;
+  const closedHintId = `${idPrefix}-closed-hint`;
   const cyclingId = `${idPrefix}-cycling`;
   const logFormHeadingId = `${idPrefix}-log-title`;
 
@@ -762,6 +801,7 @@ export function AdaptiveNutritionPanel({
                 aria-describedby={caloriesInvalid ? caloriesErrId : undefined}
                 className={caloriesInvalid ? "user-invalid-fallback" : undefined}
                 onChange={(e) => {
+                  dirtyLogDateRef.current = logDate;
                   setCaloriesInput(e.target.value);
                   if (formError) setFormError("");
                 }}
@@ -791,6 +831,7 @@ export function AdaptiveNutritionPanel({
                 placeholder={String(activeMacro.proteinG)}
                 value={proteinInput}
                 onChange={(e) => {
+                  dirtyLogDateRef.current = logDate;
                   setProteinInput(e.target.value);
                   if (formError) setFormError("");
                 }}
@@ -803,7 +844,10 @@ export function AdaptiveNutritionPanel({
                 id={dayTypeId}
                 name="dayType"
                 value={logDayType}
-                onChange={(e) => setLogDayType(e.target.value as DupDayType)}
+                onChange={(e) => {
+                  dirtyLogDateRef.current = logDate;
+                  setLogDayType(e.target.value as DupDayType);
+                }}
               >
                 <option value="legs">Ноги</option>
                 <option value="push">Жим</option>
@@ -833,9 +877,30 @@ export function AdaptiveNutritionPanel({
                 name="partialLog"
                 type="checkbox"
                 checked={partialLog}
-                onChange={(e) => setPartialLog(e.target.checked)}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  dirtyLogDateRef.current = logDate;
+                  setPartialLog(checked);
+                  if (checked) setDayClosed(false);
+                }}
               />
               <label htmlFor={partialId}>Неполный день (исключить из TDEE)</label>
+            </div>
+            <div className="nut-check-inline">
+              <input
+                id={closedId}
+                name="dayClosed"
+                type="checkbox"
+                checked={dayClosed}
+                aria-describedby={closedHintId}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  dirtyLogDateRef.current = logDate;
+                  setDayClosed(checked);
+                  if (checked) setPartialLog(false);
+                }}
+              />
+              <label htmlFor={closedId}>День закрыт</label>
             </div>
 
             <button type="submit" className="button primary">
@@ -843,6 +908,9 @@ export function AdaptiveNutritionPanel({
               Сохранить день
             </button>
           </div>
+          <p id={closedHintId} className="tiny">
+            400–799 ккал учитываются в TDEE только для полностью записанного закрытого дня; ниже 400 ккал всегда исключаются.
+          </p>
         </form>
 
         {formNotice ? (
@@ -870,6 +938,7 @@ export function AdaptiveNutritionPanel({
                         · {DAY_LABELS[log.dayType ?? "push"].title} · {DateText.day(log.date)}
                       </span>
                       {log.partialLog ? <em className="nut-partial-tag">неполный</em> : null}
+                      {log.dayClosed && !log.partialLog ? <em className="nut-partial-tag">закрыт</em> : null}
                     </div>
                     <button
                       type="button"
@@ -1123,13 +1192,25 @@ export function AdaptiveNutritionPanel({
             </div>
 
             <div className="nut-field">
-              <label htmlFor={`${idPrefix}-creatine`}>Старт креатина (маска 21 дн.)</label>
+              <label htmlFor={`${idPrefix}-creatine`}>Старт креатина (маска 28 дн.)</label>
               <input
                 id={`${idPrefix}-creatine`}
                 type="date"
                 max={today}
                 value={state.creatineStartDate ?? ""}
                 onChange={(e) => updateState({ creatineStartDate: e.target.value || null })}
+              />
+            </div>
+
+            <div className="nut-field">
+              <label htmlFor={`${idPrefix}-creatine-stop`}>Отмена креатина (вымывание)</label>
+              <input
+                id={`${idPrefix}-creatine-stop`}
+                type="date"
+                min={state.creatineStartDate ?? undefined}
+                max={today}
+                value={state.creatineStopDate ?? ""}
+                onChange={(e) => updateState({ creatineStopDate: e.target.value || null })}
               />
             </div>
           </div>

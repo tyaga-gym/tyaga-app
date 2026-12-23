@@ -77,7 +77,6 @@ export function LaidWeekScheduleModal({ cycle, allRoutines, today, accountId, on
           summaries={summaries}
           counts={counts}
           otherRoutines={otherRoutines}
-          version={first.version}
           disabled={busy}
         />
 

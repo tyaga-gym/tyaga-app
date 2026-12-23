@@ -159,10 +159,10 @@
       border-inline-end: 0;
       border-top: 1px solid var(--line);
       padding: 4px max(4px, env(safe-area-inset-right)) calc(4px + var(--sab)) max(4px, env(safe-area-inset-left));
-      background: rgba(11, 13, 20, 0.94);
+      background: color-mix(in oklab, var(--bg-elevated) 92%, transparent);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
-      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
+      box-shadow: none;
     }
 
     .sidebar .brand,

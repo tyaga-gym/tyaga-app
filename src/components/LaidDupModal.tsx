@@ -43,12 +43,10 @@ type Props = {
   onSwitch?: (mode: Mode) => void;
   /** Заменить выбранные старые программы новыми (удаление старых разом после создания новых). */
   onReplaceRoutines?: (toDelete: Routine[], toCreate: Routine[]) => Promise<void>;
-  /** Начальная версия при создании нового цикла (`v1` | `v2` | `v3`). */
+  /** Начальная версия при создании нового цикла (`v1` | `v2`). */
   initialVersion?: LaidVersion;
   /** Улучшить действующий цикл до «Умного DUP v2» (одна кнопка на весь цикл). */
   onUpgradeToV2?: () => Promise<void> | void;
-  /** Обновить действующий цикл до 5-дневного «DUP v3 · Hypertrophy Max». */
-  onUpgradeToV3?: () => Promise<void> | void;
 };
 
 type MaxSource = V2TmAnchor["mode"];
@@ -80,7 +78,7 @@ export default function LaidDupModal(props: Props) {
   );
   const initVersion: LaidVersion = base?.version ?? props.initialVersion ?? "v1";
   const initTmFactor =
-    initVersion === "v3" || initVersion === "v2"
+    initVersion === "v2"
       ? LaidDupPlan.V2_TM_FACTOR
       : LaidDupPlan.TRAINING_MAX_FACTOR;
   const sets = useMemo(() => LaidDupPlan.weeklySets(), []);
@@ -131,18 +129,14 @@ export default function LaidDupModal(props: Props) {
   const [version, setVersion] = useState<LaidVersion>(
     () => base?.version ?? props.initialVersion ?? "v1",
   );
-  const isV3 = version === "v3";
   const isV2 = version === "v2";
-  const extras = isV3 || (isV2 ? v2Extras : originalExtras);
-  /** Действующий цикл уже на v2/v3: в режимах «Обновить максимумы»/«Новый цикл» переключатели больше не нужны. */
+  const extras = isV2 ? v2Extras : originalExtras;
+  /** Действующий цикл уже на v2: в режимах «Обновить максимумы»/«Новый цикл» переключатели больше не нужны. */
   const cycleIsV2 = base?.version === "v2";
-  const cycleIsV3 = base?.version === "v3";
   const [useTrainingMax, setUseTrainingMax] = useState(
-    () => mode === "create" || base?.version === "v2" || base?.version === "v3",
+    () => mode === "create" || base?.version === "v2",
   );
-  const [midDeload, setMidDeload] = useState(() =>
-    isV3 ? true : !!base?.deloadWeeks?.includes(6),
-  );
+  const [midDeload, setMidDeload] = useState(() => !!base?.deloadWeeks?.includes(6));
   const [rollingWeek, setRollingWeek] = useState(
     () => base?.version !== "v2" && base?.weekMode === "rolling",
   );
@@ -195,8 +189,8 @@ export default function LaidDupModal(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [estimates, calEstimates, calibrationLifts],
   );
-  const tmFactor = isV3 || isV2 ? LaidDupPlan.V2_TM_FACTOR : LaidDupPlan.TRAINING_MAX_FACTOR;
-  const tmPctLabel = isV3 || isV2 ? "90 %" : "92,5 %";
+  const tmFactor = isV2 ? LaidDupPlan.V2_TM_FACTOR : LaidDupPlan.TRAINING_MAX_FACTOR;
+  const tmPctLabel = isV2 ? "90 %" : "92,5 %";
   const suggestedEstimate = (est: number) =>
     isV2 ? est : useTrainingMax ? LaidDupPlan.trainingMaxFrom1Rm(est, tmFactor) : est;
 
@@ -285,8 +279,8 @@ export default function LaidDupModal(props: Props) {
 
   const taken = useMemo(() => {
     if (mode !== "create" || replaceExisting) return [] as string[];
-    const activeDays = isV3 ? [...LaidDupPlan.V3_DAYS] : [...LaidDupPlan.DAYS];
-    const activeWeekdays = isV3 ? LaidDupPlan.V3_WEEKDAYS : weekdays;
+    const activeDays = [...LaidDupPlan.DAYS];
+    const activeWeekdays = weekdays;
     const warning = props.routines.some((r) => r.eightDayCycle)
       ? ["В календаре есть восьмидневный цикл. Его дни смещаются и могут совпасть с новым планом."] : [];
     return warning.concat(activeDays
@@ -296,7 +290,7 @@ export default function LaidDupModal(props: Props) {
         const names = props.routines.filter((r) => r.days.includes(weekday)).map((r) => `«${r.name}»`);
         return names.length ? [`${DAY_NAMES[weekday]} уже занят программой ${names.join(", ")}: обе будут в плане недели.`] : [];
       }));
-  }, [mode, props.routines, weekdays, replaceExisting, isV3]);
+  }, [mode, props.routines, weekdays, replaceExisting]);
 
   // Neither a change of program nor a switch from 1RM to TM may reinterpret a number.
   // These drafts live only as long as this dialog; no historical journal facts are persisted.
@@ -439,16 +433,16 @@ export default function LaidDupModal(props: Props) {
           version,
           maxes,
           extras,
-          light: isV3 || isV2 ? true : light,
+          light: isV2 ? true : light,
           startMonday,
-          weekdays: isV3 ? LaidDupPlan.V3_WEEKDAYS : weekdays,
+          weekdays,
           substitutions: activeSubs,
           calibrationLifts,
           painFlags,
           autoEscalate: !props.minorMode && autoEscalate,
           v2TmAnchors: isV2 ? v2Anchors : undefined,
-          weekMode: isV3 ? (rollingWeek ? "rolling" : "calendar") : isV2 ? "calendar" : rollingWeek ? "rolling" : "calendar",
-          deloadWeeks: isV3 ? [LaidDupPlan.V3_DELOAD_WEEK] : isV2 ? [LaidDupPlan.V2_DELOAD_WEEK] : midDeload ? [6] : undefined,
+          weekMode: isV2 ? "calendar" : rollingWeek ? "rolling" : "calendar",
+          deloadWeeks: isV2 ? [LaidDupPlan.V2_DELOAD_WEEK] : midDeload ? [6] : undefined,
         });
         if (replaceExisting && props.routines.length > 0 && props.onReplaceRoutines) {
           await props.onReplaceRoutines(props.routines, createdRoutines);
@@ -472,11 +466,9 @@ export default function LaidDupModal(props: Props) {
         const replaceText =
           replaceExisting && props.routines.length > 0 ? " Прежние программы заменены." : "";
         props.onDone(
-          isV3
-            ? `DUP v3 (Hypertrophy Max) создан: 5 дней (Пн–Ср, Пт–Сб), ${volumeSummary.totalSets} рабочих подходов в неделю, разгрузка на 6-й.${subText}${replaceText}`
-            : isV2
-              ? `Умный DUP v2 создан: 6 дней (${daysLabel}), ${volumeSummary.totalSets} рабочих подходов в неделю, разгрузка на 7-й.${subText}${replaceText}`
-              : `Программа Лейда создана: шесть дней, ${daysLabel}.${subText}${replaceText} Расписание — в «Программах».`,
+          isV2
+            ? `Умный DUP v2 создан: 6 дней (${daysLabel}), ${volumeSummary.totalSets} рабочих подходов в неделю, разгрузка на 7-й.${subText}${replaceText}`
+            : `Программа Лейда создана: шесть дней, ${daysLabel}.${subText}${replaceText} Расписание — в «Программах».`,
         );
       } else {
         const week = position ? position.week : 0;
@@ -501,8 +493,7 @@ export default function LaidDupModal(props: Props) {
           };
           if (!activeSubs) delete next.substitutions;
           if (mode === "restart") {
-            if (cycleIsV3) next.deloadWeeks = [LaidDupPlan.V3_DELOAD_WEEK];
-            else if (cycleIsV2) next.deloadWeeks = [LaidDupPlan.V2_DELOAD_WEEK];
+            if (cycleIsV2) next.deloadWeeks = [LaidDupPlan.V2_DELOAD_WEEK];
             else if (midDeload) next.deloadWeeks = [6];
             else delete next.deloadWeeks;
           }
@@ -530,7 +521,7 @@ export default function LaidDupModal(props: Props) {
       }
       props.onClose();
     } catch (e) {
-      const expectedCount = mode === "create" ? (isV3 ? 5 : 6) : (cycle?.length ?? 6);
+      const expectedCount = mode === "create" ? 6 : (cycle?.length ?? 6);
       setError(
         (e instanceof Error ? e.message : "Не удалось сохранить") +
           (saved ? ` Уже сохранено программ: ${saved} из ${expectedCount} — проверь список и повтори.` : ""),
@@ -609,15 +600,13 @@ export default function LaidDupModal(props: Props) {
             <div className="laid-hero-strip">
               <div className="laid-hero-pills" aria-label="Параметры цикла">
                 <span className="laid-pill">
-                  {isV3 || cycleIsV3
-                    ? "6 нед. (5+1 · разгрузка)"
-                    : isV2 || cycleIsV2 || (midDeload && mode === "create") || (base?.deloadWeeks?.length ?? 0) > 0
-                      ? `${LaidDupPlan.totalWeeks(mode === "create" ? { version, deloadWeeks: isV2 || midDeload ? [LaidDupPlan.V2_DELOAD_WEEK] : undefined } : base)} недель (с разгрузкой)`
-                      : "9 недель"}
+                  {isV2 || cycleIsV2 || (midDeload && mode === "create") || (base?.deloadWeeks?.length ?? 0) > 0
+                    ? `${LaidDupPlan.totalWeeks(mode === "create" ? { version, deloadWeeks: isV2 || midDeload ? [LaidDupPlan.V2_DELOAD_WEEK] : undefined } : base)} недель (с разгрузкой)`
+                    : "9 недель"}
                 </span>
-                <span className="laid-pill">{isV3 ? "5 дней/нед · PPL+UL" : "6 дней/нед"}</span>
-                <span className="laid-pill">{isV3 ? "Dynamic Wave H/S + RIR Ramp" : "3 волны DUP"}</span>
-                {mode === "create" && rollingWeek && !isV3 && !isV2 ? (
+                <span className="laid-pill">6 дней/нед</span>
+                <span className="laid-pill">3 волны DUP</span>
+                {mode === "create" && rollingWeek && !isV2 ? (
                   <span className="laid-pill is-accent">Плавающая неделя</span>
                 ) : null}
                 {isV2 && autoEscalate && !props.minorMode ? (
@@ -626,78 +615,16 @@ export default function LaidDupModal(props: Props) {
                 {mode === "create" ? (
                   <span className="laid-pill">{volumeSummary.totalSets} подх./нед</span>
                 ) : null}
-                {isV3 && !subCount ? <span className="laid-pill is-accent">8 сетов сред. дельты</span> : null}
                 {subCount > 0 ? (
                   <span className="laid-pill is-accent">Замен: {subCount}</span>
                 ) : null}
               </div>
               <p className="laid-lead">
-                {isV3
-                  ? "DUP v3 · Hypertrophy & Strength Max: 5 дней (PPL + Upper/Lower), тяжёлый подход и два облегчённых, активная разгрузка на 6-й неделе."
-                  : isV2
-                    ? "Умный DUP v2: проценты считаются от ТМ. Укажи готовый ТМ или выбери 1ПМ — тогда возьмём 90 % от него."
-                    : `1ПМ — максимум на одно повторение; вводи осторожный тренировочный максимум (92,5 % от 1ПМ). ${LaidDupPlan.LOAD_NOTICE}`}
+                {isV2
+                  ? "Умный DUP v2: проценты считаются от ТМ. Укажи готовый ТМ или выбери 1ПМ — тогда возьмём 90 % от него."
+                  : `1ПМ — максимум на одно повторение; вводи осторожный тренировочный максимум (92,5 % от 1ПМ). ${LaidDupPlan.LOAD_NOTICE}`}
               </p>
               {(() => {
-                const v3On = mode === "create" ? isV3 : cycleIsV3;
-                const canToggleV3 = mode === "create";
-                const canUpgradeV3 = mode !== "create" && !cycleIsV3 && Boolean(props.onUpgradeToV3);
-                if (!canToggleV3 && !canUpgradeV3 && !v3On) return null;
-                return (
-                  <div className={`laid-v2-banner${v3On ? " is-active" : ""}`}>
-                    <div className="laid-v2-banner-head">
-                      <div className="laid-v2-banner-copy">
-                        <span className="laid-v2-eyebrow">
-                          <Sparkles size={13} aria-hidden="true" />
-                          {v3On ? "DUP v3 · Hypertrophy & Strength Max" : "Новое поколение · v3"}
-                        </span>
-                        <strong>
-                          {v3On
-                            ? "5-дневный гибрид · 14 сетов на грудь и 8 на сред. дельту"
-                            : "Перейти на David Laid DUP v3 (Hypertrophy Max)"}
-                        </strong>
-                        <small>
-                          {v3On
-                            ? "Три дня подряд в начале недели, затем верх и низ тела в пятницу и субботу. Подсобные упражнения объединены в пары."
-                            : "Пять занятий в неделю. Два выходных: четверг и воскресенье. Разгрузка на шестой неделе."}
-                        </small>
-                      </div>
-                      {canToggleV3 || canUpgradeV3 ? (
-                        <button
-                          type="button"
-                          className={`button ${v3On ? "secondary" : "primary"} laid-v2-toggle-btn`}
-                          aria-pressed={canToggleV3 ? isV3 : v3On}
-                          disabled={busy}
-                          onClick={() => {
-                            if (!canToggleV3) {
-                              void (async () => {
-                                setBusy(true);
-                                try {
-                                  await props.onUpgradeToV3?.();
-                                  props.onClose();
-                                } finally {
-                                  setBusy(false);
-                                }
-                              })();
-                              return;
-                            }
-                            const next: LaidVersion = isV3 ? "v2" : "v3";
-                            changeVersion(next);
-                            setSlots(next === "v3" ? LaidDupPlan.slotsForV3() : LaidDupPlan.slotsForRhythm("3x1x3"));
-                            setLight(true);
-                            setMidDeload(true);
-                            setRollingWeek(false);
-                            setAutoEscalate(false);
-                          }}
-                        >
-                          {canToggleV3 ? (isV3 ? "Переключить на v2" : "Выбрать DUP v3") : "Обновить до DUP v3"}
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                );
-              })()}
-              {!isV3 && !cycleIsV3 && (() => {
                 // В режимах «Обновить максимумы»/«Новый цикл» версия цикла не правится этим окном:
                 // действующий цикл улучшается целиком через onUpgradeToV2 (одна кнопка на весь цикл).
                 const v2On = mode === "create" ? isV2 : cycleIsV2;
@@ -769,7 +696,7 @@ export default function LaidDupModal(props: Props) {
                   Включён безопасный режим (до 18 лет): облегчённый формат без синглов 95–97,5 % включён по умолчанию, автоэскалация 1ПМ отключена. Рекомендуется контроль техники с тренером.
                 </p>
               ) : null}
-              {mode === "restart" && !isV2 && !isV3 ? <p className="tiny laid-deload-hint">{LaidDupPlan.DELOAD_NOTICE}</p> : null}
+              {mode === "restart" && !isV2 ? <p className="tiny laid-deload-hint">{LaidDupPlan.DELOAD_NOTICE}</p> : null}
             </div>
 
             {/* Section 1: 1RM Inputs with inline lift replacement */}
@@ -839,25 +766,10 @@ export default function LaidDupModal(props: Props) {
                       <div className="laid-field-top">
                         <label htmlFor={inputId} className="laid-field-label">
                           <span className="laid-field-name">
-                            {isV2 ? `${isCalibrating || isPain ? "RIR" : source === "manual" ? "ТМ" : "1ПМ"}: ${v2Name}`
-                              : isV3
-                              ? lift === "ohp"
-                                ? "ТМ: наклонный жим 30°"
-                                : lift === "deadlift"
-                                  ? "ТМ: трэп-гриф (RDL ~75%)"
-                                  : LABEL[lift]
-                              : LABEL[lift]}
+                            {isV2 ? `${isCalibrating || isPain ? "RIR" : source === "manual" ? "ТМ" : "1ПМ"}: ${v2Name}` : LABEL[lift]}
                           </span>
                           <small className="laid-field-tag">
-                            {isV3
-                              ? lift === "squat"
-                                ? "Ноги A"
-                                : lift === "bench"
-                                  ? "Жим A"
-                                  : lift === "deadlift"
-                                    ? "Тяга A · Низ B"
-                                    : "Верх B"
-                              : LIFT_DAYS[lift]}
+                            {LIFT_DAYS[lift]}
                           </small>
                         </label>
                         {mode === "create" && matchingSlot ? (
@@ -1051,7 +963,7 @@ export default function LaidDupModal(props: Props) {
                   </div>
                 </div>
 
-                {mode === "create" && !isV3 ? (
+                {mode === "create" ? (
                   <div className="laid-group" role="group" aria-label="Ритм недели">
                     <p className="laid-subcaption">Распределение дней отдыха</p>
                     <div className="laid-choice">
@@ -1128,14 +1040,14 @@ export default function LaidDupModal(props: Props) {
             {/* Section 3: Program Options (clean 1-button DUP v2 summary or minimal original toggles) */}
             {mode === "create" ? (
               <>
-                {isV3 || isV2 ? (
+                {isV2 ? (
                   <section className="laid-section laid-settings-card laid-v2-summary-card" aria-labelledby={`${uid}-opts-title`}>
                     <div className="laid-v2-summary-head">
                       <h3 id={`${uid}-opts-title`} className="laid-section-title">
-                        {isV3 ? "Что внутри «DUP v3 · Hypertrophy Max»" : "Что внутри «Умного DUP v2»"}
+                        Что внутри «Умного DUP v2»
                       </h3>
                       <span className="laid-v2-pill">
-                        {isV3 ? `${volumeSummary.totalSets} подх. · 5 дней · 5+1` : `${volumeSummary.totalSets} подх. · 6 дней`}
+                        {`${volumeSummary.totalSets} подх. · 6 дней`}
                       </span>
                     </div>
                     {isV2 && (
@@ -1170,7 +1082,7 @@ export default function LaidDupModal(props: Props) {
                       </div>
                     )}
                     <ul className="laid-v2-bullets">
-                      {(isV3 ? LaidDupPlan.V3_SUMMARY_BULLETS : LaidDupPlan.V2_SUMMARY_BULLETS).map((item) => (
+                      {LaidDupPlan.V2_SUMMARY_BULLETS.map((item) => (
                         <li key={item.title}>
                           <Check size={14} aria-hidden="true" />
                           <span>
@@ -1193,7 +1105,7 @@ export default function LaidDupModal(props: Props) {
                             <small>
                               {replaceExisting
                                 ? "Старые программы удалятся разом, история тренировок останется."
-                                : `Текущие программы останутся, к ним добавятся ${isV3 ? "5 дней DUP v3" : "6 дней DUP v2"}.`}
+                                : "Текущие программы останутся, к ним добавятся 6 дней DUP v2."}
                             </small>
                           </span>
                           <span className="laid-switch-control" aria-hidden="true">
@@ -1294,7 +1206,7 @@ export default function LaidDupModal(props: Props) {
                       <small>Подбери варианты под оборудование и сравни объём по мышцам</small>
                     </span>
                     <span className={`laid-custom-badge${subCount > 0 ? " is-filled" : ""}`}>
-                      {subCount > 0 ? `Замен: ${subCount}` : isV3 ? "Все 5 дней" : "Все 6 дней"}
+                      {subCount > 0 ? `Замен: ${subCount}` : "Все 6 дней"}
                     </span>
                   </summary>
                   {subsOpen ? (
@@ -1419,7 +1331,7 @@ export default function LaidDupModal(props: Props) {
                   ) : null}
                 </AnimatePresence>
               </>
-            ) : cycleIsV2 || cycleIsV3 ? null : (
+            ) : cycleIsV2 ? null : (
               <details className="laid-disclosure laid-update-opts" open={mode === "restart"}>
                 <summary>
                   <span className="laid-disclosure-label">
@@ -1520,44 +1432,36 @@ export default function LaidDupModal(props: Props) {
                 >
                   <div className="laid-preview-head">
                     <p className="field-caption">
-                      {isV3 || cycleIsV3
-                        ? `Неделя ${previewWeek + 1} из 6 · Dynamic Wave DUP v3`
-                        : `Неделя ${previewWeek + 1} по этим максимумам · волна ${previewWave}`}
+                      {`Неделя ${previewWeek + 1} по этим максимумам · волна ${previewWave}`}
                     </p>
                     <span className="laid-preview-meta">
-                      {isV3 || cycleIsV3
-                        ? "отдых: база 2,5–3,5 мин · суперсеты 60–75 с"
-                        : "отдых: база 3–5 мин · подсобка 1–3 мин"}
+                      отдых: база 3–5 мин · подсобка 1–3 мин
                     </span>
                   </div>
                   <ul className="laid-preview-grid">
                     {(() => {
                       const effVersion = mode === "create" ? version : base?.version;
-                      const previewDays = effVersion === "v3" ? [...LaidDupPlan.V3_DAYS] : [...LaidDupPlan.DAYS];
+                      const previewDays = [...LaidDupPlan.DAYS];
                       const previewWeekdays =
                         mode === "create"
-                          ? effVersion === "v3"
-                            ? LaidDupPlan.V3_WEEKDAYS
-                            : weekdays
+                          ? weekdays
                           : cycleWeekdays;
                       return previewDays
                         .sort((a, b) => previewWeekdays[a] - previewWeekdays[b])
                         .map((day) => {
                           const plan = LaidDupPlan.day(day, previewWeek, maxes, {
                             version: effVersion,
-                            light: mode === "create" ? (isV3 || isV2 ? true : light) : (base?.light ?? false),
+                            light: mode === "create" ? (isV2 ? true : light) : (base?.light ?? false),
                             substitutions: activeSubs,
                             calibrationLifts,
                             painFlags,
                             deloadWeeks:
                               mode === "create"
-                                ? isV3
-                                  ? [LaidDupPlan.V3_DELOAD_WEEK]
-                                  : isV2
-                                    ? [LaidDupPlan.V2_DELOAD_WEEK]
-                                    : midDeload
-                                      ? [6]
-                                      : undefined
+                                ? isV2
+                                  ? [LaidDupPlan.V2_DELOAD_WEEK]
+                                  : midDeload
+                                    ? [6]
+                                    : undefined
                                 : base?.deloadWeeks,
                             accountId: props.accountId,
                           });
@@ -1569,7 +1473,7 @@ export default function LaidDupModal(props: Props) {
                           return (
                             <li key={day}>
                               <span className="laid-preview-day">
-                                <b>{LaidDupPlan.dayShort(day, effVersion)}</b>
+                                <b>{LaidDupPlan.dayShort(day)}</b>
                                 <small>{DAY_NAMES[weekday]}</small>
                               </span>
                               <span className="laid-preview-detail">
@@ -1585,7 +1489,7 @@ export default function LaidDupModal(props: Props) {
               ) : null}
             </AnimatePresence>
 
-            {!isV2 && !isV3 && <p className="tiny laid-quiet-note">{LaidDupPlan.NOTICE}</p>}
+            {!isV2 && <p className="tiny laid-quiet-note">{LaidDupPlan.NOTICE}</p>}
             {error ? (
               <p className="error-banner" role="alert">
                 {error}
@@ -1607,7 +1511,7 @@ export default function LaidDupModal(props: Props) {
       {swapSlot && swapCurrentEx ? (
         <ExerciseSwapModal
           title={swapSlot.role === "lift" ? "Заменить базовое движение" : "Заменить упражнение в цикле"}
-          subtitle={`Замена применится на всех ${isV3 || cycleIsV3 ? LaidDupPlan.V3_WEEKS : isV2 || cycleIsV2 || midDeload ? 10 : 9} неделях цикла (${swapSlot.days.map((d) => LaidDupPlan.dayShort(d, version)).join(" · ")}). Объём по мышцам и периодизация пересчитаются автоматически.`}
+          subtitle={`Замена применится на всех ${isV2 || cycleIsV2 || midDeload ? 10 : 9} неделях цикла (${swapSlot.days.map((d) => LaidDupPlan.dayShort(d)).join(" · ")}). Объём по мышцам и периодизация пересчитаются автоматически.`}
           currentExercise={swapCurrentEx}
           originalExercise={swapOriginalEx}
           showCompatibilityFor={swapSlot.role === "lift" ? swapOriginalEx : undefined}

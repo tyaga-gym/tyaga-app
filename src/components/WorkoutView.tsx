@@ -48,6 +48,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
+import { BodyweightTracker } from "@tyaga-app/core/domain/BodyweightTracker";
 import { GymInventoryStore } from "@tyaga-app/core/domain/GymInventory";
 import { IntraSessionAutoregulator } from "@tyaga-app/core/domain/IntraSessionAutoregulator";
 import {
@@ -61,7 +62,6 @@ import { ProgressionEngine, equipmentStepKg, toProgressionInventory } from "@tya
 import { SmartRestPlanner } from "@tyaga-app/core/domain/SmartRestPlanner";
 import { PlateApplication } from "@tyaga-app/core/domain/PlateApplication";
 import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
-import { roundPlate } from "@tyaga-app/core/domain/LaidDupV3";
 import { useLiveRoom } from "../lib/liveRoomContext";
 import { audioHaptics } from "../lib/audioHaptics";
 import type { Exercise, Routine } from "@tyaga-app/core/lib/types";
@@ -452,7 +452,7 @@ export default function WorkoutView({
   );
   const deloadBase = useMemo(() => {
     if (!inDeload) return new Map<string, { working: SetEntry[]; warmup: SetEntry[] }>();
-    const regular = DeloadEngine.regular(history);
+    const regular = DeloadEngine.regular(history).filter((item) => LaidV2Progression.regular(item));
     return new Map(
       (exercises ?? []).flatMap((e) => [e, ...ExecutionIdentity.split(e)]).map((e) => {
         const sets = lastEntry(regular, e, workoutId, draft?.workout.date, { timeZone: settings.timeZone })?.sets.filter((x) => x.done) ?? [];
@@ -567,6 +567,53 @@ export default function WorkoutView({
         ? periodicDeloadRir
         : DELOAD_PRESETS[deloadNow].targetRir;
     return { ...source, weight, rir };
+  };
+  const laidWeightHint = (
+    entry: WorkoutExercise,
+    exDef: Exercise | undefined,
+    before: { working: SetEntry[]; warmup: SetEntry[] } | undefined,
+    isLaidTopLift: boolean,
+  ): { label: string; source: "plan" | "history" | "deload" | "none" } | null => {
+    if (isLaidTopLift && activeLaidPlan && activeLaidPlan.prescriptionMode === "percent_1rm") {
+      return {
+        label: `План: ${LaidDupPlan.kg(activeLaidPlan.heavy.weightKg)} / ${LaidDupPlan.kg(activeLaidPlan.work.weightKg)} кг`,
+        source: inDeload ? "deload" : "plan",
+      };
+    }
+    const mode = exDef?.recording.loadMode;
+    if (mode === "bodyweight" || exDef?.recording.type === "duration") return null;
+    const prevFirst = before?.working?.[0];
+    const workFirst = entry.sets.find((s) => !s.warmup);
+    const prevLoad = prevFirst ? LaidV2Log.load(entry, prevFirst) : 0;
+    const entryLoad = workFirst ? LaidV2Log.load(entry, workFirst) : 0;
+    const isAssisted = mode === "assisted_bodyweight";
+    const fmtLoad = (kg: number) => (isAssisted ? `помощь ${LaidDupPlan.kg(kg)} кг` : `${LaidDupPlan.kg(kg)} кг`);
+    if (inDeload && isLaidV2 && (entryLoad > 0 || (prevFirst && prevLoad > 0))) {
+      const v2DeloadKg =
+        entryLoad > 0
+          ? entryLoad
+          : LaidV2Progression.comfortLoad(
+              entry,
+              prevFirst!,
+              0.85,
+              toProgressionInventory(GymInventoryStore.read(accountId)),
+            );
+      if (v2DeloadKg > 0) {
+        return { label: `Разгрузка: ${fmtLoad(v2DeloadKg)}`, source: "deload" };
+      }
+    }
+    if (prevFirst && prevLoad > 0) {
+      return {
+        label:
+          inDeload && !isAssisted
+            ? `Разгрузка: ${LaidDupPlan.kg(Math.round(prevLoad * 0.65 * 2) / 2)} кг`
+            : inDeload
+              ? `Разгрузка: ${fmtLoad(prevLoad)}`
+              : `Прошлый: ${fmtLoad(prevLoad)}`,
+        source: inDeload ? "deload" : "history",
+      };
+    }
+    return { label: "Вес: подбери по RIR", source: "none" };
   };
   const applyDetrainingAdjustment = () => {
     if (!detrainingPlan || detrainingAppliedFor === w.id) return;
@@ -684,7 +731,7 @@ export default function WorkoutView({
       if (!liveV2 || inDeload) return null;
       const completed = entry.sets.filter((set) => LaidV2Log.working(entry, set) && !!set.laidV2?.plan)
         .sort((a, b) => (b.laidV2?.endedAt ?? 0) - (a.laidV2?.endedAt ?? 0))[0];
-      const next = entry.sets.find((set) => !set.warmup && !set.done && !set.laidV2?.startedAt && !!set.laidV2?.plan);
+      const next = entry.sets.find((set) => !set.warmup && !set.done && !set.droppedBy && !set.laidV2?.startedAt && !!set.laidV2?.plan);
       if (!completed || !next) return null;
       const key = `${w.id}:v2:${completed.id}:${next.id}:${completed.reps}:${completed.rir}:${LaidV2Log.load(entry, completed)}:${LaidV2Log.restClass(completed)}`;
       if (dismissedAutoreg[key]) return null;
@@ -733,9 +780,10 @@ export default function WorkoutView({
     }
     const workingSetsAll = entry.sets.filter((s) => !s.warmup);
     const firstDone = workingSetsAll.find((s) => s.done && s.reps > 0);
-    const remainingUndone = workingSetsAll.filter((s) => !s.done);
+    const remainingUndone = workingSetsAll.filter((s) => !s.done && !s.droppedBy);
     if (!firstDone || remainingUndone.length === 0) return null;
-    const autoregKey = `${w.id}:${ei}:${firstDone.id}:${firstDone.reps}:${firstDone.rir ?? "n"}`;
+    const firstDoneRir = LaidV2Log.effectiveRir(firstDone);
+    const autoregKey = `${w.id}:${ei}:${firstDone.id}:${firstDone.reps}:${firstDoneRir ?? "n"}`;
     if (dismissedAutoreg[autoregKey]) return null;
 
     const targetReps =
@@ -743,17 +791,23 @@ export default function WorkoutView({
         ? activeLaidPlan.heavy.reps
         : (entry.repMin ?? entry.repMax ?? before?.working?.[0]?.reps ?? 0);
     if (targetReps <= 0) return null;
-    const plannedWeight = remainingUndone[0].weight || firstDone.weight;
+    const plannedWeight =
+      spec.loadMode === "assisted_bodyweight"
+        ? (remainingUndone[0].assistanceKg ?? firstDone.assistanceKg ?? 0)
+        : (remainingUndone[0].weight || firstDone.weight);
     const inv = toProgressionInventory(GymInventoryStore.read());
+    const fallbackBw = readFallbackBodyweight();
+    const targetRirFromPlan = LaidV2Log.target(firstDone)?.rir;
     const adj = IntraSessionAutoregulator.evaluate({
       exerciseId: entry.exerciseId,
       isCompoundAxial: DeloadEngine.axialLoadMultiplier(exercise) >= 1.0,
       loadMode: spec.loadMode,
+      bodyMassKg: entry.bodyMassKg ?? fallbackBw,
       plannedWeight,
       targetReps,
-      targetRIR: isLaidTopLift && activeLaidPlan?.v3TargetTopRir !== undefined ? activeLaidPlan.v3TargetTopRir : 2,
+      targetRIR: targetRirFromPlan !== undefined ? targetRirFromPlan : 2,
       actualReps: firstDone.reps,
-      actualRIR: firstDone.rir,
+      actualRIR: firstDoneRir,
       remainingSetsCount: remainingUndone.length,
       inventory: inv,
     });
@@ -768,28 +822,38 @@ export default function WorkoutView({
             type="button"
             className="button secondary intra-autoreg-apply"
             onClick={() => {
-              let nextSets = entry.sets.map((s) =>
-                s.warmup || s.done
-                  ? s
-                  : {
-                      ...s,
-                      weight: adj.adjustedWeight,
-                      ...(adj.repCap !== null && s.reps > adj.repCap
-                        ? { reps: adj.repCap }
-                        : {}),
+              let nextSets = entry.sets.map((s) => {
+                if (s.warmup || s.done || s.droppedBy) return s;
+                if (s.laidV2?.plan) {
+                  return LaidV2Log.mod(
+                    entry,
+                    s,
+                    {
+                      loadKg: adj.adjustedWeight,
+                      ...(adj.repCap !== null && s.reps > adj.repCap ? { reps: adj.repCap } : {}),
                     },
-              );
+                    "adjusted",
+                  );
+                }
+                const updated = LaidV2Log.withLoad(entry, s, adj.adjustedWeight);
+                return {
+                  ...updated,
+                  ...(adj.repCap !== null && s.reps > adj.repCap ? { reps: adj.repCap } : {}),
+                };
+              });
               if (adj.dropLastSet) {
                 for (let idx = nextSets.length - 1; idx >= 0; idx--) {
-                  if (!nextSets[idx].warmup && !nextSets[idx].done) {
-                    nextSets = nextSets.filter((_, j) => j !== idx);
+                  if (!nextSets[idx].warmup && !nextSets[idx].done && !nextSets[idx].laidV2?.startedAt && !nextSets[idx].droppedBy) {
+                    nextSets = nextSets.map((s, j) => (j === idx ? { ...s, done: false, droppedBy: "stop_set" as const } : s));
                     break;
                   }
                 }
               }
               patchExercise(ei, { sets: nextSets });
               setDismissedAutoreg((prev) => ({ ...prev, [autoregKey]: true }));
-              onToast?.(`Применено: ${adj.adjustedWeight} кг${adj.dropLastSet ? " · −1 подход" : ""}.`);
+              onToast?.(
+                `${spec.loadMode === "assisted_bodyweight" ? `Применено: помощь ${adj.adjustedWeight} кг` : `Применено: ${adj.adjustedWeight} кг`}${adj.dropLastSet ? " · −1 подход" : ""}.`,
+              );
             }}
           >
             Применить
@@ -809,9 +873,12 @@ export default function WorkoutView({
     );
   };
 
+  const readFallbackBodyweight = () =>
+    BodyweightTracker.fromSyncedCache(accountId, settings.timeZone).getStats()?.currentKg;
+
   const applyReadinessAdjustment = (level: "worse" | "hard") => {
     if (appliedReadiness) return;
-    const hasUndoneWorking = w.exercises.some((entry) => entry.sets.some((s) => !s.warmup && !s.done));
+    const hasUndoneWorking = w.exercises.some((entry) => entry.sets.some((s) => !s.warmup && !s.done && !s.droppedBy));
     if (!hasUndoneWorking) {
       onToast?.("Нет невыполненных рабочих подходов для корректировки.");
       return;
@@ -826,16 +893,19 @@ export default function WorkoutView({
       const timedEx = def?.recording.type === "duration";
       const scalable = !timedEx && DeloadEngine.isScalable(loadMode);
       const isCompoundAxial = DeloadEngine.axialLoadMultiplier(def) >= 1.0;
-      const workingCount = entry.sets.filter((s) => !s.warmup).length;
+      const workingCount = entry.sets.filter((s) => !s.warmup && !s.droppedBy).length;
+      const fallbackBw = readFallbackBodyweight();
+      const entryBw = entry.bodyMassKg ?? fallbackBw;
 
       let sets = entry.sets.map((s) => {
-        if (s.done || s.warmup || s.laidV2?.startedAt) return s;
+        if (s.done || s.warmup || s.droppedBy || s.laidV2?.startedAt) return s;
         const adj = IntraSessionAutoregulator.preSessionAdjustment({
           status: level,
           isCompoundAxial,
           plannedWeight: isLaidV2 ? LaidV2Log.load(entry, s) : s.weight,
           plannedSetsCount: workingCount,
           loadMode,
+          bodyMassKg: entryBw,
           inventory: inv,
         });
         if (s.laidV2?.plan) {
@@ -865,7 +935,7 @@ export default function WorkoutView({
         for (let k = 0; k < toRemove; k++) {
           let lastUndoneIdx = -1;
           for (let i = sets.length - 1; i >= 0; i--) {
-            if (!sets[i].warmup && !sets[i].done && !sets[i].laidV2?.startedAt) {
+            if (!sets[i].warmup && !sets[i].done && !sets[i].droppedBy && !sets[i].laidV2?.startedAt) {
               lastUndoneIdx = i;
               break;
             }
@@ -936,13 +1006,16 @@ export default function WorkoutView({
         details.endedAt = now;
         if (details.startedAt !== undefined && (now < details.startedAt || now - details.startedAt > 10 * 60_000)) {
           delete details.startedAt;
-          if (details.rest?.source === "measured") delete details.rest;
         }
       } else if (patch.done === false) {
         delete details.startedAt;
         delete details.endedAt;
-        delete details.rest;
-        delete details.suppressed;
+        if (readiness !== "worse" && readiness !== "hard") {
+          const painLogs = JointPainStore.read(undefined, Date.now(), accountId);
+          if (!painLogs.length || new JointGuardEngine().evaluateExerciseSafety(targetEx.exerciseId, painLogs, biomechanicsProfile.longLevers, Date.now()).action === "allow") {
+            delete details.suppressed;
+          }
+        }
       }
       patch = { ...patch, laidV2: details };
     }
@@ -964,12 +1037,17 @@ export default function WorkoutView({
       inDeload,
     }).recommend(exerciseForEntry(targetEx), targetSet);
     const nextTarget = next ? LaidV2Log.target(next.set) : undefined;
-    const effectiveRest = isSupersetTransition ? 15 : (nextTarget?.restSeconds ?? laidRest ?? smartRest.seconds);
+    const isAxialSuperset =
+      isSupersetTransition &&
+      (DeloadEngine.axialLoadMultiplier(exerciseForEntry(targetEx)) >= 1.0 ||
+        (next ? DeloadEngine.axialLoadMultiplier(exerciseForEntry(next.entry)) >= 1.0 : false));
+    const supersetRest = isAxialSuperset ? 45 : 15;
+    const effectiveRest = isSupersetTransition ? supersetRest : (nextTarget?.restSeconds ?? laidRest ?? smartRest.seconds);
     if (patch.done) {
       setSmartRestMeta({
         seconds: effectiveRest,
         label: isSupersetTransition
-          ? "Суперсет · 0:15"
+          ? `Суперсет · ${SmartRestPlanner.formatShort(effectiveRest)}`
           : nextTarget || laidRest !== null
             ? `План DUP · ${SmartRestPlanner.formatShort(effectiveRest)}`
             : smartRest.label,
@@ -1207,6 +1285,13 @@ export default function WorkoutView({
   const nameForSet = (entry: WorkoutExercise, si: number) => `${entryName(entry)}, подход ${si + 1}`;
   const renderSet = (entry: WorkoutExercise, ei: number, si: number, gym = false, kindIndex = 0, quickControls?: ReactNode) => {
     const set = entry.sets[si];
+    if (set.droppedBy === "stop_set") {
+      return (
+        <div key={gym ? undefined : set.id} className="v2-set-context set-dropped-stop-set" role="status">
+          <span>Подход {kindIndex + 1} снят (Stop-Set)</span>
+        </div>
+      );
+    }
     const exercise = exerciseForEntry(entry)!;
     const spec = exercise.recording;
     const timed = spec.type === "duration";
@@ -1525,6 +1610,19 @@ export default function WorkoutView({
                   changeSet(ei, si, { laidV2: { ...set.laidV2, rest } });
                 }}><option value="">Не знаю</option><option value="short">Короче плана</option><option value="normal">Как в плане</option><option value="long">Дольше плана</option></select></label>
             )}
+            {set.laidV2?.plan?.role === "top" && (
+              <label>RIR (опц.) <select aria-label={`Фактический RIR топ-сета: ${name}`}
+                value={LaidV2Log.actualRir(set) ?? ""}
+                onChange={(ev) => {
+                  const raw = ev.target.value;
+                  changeSet(ei, si, { rir: raw === "" ? null : Number(raw) });
+                }}>
+                <option value="">Не указывать</option>
+                {[0, 0.5, 1, 1.5, 2, 2.5, 3, 4, 5].map((r) => (
+                  <option key={r} value={String(r)}>{String(r).replace(".", ",")}</option>
+                ))}
+              </select></label>
+            )}
           </div>
         )}
         {missing && <p id={hintId} className="set-hint" role="alert">{SetCompleteness.message(missing)}</p>}
@@ -1772,23 +1870,7 @@ export default function WorkoutView({
                   : entry.repMin !== undefined && entry.repMax !== undefined
                     ? `${gymWorkSets.length} × ${entry.repMin === entry.repMax ? entry.repMin : `${entry.repMin}–${entry.repMax}`}`
                     : null;
-              const gymPrevFirst = gymBefore?.working?.[0];
-              const gymWeightHint: { label: string; source: "plan" | "history" | "deload" | "none" } | null =
-                isLaidTopLift && activeLaidPlan && activeLaidPlan.prescriptionMode === "percent_1rm"
-                  ? {
-                      label: `План: ${LaidDupPlan.kg(activeLaidPlan.heavy.weightKg)} / ${LaidDupPlan.kg(activeLaidPlan.work.weightKg)} кг`,
-                      source: inDeload ? "deload" : "plan",
-                    }
-                  : exDef?.recording.loadMode === "bodyweight" || exDef?.recording.type === "duration"
-                    ? null
-                    : gymPrevFirst && gymPrevFirst.weight > 0
-                      ? {
-                          label: inDeload
-                            ? `Разгрузка: ${LaidDupPlan.kg(Math.round(gymPrevFirst.weight * 0.65 * 2) / 2)} кг`
-                            : `Прошлый: ${LaidDupPlan.kg(gymPrevFirst.weight)} кг`,
-                          source: inDeload ? "deload" : "history",
-                        }
-                      : { label: "Вес: подбери по RIR", source: "none" };
+              const gymWeightHint = laidWeightHint(entry, exDef, gymBefore, isLaidTopLift);
               const gymWarmups = !entry.sets.some((s) => s.warmup)
                 ? isLaidTopLift && !inDeload
                   ? new WarmupPlanner(entry).createForTopSet(GymInventoryStore.read().barWeightKg)
@@ -1901,59 +1983,24 @@ export default function WorkoutView({
                   ) : null}
                   {gymDdpLine}
                   {gymAutoregBar}
-                  {gymGuidance ? (() => {
-                    const v3DropPct = activeLaidPlan?.v3LoadDropPct;
-                    const topSet = gymWorkSets[0];
-                    const backoffSets = gymWorkSets.slice(1).filter((s) => !s.done);
-                    const v3BackoffKg =
-                      isLaidTopLift &&
-                      activeLaidPlan?.version === "v3" &&
-                      !inDeload &&
-                      v3DropPct &&
-                      topSet &&
-                      topSet.weight > 0 &&
-                      backoffSets.length > 0
-                        ? roundPlate(topSet.weight * (1 - v3DropPct / 100), 2.5)
-                        : null;
-                    const showV3Backoff =
-                      v3BackoffKg !== null && backoffSets.some((s) => s.weight !== v3BackoffKg);
-                    return (
-                      <LaidExerciseGuidanceBar
-                        guidance={gymGuidance}
-                        hasProgressionNote={!!entry.progressionNote}
-                        targetSetsReps={gymTargetReps}
-                        weightHint={gymWeightHint}
-                        auxProgression={gymAuxProg}
-                        topSetPlateWeightKg={gymTopWeight}
-                        v3BackoffHint={
-                          showV3Backoff && v3DropPct && topSet && v3BackoffKg !== null
-                            ? { pct: v3DropPct, weightKg: v3BackoffKg, topKg: topSet.weight }
-                            : null
-                        }
-                        onApplyV3Backoff={(nextKg) => {
-                          let seenFirstWorking = false;
-                          patchExercise(exerciseIndex, {
-                            sets: entry.sets.map((s) => {
-                              if (s.warmup) return s;
-                              if (!seenFirstWorking) {
-                                seenFirstWorking = true;
-                                return s;
-                              }
-                              return s.done ? s : { ...s, weight: nextKg };
-                            }),
-                          });
-                        }}
-                        onApplyAuxWeight={(nextKg) => {
-                          const targetMin = entry.repMin ?? entry.sets.find((s) => !s.warmup)?.reps ?? 10;
-                          patchExercise(exerciseIndex, {
-                            sets: entry.sets.map((s) =>
-                              s.warmup || s.done ? s : { ...s, weight: nextKg, reps: targetMin },
-                            ),
-                          });
-                        }}
-                      />
-                    );
-                  })() : null}
+                  {gymGuidance ? (
+                    <LaidExerciseGuidanceBar
+                      guidance={gymGuidance}
+                      hasProgressionNote={!!entry.progressionNote}
+                      targetSetsReps={gymTargetReps}
+                      weightHint={gymWeightHint}
+                      auxProgression={gymAuxProg}
+                      topSetPlateWeightKg={gymTopWeight}
+                      onApplyAuxWeight={(nextKg) => {
+                        const targetMin = entry.repMin ?? entry.sets.find((s) => !s.warmup)?.reps ?? 10;
+                        patchExercise(exerciseIndex, {
+                          sets: entry.sets.map((s) =>
+                            s.warmup || s.done ? s : { ...s, weight: nextKg, reps: targetMin },
+                          ),
+                        });
+                      }}
+                    />
+                  ) : null}
                   {entry.progressionNote && !entry.progressionNote.includes("правило программы") ? (
                     <div className={`progression-banner${LaidDupPlan.hasPlanWeight(entry) ? " laid-plan-banner" : ""}`}>
                       <TrendingUp size={15} className="text-accent" aria-hidden="true" />
@@ -2505,82 +2552,30 @@ export default function WorkoutView({
               {renderDdpGoalLine(we, exercise, before, isLaidTopLift)}
               {renderIntraAutoregBar(we, ei, exercise, before, isLaidTopLift)}
 
-              {cardGuidance ? (() => {
-                const v3DropPct = activeLaidPlan?.v3LoadDropPct;
-                const workSets = we.sets.filter((s) => !s.warmup);
-                const topSet = workSets[0];
-                const backoffSets = workSets.slice(1).filter((s) => !s.done);
-                const v3BackoffKg =
-                  isLaidTopLift &&
-                  activeLaidPlan?.version === "v3" &&
-                  !inDeload &&
-                  v3DropPct &&
-                  topSet &&
-                  topSet.weight > 0 &&
-                  backoffSets.length > 0
-                    ? roundPlate(topSet.weight * (1 - v3DropPct / 100), 2.5)
-                    : null;
-                const showV3Backoff =
-                  v3BackoffKg !== null && backoffSets.some((s) => s.weight !== v3BackoffKg);
-                return (
-                  <LaidExerciseGuidanceBar
-                    guidance={cardGuidance}
-                    hasProgressionNote={!!we.progressionNote}
-                    targetSetsReps={
-                      isLaidTopLift && activeLaidPlan
-                        ? `1×${activeLaidPlan.heavy.reps} + ${activeLaidPlan.work.sets}×${activeLaidPlan.work.reps}`
-                        : !timed && plannedRange
-                          ? `${we.sets.filter((s) => !s.warmup).length} × ${plannedRange}`
-                          : null
-                    }
-                    weightHint={
-                      isLaidTopLift && activeLaidPlan && activeLaidPlan.prescriptionMode === "percent_1rm"
-                        ? {
-                            label: `План: ${LaidDupPlan.kg(activeLaidPlan.heavy.weightKg)} / ${LaidDupPlan.kg(activeLaidPlan.work.weightKg)} кг`,
-                            source: inDeload ? "deload" : "plan",
-                          }
-                        : noLoad || timed
-                          ? null
-                          : before?.working?.[0] && before.working[0].weight > 0
-                            ? {
-                                label: inDeload
-                                  ? `Разгрузка: ${LaidDupPlan.kg(Math.round(before.working[0].weight * 0.65 * 2) / 2)} кг`
-                                  : `Прошлый: ${LaidDupPlan.kg(before.working[0].weight)} кг`,
-                                source: inDeload ? "deload" : "history",
-                              }
-                            : { label: "Вес: подбери по RIR", source: "none" }
-                    }
-                    auxProgression={auxProgression}
-                    topSetPlateWeightKg={topSetPlateWeightKg}
-                    v3BackoffHint={
-                      showV3Backoff && v3DropPct && topSet && v3BackoffKg !== null
-                        ? { pct: v3DropPct, weightKg: v3BackoffKg, topKg: topSet.weight }
+              {cardGuidance ? (
+                <LaidExerciseGuidanceBar
+                  guidance={cardGuidance}
+                  hasProgressionNote={!!we.progressionNote}
+                  targetSetsReps={
+                    isLaidTopLift && activeLaidPlan
+                      ? `1×${activeLaidPlan.heavy.reps} + ${activeLaidPlan.work.sets}×${activeLaidPlan.work.reps}`
+                      : !timed && plannedRange
+                        ? `${we.sets.filter((s) => !s.warmup).length} × ${plannedRange}`
                         : null
-                    }
-                    onApplyV3Backoff={(nextKg) => {
-                      let seenFirstWorking = false;
-                      patchExercise(ei, {
-                        sets: we.sets.map((s) => {
-                          if (s.warmup) return s;
-                          if (!seenFirstWorking) {
-                            seenFirstWorking = true;
-                            return s;
-                          }
-                          return s.done ? s : { ...s, weight: nextKg };
-                        }),
-                      });
-                    }}
-                    onApplyAuxWeight={(nextKg) => {
-                      const targetMin = we.repMin ?? we.sets.find((s) => !s.warmup)?.reps ?? 10;
-                      patchExercise(ei, {
-                        sets: we.sets.map((s) =>
-                          s.warmup || s.done ? s : { ...s, weight: nextKg, reps: targetMin },
-                        ),
-                      });
-                    }}
-                  />
-                );
-              })() : null}
+                  }
+                  weightHint={laidWeightHint(we, exercise, before, isLaidTopLift)}
+                  auxProgression={auxProgression}
+                  topSetPlateWeightKg={topSetPlateWeightKg}
+                  onApplyAuxWeight={(nextKg) => {
+                    const targetMin = we.repMin ?? we.sets.find((s) => !s.warmup)?.reps ?? 10;
+                    patchExercise(ei, {
+                      sets: we.sets.map((s) =>
+                        s.warmup || s.done ? s : { ...s, weight: nextKg, reps: targetMin },
+                      ),
+                    });
+                  }}
+                />
+              ) : null}
 
               {we.progressionNote && !we.progressionNote.includes("правило программы") ? (
                 <div className={`progression-banner${LaidDupPlan.hasPlanWeight(we) ? " laid-plan-banner" : ""}`}>

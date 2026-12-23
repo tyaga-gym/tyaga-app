@@ -216,11 +216,20 @@ export default function TodayDashboard({
     const cycle = LaidDupPlan.cycleOf(routines, routine);
     if (!cycle.length) return null;
     const state = LaidDupPlan.cycleState(cycle, workouts, todayKey);
-    const dayPlan = LaidDupPlan.planFor(routine, active?.programDate ?? todayKey, { workouts, cycle });
+    const dayPlan = LaidDupPlan.planFor(routine, active?.programDate ?? todayKey, {
+      workouts,
+      cycle,
+      accountId,
+      today: todayKey,
+    });
     if (!dayPlan) return null;
-    const exerciseRows = LaidDupPlan.dayExercisesPreview(routine, state.rawWeek, workouts, todayKey);
+    const exerciseRows = LaidDupPlan.dayExercisesPreview(routine, state.rawWeek, workouts, todayKey, {
+      accountId,
+      cycle,
+      bodyMassKg: bodyMassKg ?? undefined,
+    });
     return { state, dayPlan, exerciseRows };
-  }, [active?.routineId, active?.programDate, finished?.routineId, routines, workouts, todayKey]);
+  }, [active?.routineId, active?.programDate, finished?.routineId, routines, workouts, todayKey, accountId, bodyMassKg]);
 
   const readiness = coach?.v2.readiness ?? [];
   const trackedMuscles = readiness.filter((r) => r.hasRecentLoad);

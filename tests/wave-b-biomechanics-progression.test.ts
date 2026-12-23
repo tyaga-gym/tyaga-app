@@ -393,8 +393,8 @@ test("BiomechanicsEngine duration repZones, auditLaidCycle deload skip, Hypertro
 
   // auditLaidCycle must skip deload workouts (plan.isDeload)
   const cycle = LaidDupPlan.routines({
-    version: "v3",
     startMonday: "2026-10-12", // Week 6 (index 5) is deload: 2026-11-16..2026-11-22
+    deloadWeeks: [5],
     maxes: { squat: 120, bench: 100, deadlift: 140, ohp: 70 },
     extras: true,
     light: false,

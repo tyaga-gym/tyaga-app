@@ -14,12 +14,6 @@ import LaidWaveProgressChart from "./LaidWaveProgressChart";
 
 const SPRING_TAB = { type: "spring" as const, stiffness: 460, damping: 35 };
 
-const V3_WAVE_META: Record<1 | 2 | 3, { title: string; subtitle: string; range: string }> = {
-  1: { title: "Накопление", subtitle: "Вход в 5-дневный гибрид и смена стимула H ↔ S (RIR 3 → 2)", range: "Недели 1–2" },
-  2: { title: "Интенсификация", subtitle: "Вес основных упражнений растёт, целевой запас уменьшается (RIR 1,5 → 1)", range: "Недели 3–4" },
-  3: { title: "Реализация и разгрузка", subtitle: "Пиковая неделя 5 (rep-out +3) и активная разгрузка недели 6", range: "Недели 5–6" },
-};
-
 const EXPLAIN = [
   "Тяжёлые и объёмные дни чередуются внутри недели и между неделями.",
   "День начинается с тяжёлого подхода на 1, 3 или 5 повторений (RIR 1–2 → 0,5–1 к волне 3), затем четыре откатных (RIR 2–3).",
@@ -81,13 +75,11 @@ export function LaidDupSchedule({
   }, []);
 
   const lifts = ["squat", "bench", "deadlift", "ohp"] as const;
-  const classic = first.version !== "v2" && first.version !== "v3";
-  const waveMeta = first.version === "v3" ? V3_WAVE_META : LaidDupPlan.WAVE_META;
+  const classic = first.version !== "v2";
+  const waveMeta = LaidDupPlan.WAVE_META;
   const explain = first.version === "v2"
     ? "DUP v2 · Три волны по три рабочих недели. Веса считаются от тренировочного максимума (ТМ). В обычную неделю после тяжёлого подхода идут два или три откатных."
-    : first.version === "v3"
-      ? "DUP v3 · Пять тренировок в неделю. После тяжёлого подхода — два откатных. На шестой неделе снижаются веса и число подходов."
-      : EXPLAIN.join(" ");
+    : EXPLAIN.join(" ");
   const visibleWeeks = useMemo(
     () =>
       Array.from({ length: totalWeeks }, (_, week) => week).filter((week) => {
@@ -293,11 +285,9 @@ export function LaidDupSchedule({
                     </span>
                     <small className="laid-wave-tag">
                       {isWeekDeload
-                        ? first.version === "v3"
-                          ? "80–82,5 % ТМ · RIR 4"
-                          : first.version === "v2"
-                            ? "75 % ТМ · RIR 4–5"
-                            : "55–65 % · RIR 3–4"
+                        ? first.version === "v2"
+                          ? "75 % ТМ · RIR 4–5"
+                          : "55–65 % · RIR 3–4"
                         : waveMeta[wave].title}
                     </small>
                     {isCurrent && !position.beforeStart ? <span className="laid-now">сейчас</span> : null}
@@ -347,7 +337,7 @@ export function LaidDupSchedule({
                             onClick={() => setExpandedKey(isOpen ? null : rowKey)}
                           >
                             <span className="laid-sched-day-head">
-                              <b>{LaidDupPlan.dayShort(p.day, p.version)}</b>
+                              <b>{LaidDupPlan.dayShort(p.day)}</b>
                               <span className="laid-day-weekday">
                                 {r.days.length ? r.days.map((d) => DAY_NAMES[d]).join("·") : "—"}
                               </span>
@@ -438,13 +428,13 @@ export function LaidDupSchedule({
               const daySubs = subs ?? p.substitutions;
               const origMainId = LaidDupPlan.dayLiftExerciseId(day, undefined, first.version ?? p.version);
               const origMainName =
-                p.version === "v3" || p.version === "v2"
-                  ? exerciseById(day === "legs2" && p.version === "v3" ? "rdl" : origMainId)?.name ?? LaidDupPlan.ORIGINAL[day]
+                p.version === "v2"
+                  ? exerciseById(origMainId)?.name ?? LaidDupPlan.ORIGINAL[day]
                   : LaidDupPlan.ORIGINAL[day];
               return (
                 <div key={r.id} className="laid-comp-day">
                   <h4>
-                    {LaidDupPlan.dayShort(day, p.version)} <small>({origMainName})</small>
+                    {LaidDupPlan.dayShort(day)} <small>({origMainName})</small>
                   </h4>
                   <ul>
                     {r.exercises.map((e) => {

@@ -183,6 +183,7 @@ export default function WorkoutDetailModal({
         const note = entryNote(e);
         const insight = insights[i];
         const sets = e.sets.filter((s) => s.done);
+        const droppedStopSets = e.sets.filter((s) => !s.done && s.droppedBy === "stop_set").length;
         let n = 0;
         return (
           <article className={`detail-exercise${insight?.record ? " is-record" : ""}`} key={`${e.exerciseId}-${i}`}>
@@ -202,6 +203,9 @@ export default function WorkoutDetailModal({
               ) : (
                 <span className="detail-sets-empty">Подходы не отмечены</span>
               )}
+              {droppedStopSets > 0 ? (
+                <span className="detail-sets-empty">Снято по Stop-Set: {droppedStopSets} подх.</span>
+              ) : null}
             </div>
           </article>
         );

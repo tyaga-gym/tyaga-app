@@ -192,9 +192,7 @@ export default function ProgramWeek({
                     const laidDeloadLabel =
                       laidVersion === "v2"
                         ? "Разгрузка · 75 % ТМ"
-                        : laidVersion === "v3"
-                          ? "Разгрузка · 80–82,5 % ТМ"
-                          : "Разгрузка · 55–65 %";
+                        : "Разгрузка · 55–65 %";
                     return (
                       <div
                         className={`calendar-slot${done ? "" : " adjustable"}`}

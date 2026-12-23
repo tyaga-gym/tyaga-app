@@ -1,0 +1,421 @@
+@layer product {
+  /* Iron Lab v2 — cross-screen precision polish: History, Workout cockpit, Anatomy, Auth, Dialogs, Controls. */
+
+  /* Shared machined buttons & inputs */
+  .button {
+    border-radius: var(--r-btn);
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 90ms ease;
+  }
+  .button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .button.primary {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+    font-weight: 680;
+    letter-spacing: 0.015em;
+    box-shadow: none;
+  }
+  .button.primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+  .button.secondary,
+  .button.ghost {
+    border-color: var(--line);
+    background: var(--surface-2);
+    color: var(--text-soft);
+  }
+  .button.secondary:hover:not(:disabled),
+  .button.ghost:hover:not(:disabled) {
+    border-color: var(--line-strong);
+    background: var(--surface-3);
+    color: var(--text);
+  }
+  input,
+  select,
+  textarea {
+    border-radius: var(--r-field);
+    border-color: var(--line);
+    background: var(--bg-elevated);
+    color: var(--text);
+  }
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .tabs {
+    padding: 3px;
+    border-radius: var(--r-btn);
+    background: var(--bg-elevated);
+    border: 1px solid var(--line);
+  }
+  .tabs button {
+    border-radius: 6px;
+    min-height: 40px;
+    color: var(--muted);
+  }
+  .tabs button.active {
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 1px var(--line-strong);
+  }
+
+  /* Dialogs & Modals */
+  dialog.modal {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-panel);
+    box-shadow: var(--shadow-float);
+  }
+  dialog.modal::backdrop {
+    background: rgba(4, 4, 6, 0.8);
+    backdrop-filter: blur(6px);
+  }
+
+  /* History Screen — Editorial Ledger */
+  .history-head {
+    padding-bottom: 18px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    align-items: flex-end;
+  }
+  .history-head h1 {
+    font: 800 clamp(2.35rem, 4vw, 3.35rem)/0.94 var(--font-display);
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  .history-stat {
+    border-radius: var(--r-card);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
+  }
+  .history-stat > span {
+    font: 500 0.68rem/1.3 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .history-stat > b {
+    font: 800 clamp(1.7rem, 1.3rem + 1.2vw, 2.35rem)/1 var(--font-display);
+  }
+  .history-stat.is-record {
+    background: var(--surface);
+    border-color: var(--line-strong);
+    border-top: 2px solid var(--accent);
+  }
+  .history-stat.is-record > b {
+    color: var(--accent-hover);
+  }
+  .history-toolbar .button {
+    border-radius: var(--r-btn);
+  }
+  .search-field {
+    border-radius: var(--r-btn);
+    background: var(--bg-elevated);
+    border: 1px solid var(--line);
+  }
+  .search-field:focus-within {
+    border-color: var(--line-strong);
+    background: var(--surface);
+  }
+  .history-month {
+    border-radius: var(--r-panel);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
+  }
+  .history-month-head {
+    border-radius: calc(var(--r-panel) - 1px) calc(var(--r-panel) - 1px) 0 0;
+    background: color-mix(in oklab, var(--bg-elevated) 94%, transparent);
+    border-bottom: 1px solid var(--line);
+  }
+  .history-panel .history-month-title {
+    font: 800 clamp(1.35rem, 1.1rem + 0.6vw, 1.7rem)/1 var(--font-display);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .history-month-meta span {
+    border-radius: 5px;
+    border: 1px solid var(--line-soft);
+    background: var(--surface-2);
+    font: 500 0.72rem/1.2 var(--font-mono);
+    color: var(--muted);
+  }
+  .history-month-meta span:first-child {
+    color: var(--text);
+    border-color: var(--line);
+  }
+  .history-panel .history-month .session-item:hover {
+    background: rgba(255, 255, 255, 0.022);
+  }
+  .session-date-badge,
+  .history-panel .session-date {
+    border-radius: var(--r-btn);
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-soft);
+  }
+  .session-item-value > b {
+    font: 700 1.65rem/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+  }
+  .session-repeat-btn:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .history-volume-summary,
+  .history-period-volume {
+    border-radius: var(--r-card);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Active Workout Cockpit */
+  .workout-screen .workout-bar {
+    background: color-mix(in oklab, var(--bg-elevated) 95%, transparent);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .workout-screen .workout-command-strip {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-panel);
+    box-shadow: var(--shadow-card);
+  }
+  .workout-screen .workout-session-progress {
+    background: var(--surface-3);
+    height: 3px;
+    border-radius: 2px;
+  }
+  .workout-screen .workout-session-progress-fill {
+    background: var(--accent);
+  }
+  .workout-screen .exercise-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    box-shadow: var(--shadow-card);
+    padding: clamp(16px, 2vw, 22px);
+  }
+  .workout-screen .exercise-card-head h3 {
+    font: 700 clamp(1.22rem, 1.05rem + 0.5vw, 1.48rem)/1.08 var(--font-display);
+    letter-spacing: 0;
+    color: var(--text);
+  }
+  .workout-screen .set-row {
+    border-radius: var(--r-btn);
+  }
+  /* Calm down inactive set inputs: hairline graphite instead of bright coral outlines on every cell. */
+  .workout-screen .set-row input {
+    background: var(--bg-elevated);
+    border: 1px solid var(--line);
+    border-radius: var(--r-field);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+  .workout-screen .set-row input:hover {
+    border-color: var(--line-strong);
+  }
+  .workout-screen .set-row input:focus {
+    border-color: var(--accent);
+    background: var(--surface-2);
+  }
+  .workout-screen .set-row.done {
+    background: color-mix(in oklab, var(--accent) 8%, transparent);
+  }
+  .workout-screen .set-row.done input {
+    background: var(--surface-2);
+    border-color: color-mix(in oklab, var(--accent) 30%, var(--line));
+  }
+  .workout-screen .set-check {
+    border-radius: var(--r-btn);
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+  .workout-screen .set-check[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .workout-screen .sets-header {
+    font: 600 0.625rem/1.1 var(--font-mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--faint);
+  }
+  .workout-screen .sets-header > span {
+    white-space: nowrap;
+  }
+  @media (max-width: 440px) {
+    .workout-screen :is(.sets-header, .set-row) {
+      grid-template-columns: 30px 56px minmax(0, 1fr) minmax(0, 1fr) 40px 40px;
+      gap: 4px;
+    }
+    .workout-screen .sets-header {
+      font-size: 0.5625rem;
+      letter-spacing: 0.03em;
+    }
+  }
+  .workout-screen .workout-dock .rest-bar,
+  .workout-screen .rest-bar {
+    background: color-mix(in oklab, var(--bg-elevated) 96%, transparent);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-panel);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--accent) 55%, transparent), var(--shadow-float);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+  .workout-screen .rest-bar .rest-digits {
+    font: 700 2rem/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .workout-screen .rest-notify-cta {
+    border-radius: var(--r-btn);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text-soft);
+    font-weight: 560;
+    min-block-size: 38px;
+  }
+  .workout-screen .rest-notify-cta:hover:not(:disabled) {
+    background: var(--surface-2);
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+
+  /* Anatomy Explorer — Biomechanical Blueprint */
+  .anatomy-canvas {
+    border-radius: var(--r-panel);
+    border: 1px solid var(--line);
+    background-color: var(--bg-elevated);
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+  .anatomy-list > div {
+    border-radius: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line-soft);
+    background: transparent;
+  }
+  .anatomy-list > div:last-child {
+    border-bottom: 0;
+  }
+
+  /* Auth Gate — Monolith Entry */
+  .account-page .auth-card {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-panel);
+    box-shadow: var(--shadow-float);
+  }
+  .account-page .auth-card h1 {
+    font: 800 clamp(2.4rem, 4.5vw, 3.2rem)/0.95 var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  .account-page .auth-brand-name {
+    font: 800 1.9rem/1 var(--font-display);
+    letter-spacing: 0.08em;
+    font-style: italic;
+  }
+  .account-page .auth-submit {
+    border-radius: var(--r-btn);
+  }
+
+  /* Subtle scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--surface-3);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--line-strong);
+  }
+
+  /* Today secondary cards typographic harmony */
+  #readiness-title {
+    font: 700 20px/1 var(--font-display);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .today-smart-card {
+    border-radius: var(--r-panel);
+    border-color: var(--line);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+  .today-smart-eyebrow {
+    font: 600 10.5px/1.2 var(--font-mono);
+    letter-spacing: 0.09em;
+    color: var(--muted);
+  }
+  .today-smart-eyebrow svg {
+    color: var(--accent-hover);
+  }
+  .today-smart-badge {
+    border-radius: var(--r-field);
+    border: 1px solid var(--line-strong);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font: 700 13px/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .today-rail .week-summary-title,
+  .today-rail h2,
+  .today-rail .strength-total-mini-head b {
+    font-family: var(--font-display);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .today-rail .strength-total-mini-head b {
+    font-size: 18px;
+  }
+  .today-rail .strength-total-mini-value strong {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 32px;
+    line-height: 1;
+  }
+
+  /* High contrast & reduced motion safeguards */
+  @media (forced-colors: active) {
+    body::before {
+      display: none;
+    }
+    .training-hero,
+    .panel,
+    .routine-card,
+    .history-month,
+    .workout-screen .exercise-card {
+      border: 1px solid CanvasText;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .button,
+    .nav-item,
+    .exlib-card,
+    .starter-card,
+    .workout-screen .set-row input {
+      transition: none !important;
+    }
+  }
+}

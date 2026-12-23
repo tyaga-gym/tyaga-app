@@ -176,12 +176,13 @@ test("JournalBackup, WorkoutImport and DeviceAccountData handle Nutrition v5 bac
     goalMode: "lean_bulk",
     phaseStartedDate: "2026-10-01",
     creatineStartDate: "2026-10-05",
+    creatineStopDate: "2026-11-05",
     carbCyclingEnabled: true,
     currentTargetKcal: 2950,
     lastEnergyStatus: "optimal_surplus",
     logs: [
       { date: "2026-11-08", caloriesKcal: 2900, proteinG: 155, dayType: "push", partialLog: false },
-      { date: "2026-11-09", caloriesKcal: 3100, proteinG: 160, dayType: "legs", partialLog: false },
+      { date: "2026-11-09", caloriesKcal: 650, proteinG: 110, dayType: "rest", partialLog: false, dayClosed: true },
     ],
   };
 
@@ -219,7 +220,20 @@ test("JournalBackup, WorkoutImport and DeviceAccountData handle Nutrition v5 bac
   const replaceMerge = JournalBackup.mergeNutrition(current, nutrition, true);
   assert.equal(replaceMerge.profileUpdated, true);
   assert.equal(replaceMerge.state.goalMode, "lean_bulk");
+  assert.equal(replaceMerge.state.creatineStopDate, "2026-11-05");
   assert.equal(replaceMerge.state.logs.find((l) => l.date === "2026-11-08")?.caloriesKcal, 2900);
+  assert.equal(replaceMerge.state.logs.find((l) => l.date === "2026-11-09")?.dayClosed, true);
+
+  // Changing only dayClosed on an existing date must register as a conflict, not silent same
+  const closedConflict = JournalBackup.mergeNutrition(
+    {
+      ...nutrition,
+      logs: [{ date: "2026-11-09", caloriesKcal: 650, proteinG: 110, dayType: "rest", partialLog: false }],
+    },
+    nutrition,
+    false,
+  );
+  assert.deepEqual(closedConflict.conflictDates, ["2026-11-09"]);
 
   assert.throws(
     () =>
@@ -324,11 +338,12 @@ test("NutritionRepository persists profile and reconciles logs in D1 with foreig
     goalMode: "lean_bulk",
     phaseStartedDate: "2026-10-15",
     creatineStartDate: "2026-10-20",
+    creatineStopDate: "2026-11-05",
     carbCyclingEnabled: true,
     currentTargetKcal: 3000,
     lastEnergyStatus: "optimal_surplus",
     logs: [
-      { date: "2026-11-08", caloriesKcal: 2950, proteinG: 160, dayType: "push", partialLog: false },
+      { date: "2026-11-08", caloriesKcal: 650, proteinG: 120, dayType: "push", partialLog: false, dayClosed: true },
       { date: "2026-11-09", caloriesKcal: 3150, proteinG: 170, fatG: 80, carbsG: 430, dayType: "legs", partialLog: true },
     ],
   };

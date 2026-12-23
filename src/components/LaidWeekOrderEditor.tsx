@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowDown, ArrowUp, GripVertical, Moon, RotateCcw } from "lucide-react";
-import { LaidDupPlan, type LaidDay, type LaidVersion, type LaidWeekSlot } from "@tyaga-app/core/domain/LaidDupPlan";
+import { LaidDupPlan, type LaidDay, type LaidWeekSlot } from "@tyaga-app/core/domain/LaidDupPlan";
 import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
 import type { Routine } from "@tyaga-app/core/lib/types";
 
@@ -13,7 +13,6 @@ type Props = {
   showPresets?: boolean;
   initialSlots?: LaidWeekSlot[];
   otherRoutines?: readonly Routine[];
-  version?: LaidVersion;
   disabled?: boolean;
 };
 
@@ -41,8 +40,8 @@ const slotKeyAt = (slots: readonly LaidWeekSlot[], index: number) => {
   }
   return `rest-${restIdx}`;
 };
-const slotName = (slot: LaidWeekSlot, version?: LaidVersion) =>
-  slot ? LaidDupPlan.dayShort(slot, version) : "День отдыха";
+const slotName = (slot: LaidWeekSlot) =>
+  slot ? LaidDupPlan.dayShort(slot) : "День отдыха";
 
 function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -71,7 +70,6 @@ export default function LaidWeekOrderEditor({
   showPresets = true,
   initialSlots,
   otherRoutines,
-  version,
   disabled = false,
 }: Props) {
   const listId = useId();
@@ -90,11 +88,6 @@ export default function LaidWeekOrderEditor({
 
   const trainingDaysCount = useMemo(() => slots.filter((s) => s !== null).length, [slots]);
   const activePreset = useMemo(() => LaidDupPlan.matchingRhythm(slots), [slots]);
-  const isV3Default = useMemo(() => {
-    if (trainingDaysCount !== 5) return false;
-    const def = LaidDupPlan.slotsForV3();
-    return def.every((s, i) => s === slots[i]);
-  }, [slots, trainingDaysCount]);
   const recoveryNotes = useMemo(() => LaidDupPlan.backToBackNotice(slots, DAY_NAMES), [slots]);
   const overlapNotes = useMemo(() => {
     if (!otherRoutines?.length) return [] as string[];
@@ -102,10 +95,10 @@ export default function LaidWeekOrderEditor({
     slots.forEach((slot, weekday) => {
       if (!slot) return;
       const names = otherRoutines.filter((r) => r.days.includes(weekday)).map((r) => `«${r.name}»`);
-      if (names.length) out.push(`${DAY_NAMES[weekday]} (${LaidDupPlan.dayShort(slot, version)}) совпадает с ${names.join(", ")}.`);
+      if (names.length) out.push(`${DAY_NAMES[weekday]} (${LaidDupPlan.dayShort(slot)}) совпадает с ${names.join(", ")}.`);
     });
     return out;
-  }, [otherRoutines, slots, version]);
+  }, [otherRoutines, slots]);
   const isDirty = useMemo(
     () => !!initialSlots && initialSlots.some((s, i) => s !== slots[i]),
     [initialSlots, slots],
@@ -263,7 +256,7 @@ export default function LaidWeekOrderEditor({
         applyOrderWithFlip(next, key, releasedRect);
         const movedEl = itemRefs.current.get(nextKey);
         movedEl?.scrollIntoView({ block: "nearest", inline: "nearest" });
-        announce(`${slotName(movedSlot, version)} — теперь ${DAY_NAMES[state.dropIndex]}`);
+        announce(`${slotName(movedSlot)} — теперь ${DAY_NAMES[state.dropIndex]}`);
       } else if (!prefersReducedMotion()) {
         // Плавный возврат на место при отмене или drop без сдвига.
         const finalRect = state.itemEl.getBoundingClientRect();
@@ -279,7 +272,7 @@ export default function LaidWeekOrderEditor({
         announce("Перемещение отменено");
       }
     },
-    [announce, applyOrderWithFlip, clearDropMarker, version],
+    [announce, applyOrderWithFlip, clearDropMarker],
   );
 
   // Глобальные слушатели pointer / Escape на время перетаскивания (не дают закрыть <dialog> по Esc).
@@ -439,7 +432,7 @@ export default function LaidWeekOrderEditor({
       }
     }
     movingFocusRef.current = false;
-    announce(`${slotName(moved, version)} — теперь ${DAY_NAMES[target]}`, 240);
+    announce(`${slotName(moved)} — теперь ${DAY_NAMES[target]}`, 240);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -452,11 +445,11 @@ export default function LaidWeekOrderEditor({
       if (isGrabbed) {
         setGrabbedKey(null);
         preGrabSlotsRef.current = null;
-        announce(`${slotName(slots[index], version)} закреплён на ${DAY_NAMES[index]}`);
+        announce(`${slotName(slots[index])} закреплён на ${DAY_NAMES[index]}`);
       } else {
         preGrabSlotsRef.current = [...slots];
         setGrabbedKey(key);
-        announce(`${slotName(slots[index], version)} выбран (${DAY_NAMES[index]}). Стрелки вверх и вниз — перенести, Пробел — поставить, Escape — отмена.`);
+        announce(`${slotName(slots[index])} выбран (${DAY_NAMES[index]}). Стрелки вверх и вниз — перенести, Пробел — поставить, Escape — отмена.`);
       }
       return;
     }
@@ -499,16 +492,6 @@ export default function LaidWeekOrderEditor({
                 3 + 1 + 3 · отдых Чт
               </button>
             </>
-          ) : trainingDaysCount === 5 ? (
-            <button
-              type="button"
-              disabled={disabled}
-              aria-pressed={isV3Default}
-              className={`laid-preset-btn${isV3Default ? " active" : ""}`}
-              onClick={() => applyPreset(LaidDupPlan.slotsForV3(), "Выбран стандарт DUP v3: Пн–Ср и Пт–Сб, отдых Чт и Вс")}
-            >
-              5 дн. DUP v3 · отдых Чт и Вс
-            </button>
           ) : null}
           {isDirty && initialSlots ? (
             <button
@@ -541,7 +524,7 @@ export default function LaidWeekOrderEditor({
           const isRest = slot === null;
           const isDragging = draggingKey === key;
           const isGrabbed = grabbedKey === key;
-          const title = slotName(slot, version);
+          const title = slotName(slot);
           const subtitle = slot
             ? [counts?.[slot], summaries?.[slot]].filter(Boolean).join(" · ") || LaidDupPlan.ORIGINAL[slot]
             : "Восстановление без тренировки";

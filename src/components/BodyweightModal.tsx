@@ -28,6 +28,7 @@ import {
   BodyweightTracker,
   type BodyweightEntry,
 } from "@tyaga-app/core/domain/BodyweightTracker";
+import { NutritionStore } from "@tyaga-app/core/domain/AdaptiveNutritionEngine";
 import { addCalendarDays, browserTimeZone, localDate } from "@tyaga-app/core/lib/calendar";
 import { dateLabel, fmt } from "@tyaga-app/core/lib/model";
 import { saveFile } from "../lib/saveFile";
@@ -54,6 +55,7 @@ export function BodyweightModal({
   const weightInputId = useId();
   const weightInputRef = useRef<HTMLInputElement>(null);
   const [, refreshSync] = useState(0);
+  const [nutritionRev, setNutritionRev] = useState(0);
   const [entries, setEntries] = useState(() => tracker.getEntries());
   const [goal, setGoal] = useState(() => tracker.getGoal());
   const [weight, setWeight] = useState(
@@ -102,7 +104,12 @@ export function BodyweightModal({
     };
     const off = journal.subscribe(changed);
     changed();
-    return off;
+    const onNutChange = () => setNutritionRev((n) => n + 1);
+    window.addEventListener("tyaga:nutrition-change", onNutChange);
+    return () => {
+      off();
+      window.removeEventListener("tyaga:nutrition-change", onNutChange);
+    };
   }, [journal, reload]);
 
   const stats = useMemo(() => {
@@ -115,8 +122,10 @@ export function BodyweightModal({
   }, [entries, tracker]);
   const trend = useMemo(() => {
     void entries;
-    return tracker.getTrend();
-  }, [entries, tracker]);
+    void nutritionRev;
+    const nut = new NutritionStore(accountId).readRaw(today);
+    return tracker.getAdaptiveTrend(nut?.creatineStartDate, nut?.creatineStopDate);
+  }, [entries, tracker, accountId, today, nutritionRev]);
   const points = trend
     .filter((p) => !period || p.date >= addCalendarDays(today, -period + 1))
     .map((p) => ({

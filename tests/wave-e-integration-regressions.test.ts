@@ -71,16 +71,12 @@ function doneSetWorkout(
   return w;
 }
 
-test("Account-scoped BiomechanicsProfileStore propagates through LaidDupPlan, WorkoutPreview, SessionInsights, and StrengthForecastCard", () => {
+test("Account-scoped BiomechanicsProfileStore propagates through WorkoutPreview, SessionInsights, and StrengthForecastCard", () => {
   withMockStorage(() => {
     const accountId = "acc-ll-check";
     BiomechanicsProfileStore.save({ longLevers: true, biacromialCm: 42 }, undefined, accountId);
 
-    // 1. LaidDupPlan.day honors accountId -> longLevers loadDrop (14% on W1 H instead of 12%)
-    const plan = LaidDupPlan.day("push1", 0, MAXES, { version: "v3", accountId });
-    assert.equal(plan.v3LoadDropPct, 14, "LaidDupPlan.day must read account-scoped BiomechanicsProfileStore");
-
-    // 2. WorkoutPreview.analyze honors accountId -> longLevers axial multiplier (1.2x on squat)
+    // 1. WorkoutPreview.analyze honors accountId -> longLevers axial multiplier (1.2x on squat)
     const plannedSquat = makeWorkout(["squat"], [], "UTC", true);
     plannedSquat.exercises[0].sets = Array.from({ length: 5 }, (_, i) => ({
       id: `sq-${i}`,
@@ -160,31 +156,31 @@ test("Account-scoped BiomechanicsProfileStore propagates through LaidDupPlan, Wo
   });
 });
 
-test("DUP v3 liftForDay/catalogSlots/withSubstitutions/SmartCoach/LaidDupSchedule handle legs2 RDL, disabled deloads, painFlags & day names", () => {
+test("DUP v2 catalogSlots, withSubstitutions, SmartCoach painFlags & LaidDupSchedule handle trap-bar, disabled deloads & day names", () => {
   withMockStorage(() => {
-    // 1. catalogSlots on v3 maps legs2 (rdl) to deadlift, NOT squat
-    const v3Slots = LaidDupPlan.catalogSlots(true, undefined, "v3");
-    const rdlSlot = v3Slots.find((s) => s.originalId === "rdl");
-    assert.equal(rdlSlot?.lift, "deadlift", `Expected v3 rdl slot lift='deadlift', got ${rdlSlot?.lift}`);
-    assert.equal(LaidDupPlan.liftForDay("legs2", "v3"), "deadlift");
+    // 1. catalogSlots on v2 maps legs2/legs1 to squat and pull1 trap-bar to deadlift
+    const v2Slots = LaidDupPlan.catalogSlots(true, undefined, "v2");
+    const trapSlot = v2Slots.find((s) => s.originalId === "trap-bar-deadlift");
+    assert.equal(trapSlot?.lift, "deadlift", `Expected v2 trap-bar slot lift='deadlift', got ${trapSlot?.lift}`);
+    assert.equal(LaidDupPlan.liftForDay("legs2"), "squat");
 
-    // 2. withSubstitutions preserves disabled week 6 deload (deloadWeeks: []) on v3
-    const v3 = LaidDupPlan.routines({
-      version: "v3",
+    // 2. withSubstitutions preserves disabled week 7 deload on v2
+    const v2 = LaidDupPlan.routines({
+      version: "v2",
       maxes: MAXES,
       extras: true,
       light: true,
       startMonday: "2026-10-05",
     });
-    const noDeload = LaidDupPlan.withDeloadWeek(v3, 5, false);
-    const subbedOnWeek6 = LaidDupPlan.withSubstitutions(noDeload, { lateral: "lateral-cable-single" }, { fromWeek: 5 });
-    assert.deepEqual(subbedOnWeek6[0].periodization?.deloadWeeks, []);
-    assert.equal(PeriodizationRules.check(subbedOnWeek6[0].periodization!).ok, true);
-    const pushAOnW6 = subbedOnWeek6.find((r) => r.periodization!.day === "push1")!;
-    assert.equal(pushAOnW6.exercises[0].sets.length, 3, "Disabled week 6 deload must keep 3 sets (1 top + 2 work)");
+    const noDeload = LaidDupPlan.withDeloadWeek(v2, 6, false);
+    const subbedOnWeek7 = LaidDupPlan.withSubstitutions(noDeload, { lateral: "lateral-cable-single" }, { fromWeek: 6 });
+    assert.equal(subbedOnWeek7[0].periodization?.deloadWeeks, undefined);
+    assert.equal(PeriodizationRules.check(subbedOnWeek7[0].periodization!).ok, true);
+    const push1OnW7 = subbedOnWeek7.find((r) => r.periodization!.day === "push1")!;
+    assert.equal(push1OnW7.exercises[0].sets.length, 4, "Normal v2 push1 keeps 4 sets (1 heavy + 3 work)");
 
-    // 3. SmartCoach uses v3 liftLabel and suppresses weight increases on v3 pain-flagged lifts
-    const v3WithPain: Routine[] = v3.map((r) => ({
+    // 3. SmartCoach uses liftLabel and suppresses weight increases on v2 pain-flagged lifts
+    const v2WithPain: Routine[] = v2.map((r) => ({
       ...r,
       periodization: { ...r.periodization!, painFlags: ["deadlift", "ohp"] },
     }));
@@ -209,21 +205,21 @@ test("DUP v3 liftForDay/catalogSlots/withSubstitutions/SmartCoach/LaidDupSchedul
       incrementKg: 2.5,
       revision: 1,
     };
-    const coach = SmartCoach.analyze([trapHist], [...v3WithPain, nonLaidRoutine], "2026-11-28", "UTC", new Date("2026-11-28T12:00:00Z"), "u1");
+    const coach = SmartCoach.analyze([trapHist], [...v2WithPain, nonLaidRoutine], "2026-11-28", "UTC", new Date("2026-11-28T12:00:00Z"), "u1");
     assert.ok(
-      coach.painFlagsSummary.names.some((n) => /трэп/i.test(n)),
-      `Expected v3 deadlift painFlag label to mention трэп-гриф, got ${JSON.stringify(coach.painFlagsSummary.names)}`,
+      coach.painFlagsSummary.names.some((n) => /станов/i.test(n)),
+      `Expected v2 deadlift painFlag label, got ${JSON.stringify(coach.painFlagsSummary.names)}`,
     );
     assert.equal(
       coach.v2.weightIncreaseRecommendations.some((r) => r.exerciseId === "trap-bar-deadlift"),
       false,
-      "v3 painFlag on deadlift must block trap-bar-deadlift weight increase recommendation",
+      "v2 painFlag on deadlift must block trap-bar-deadlift weight increase recommendation",
     );
 
-    // 4. LaidDupSchedule composition uses v3 dayShort ("Низ B", "Верх B") instead of v1 SHORT ("Присед", "Жим стоя")
+    // 4. LaidDupSchedule composition uses v2 main lift label for Pull 1 & Pull 2
     const schedHtml = renderToStaticMarkup(
       createElement(LaidDupSchedule, {
-        cycle: v3,
+        cycle: v2,
         workouts: [],
         today: "2026-10-07",
         busy: false,
@@ -234,8 +230,8 @@ test("DUP v3 liftForDay/catalogSlots/withSubstitutions/SmartCoach/LaidDupSchedul
         onRecalc: () => {},
       }),
     );
-    assert.match(schedHtml, /Низ B/);
-    assert.match(schedHtml, /Верх B/);
+    assert.match(schedHtml, /Тяга 1/);
+    assert.match(schedHtml, /Тяга 2/);
   });
 });
 
@@ -243,7 +239,6 @@ test("LaidWeekOrderEditor keeps unique rest keys while preserving data-slot='res
   const html = renderToStaticMarkup(
     createElement(LaidWeekOrderEditor, {
       slots: ["legs1", "push1", "pull1", null, "push2", "legs2", null],
-      version: "v3",
       onChange: () => {},
     }),
   );

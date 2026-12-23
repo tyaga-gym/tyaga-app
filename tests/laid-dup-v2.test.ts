@@ -3,19 +3,23 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { GymInventoryStore } from "@tyaga-app/core/domain/GymInventory";
+import { JointPainStore } from "@tyaga-app/core/domain/JointGuardEngine";
 import { LaidV2Log } from "@tyaga-app/core/domain/LaidV2Log";
 import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
 import { buildWeekGuide } from "@tyaga-app/core/domain/laidDupGuidance";
 import { PeriodizationRules } from "@tyaga-app/core/domain/PeriodizationRules";
 import { ProgressionEngine } from "@tyaga-app/core/domain/ProgressionEngine";
 import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
-import { makeExerciseEntry } from "@tyaga-app/core/lib/model";
+import { TrainingVolume } from "@tyaga-app/core/domain/TrainingVolume";
+import { newDraft } from "@tyaga-app/core/lib/draft";
+import { DEFAULT_SETTINGS, makeExerciseEntry } from "@tyaga-app/core/lib/model";
 import { LAID_V2_STIMULUS } from "@tyaga-app/core/domain/laidDupData";
 import { LaidDupCard } from "../src/components/LaidDupCard";
 import LaidDupModal from "../src/components/LaidDupModal";
 import { LaidDupSchedule } from "../src/components/LaidDupScheduleModal";
 import { LaidSubstitutionsModal } from "../src/components/LaidSubstitutionsModal";
 import { LaidRoutineLine } from "../src/components/LaidStatus";
+import WorkoutView from "../src/components/WorkoutView";
 import type { Routine, Workout } from "@tyaga-app/core/lib/types";
 
 const MAXES = { squat: 100, bench: 80, deadlift: 140, ohp: 60 };
@@ -924,7 +928,6 @@ test("DUP v2 heals desynced cycle substitutions, graduates single-session once-a
 
 test("DUP v2 dayLiftExerciseId, upgradeCycleToV2 sub preservation, buildWeekGuide totalWeeks, and cross-cycle squat calibration", () => {
   assert.equal(LaidDupPlan.dayLiftExerciseId("pull2", undefined, "v2"), "row-chest-supported");
-  assert.equal(LaidDupPlan.dayLiftExerciseId("legs2", undefined, "v3"), "rdl");
 
   const v1WithSub = LaidDupPlan.routines({
     maxes: MAXES,
@@ -961,4 +964,186 @@ test("DUP v2 dayLiftExerciseId, upgradeCycleToV2 sub preservation, buildWeekGuid
   const w5Guide = buildWeekGuide(LaidDupPlan.weekPosition({ version: "v2", deloadWeeks: [6] }, 4), { version: "v2" });
   assert.equal(w5Guide.totalWeeks, 10);
   assert.match(w5Guide.summary, /1×5 @ 90 %/);
+});
+
+test("DUP v2 regressions: cycleSummary bilateral tonnage & revision dedup, preview-start parity, assisted BW, joint restraint, and WorkoutView 85% deload hint", () => {
+  const startMonday = "2026-11-30";
+  const cycle = LaidDupPlan.routines({
+    version: "v2",
+    maxes: MAXES,
+    extras: true,
+    light: true,
+    startMonday,
+    substitutions: { "pullup-weighted": "pullup-assisted" },
+  });
+  const legs2 = cycle.find((r) => r.periodization!.day === "legs2")!;
+  const pull2 = cycle.find((r) => r.periodization!.day === "pull2")!;
+  const pull1 = cycle.find((r) => r.periodization!.day === "pull1")!;
+  const push1 = cycle.find((r) => r.periodization!.day === "push1")!;
+
+  // 1. cycleSummary deduplicates revisions and multiplies unilateral bilateral dumbbells (per_implement × per_side)
+  const bssWorkoutV0 = makeCompletedLiftWorkout({
+    id: "bss-w1",
+    date: "2026-12-06",
+    programDate: "2026-12-06",
+    routine: legs2,
+    exerciseId: "bulgarian-split-squat",
+    sets: [
+      { weight: 15, reps: 10, rir: 2 },
+      { weight: 15, reps: 10, rir: 2 },
+    ],
+  });
+  const bssWorkoutV1: Workout = {
+    ...bssWorkoutV0,
+    revision: 1,
+    exercises: [
+      {
+        ...bssWorkoutV0.exercises[0],
+        sets: [
+          { ...bssWorkoutV0.exercises[0].sets[0], weight: 20 },
+          { ...bssWorkoutV0.exercises[0].sets[1], weight: 20 },
+        ],
+      },
+    ],
+  };
+  const summary = LaidDupPlan.cycleSummary(cycle, [bssWorkoutV0, bssWorkoutV1], "2026-12-06");
+  assert.equal(summary.completedSessions, 1);
+  const expectedTonnage =
+    TrainingVolume.setLoadVolume(bssWorkoutV1.exercises[0], bssWorkoutV1.exercises[0].sets[0]) * 2;
+  assert.equal(expectedTonnage, 1600); // 20 kg * 10 reps * 2 dumbbells * 2 legs
+  assert.equal(summary.totalTonnageKg, 1600);
+
+  // 2. Week 7 deload preview matches TrainingProgram.start() equipment rounding (60 -> 50 kg barbell row, assisted 20 -> 29/30 kg)
+  const pull2Hist = makeCompletedLiftWorkout({
+    id: "p2-hist",
+    date: "2027-01-03",
+    programDate: "2027-01-03",
+    routine: pull2,
+    exerciseId: "row-chest-supported",
+    sets: Array.from({ length: 4 }, () => ({ weight: 60, reps: 8, rir: 2 })),
+  });
+  const assistedStarted = new TrainingProgram(pull1).start([], "UTC", "2026-12-02", "2026-12-02", { cycle, bodyMassKg: 80 });
+  const pullupEntry = assistedStarted.exercises.find((e) => e.exerciseId === "pullup-assisted")!;
+  const pullupHist: Workout = {
+    ...assistedStarted,
+    id: "pullup-hist",
+    date: "2027-01-01",
+    programDate: "2027-01-01",
+    exercises: [
+      {
+        ...pullupEntry,
+        bodyMassKg: 80,
+        sets: pullupEntry.sets.map((s) => ({
+          ...s,
+          assistanceKg: 20,
+          reps: 8,
+          rir: 2,
+          done: true,
+          laidV2: {
+            ...s.laidV2,
+            rirSource: "explicit",
+            rest: { source: "measured", sameSeconds: s.laidV2!.plan!.target.restSeconds },
+          },
+        })),
+      },
+    ],
+  };
+
+  withStorage(() => {
+    const db275Hist = makeCompletedLiftWorkout({
+      id: "db-275",
+      date: "2027-01-05",
+      programDate: "2027-01-05",
+      routine: push1,
+      exerciseId: "incline-db",
+      sets: Array.from({ length: 3 }, () => ({ weight: 27.5, reps: 10, rir: 2 })),
+    });
+    const history = [pull2Hist, pullupHist, db275Hist];
+    const deloadDate = "2027-01-17"; // Calendar week 7 (raw index 6)
+
+    const pull2DeloadStart = new TrainingProgram(pull2).start(history, "UTC", deloadDate, deloadDate, { cycle });
+    const rowDeloadKg = pull2DeloadStart.exercises.find((e) => e.exerciseId === "row-chest-supported")!.sets[0].weight;
+    assert.equal(rowDeloadKg, 50); // comfortLoad(60, 0.85) floor to 2.5 kg plate step
+    const pull2Preview = LaidDupPlan.dayExercisesPreview(pull2, 6, history, deloadDate, { cycle });
+    assert.match(pull2Preview[0].weightLabel, /50 кг \(85 %\)/);
+
+    const pull1DeloadStart = new TrainingProgram(pull1).start(history, "UTC", deloadDate, deloadDate, { cycle, bodyMassKg: 80 });
+    const pullupDeloadAssist = pull1DeloadStart.exercises.find((e) => e.exerciseId === "pullup-assisted")!.sets[0].assistanceKg!;
+    assert.ok(pullupDeloadAssist > 20, `expected increased assistance counterweight on deload, got ${pullupDeloadAssist}`);
+    const pull1Preview = LaidDupPlan.dayExercisesPreview(pull1, 6, history, deloadDate, { cycle, bodyMassKg: 80 });
+    const assistedPreview = pull1Preview.find((e) => e.exerciseId === "pullup-assisted")!;
+    assert.equal(assistedPreview.weightSource, "deload");
+    assert.match(assistedPreview.weightLabel, new RegExp(`помощь ${LaidDupPlan.kg(pullupDeloadAssist)} кг \\(85 %\\)`));
+
+    const push1DeloadStart = new TrainingProgram(push1).start(history, "UTC", deloadDate, deloadDate, { cycle });
+    const dbDeloadKg = push1DeloadStart.exercises.find((e) => e.exerciseId === "incline-db")!.sets[0].weight;
+    const push1Preview = LaidDupPlan.dayExercisesPreview(push1, 6, history, deloadDate, { cycle });
+    const dbPreview = push1Preview.find((e) => e.exerciseId === "incline-db")!;
+    assert.match(dbPreview.weightLabel, new RegExp(`${LaidDupPlan.kg(dbDeloadKg)} кг/гант\\. \\(85 %\\)`));
+
+    // 3. WorkoutView shows exact DUP v2 85% deload hint (50 кг), not generic 65% (39 кг)
+    const draft = newDraft(pull2DeloadStart);
+    const viewHtml = renderToStaticMarkup(
+      createElement(WorkoutView, {
+        draft,
+        routines: cycle,
+        update: () => {},
+        settings: DEFAULT_SETTINGS,
+        history,
+        saving: false,
+        error: "",
+        persistence: "saved",
+        onPick: () => {},
+        onSave: () => {},
+        onDiscard: () => {},
+        onExport: () => {},
+        onMinimize: () => {},
+        onOpenTogether: () => {},
+      }),
+    );
+    assert.match(viewHtml, /Разгрузка: 50 кг/);
+    assert.doesNotMatch(viewHtml, /Разгрузка: 39 кг/);
+
+    // 4. Active JointPainStore restraint blocks DDP +2.5 kg bump identically in preview and TrainingProgram.start()
+    const readyDb = makeCompletedLiftWorkout({
+      id: "db-ready",
+      date: "2026-12-01",
+      programDate: "2026-12-01",
+      routine: push1,
+      exerciseId: "incline-db",
+      sets: Array.from({ length: 3 }, () => ({ weight: 25, reps: 12, rir: 2 })),
+    });
+    const midSession = makeCompletedLiftWorkout({
+      id: "mid-sq",
+      date: "2026-12-05",
+      programDate: "2026-12-05",
+      routine: cycle[0],
+      exerciseId: "squat",
+      sets: [{ weight: 85, reps: 6, rir: 2 }],
+    });
+    const prevDate = "2026-12-08"; // 3d after midSession (< 7d): isolates JointPainStore allowProgress=false
+    JointPainStore.setZoneStatus("shoulder_anterior", 2, false, Date.parse(`${prevDate}T12:00:00Z`), undefined, "pain-acc");
+    const painStart = new TrainingProgram(push1).start([readyDb, midSession], "UTC", prevDate, prevDate, { cycle, accountId: "pain-acc" });
+    const painDbWeight = painStart.exercises.find((e) => e.exerciseId === "incline-db")!.sets[0].weight;
+    assert.equal(painDbWeight, 25);
+    const painPreview = LaidDupPlan.dayExercisesPreview(push1, 1, [readyDb, midSession], prevDate, { cycle, accountId: "pain-acc" });
+    assert.match(painPreview.find((e) => e.exerciseId === "incline-db")!.weightLabel, /25 кг\/гант\./);
+
+    // Without midSession (7d gap -> comeback ramp active): both start() and preview() suppress DDP bump before scaling down
+    const gapStart = new TrainingProgram(push1).start([readyDb], "UTC", prevDate, prevDate, { cycle });
+    const gapDbWeight = gapStart.exercises.find((e) => e.exerciseId === "incline-db")!.sets[0].weight;
+    const gapPreview = LaidDupPlan.dayExercisesPreview(push1, 1, [readyDb], prevDate, { cycle });
+    assert.match(
+      gapPreview.find((e) => e.exerciseId === "incline-db")!.weightLabel,
+      new RegExp(`${LaidDupPlan.kg(gapDbWeight)} кг/гант\\. \\(возврат\\)`),
+    );
+  });
+
+  // 5. buildWeekGuide uses dynamic week/totalWeeks when an extra deload shifts schedule to 11 weeks
+  const extraDeloadPos = LaidDupPlan.weekPosition({ version: "v2", deloadWeeks: [3, 6] }, 3);
+  const w4DeloadGuide = buildWeekGuide(extraDeloadPos, { version: "v2", deload: true, totalWeeks: 11 });
+  assert.match(w4DeloadGuide.summary, /Активная разгрузка недели 4:/);
+  const final11Pos = LaidDupPlan.weekPosition({ version: "v2", deloadWeeks: [3, 6] }, 10);
+  const final11Guide = buildWeekGuide(final11Pos, { version: "v2", totalWeeks: 11 });
+  assert.match(final11Guide.summary, /11-недельного цикла DUP v2/);
 });

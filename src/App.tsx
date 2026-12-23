@@ -1729,9 +1729,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                               Object.entries(curSubs).find(([, v]) => v === oldExerciseId)?.[0] ?? oldExerciseId;
                             curSubs[origSlot] = newExercise.id;
                             const lift = (["squat", "bench", "deadlift", "ohp"] as const).find(
-                              (l) =>
-                                LaidDupPlan.baseLiftExerciseId(l, p.version) === origSlot ||
-                                (p.version === "v3" && l === "deadlift" && origSlot === "rdl"),
+                              (l) => LaidDupPlan.baseLiftExerciseId(l, p.version) === origSlot,
                             );
                             const painFlags =
                               lift && avoidReason === "pain"
@@ -1912,6 +1910,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                         timeZone={settings.timeZone ?? browserTimeZone()}
                         accountId={account.id}
                         minorMode={settings.minorMode}
+                        v2BodyMassAt={(dateIso) => weights.massAt(dateIso, null, 30) ?? undefined}
                         personal={product.customExercises}
                         favorites={product.favorites}
                         onFavorite={(id) => void favoriteExercise(id)}

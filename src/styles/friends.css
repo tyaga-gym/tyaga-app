@@ -1010,9 +1010,10 @@
     min-width: 0;
     margin-top: 0;
     padding: var(--panel-pad);
-    border-radius: 20px;
+    border-radius: var(--r-panel);
     background: var(--surface);
     border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
     gap: 14px;
   }
   .friends-screen .friend-requests-v2 { padding-block: 14px; }

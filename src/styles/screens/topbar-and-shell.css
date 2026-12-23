@@ -1300,7 +1300,7 @@
     }
   @media (max-width: 960px) {
     .journal-topbar {
-          background: rgba(10, 12, 18, 0.88);
+          background: color-mix(in oklab, var(--bg-elevated) 92%, transparent);
           backdrop-filter: blur(18px);
           -webkit-backdrop-filter: blur(18px);
           border-bottom: 1px solid var(--line-soft);

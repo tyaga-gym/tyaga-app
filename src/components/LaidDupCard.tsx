@@ -20,7 +20,7 @@ import {
   LAID_WEEKS,
   type LaidCalibrationGraduation,
 } from "@tyaga-app/core/domain/LaidDupPlan";
-import type { EnergyStatus } from "@tyaga-app/core/domain/LaidDupV3";
+import type { EnergyStatus } from "@tyaga-app/core/lib/energy";
 import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
 import { dateLabel } from "@tyaga-app/core/lib/calendar";
 import type { Routine, Workout } from "@tyaga-app/core/lib/types";
@@ -51,15 +51,13 @@ type CardProps = {
   onToggleDeloadWeek?: (rawWeek: number, enable: boolean) => void;
   /** В один клик улучшить существующий классический цикл до «Умного DUP v2». */
   onUpgradeToV2?: () => void;
-  /** В один клик обновить существующий цикл (v1 или v2) до 5-дневного «DUP v3 · Hypertrophy Max». */
-  onUpgradeToV3?: () => void;
-  /** Текущий энергостатус (из Тяга v5) для демпфирования авторегуляции TM в v2/v3. */
+  /** Текущий энергостатус (из Тяга v5) для демпфирования авторегуляции TM в v2. */
   energyStatus?: EnergyStatus;
   /** Активна ли ручная разгрузка в текущей дате (чтобы не дублировать detraining). */
   manualDeload?: boolean;
   /** Сдвинуть старт цикла после долгой паузы на целевую неделю. */
   onRewindStart?: (newStartMonday: string, targetWeekNumber: number) => void;
-  /** Применить автокоррекцию TM (DUP v2/v3) для будущей недели. */
+  /** Применить автокоррекцию TM (DUP v2) для будущей недели. */
   onApplyTmUpdates?: (updates: Array<{ lift: "squat" | "bench" | "deadlift" | "ohp"; toMax: number }>) => void;
   /** Удалить весь 6-дневный цикл разом. */
   onDeleteCycle?: () => void;
@@ -83,7 +81,6 @@ export function LaidDupCard({
   onGraduateCalibration,
   onToggleDeloadWeek,
   onUpgradeToV2,
-  onUpgradeToV3,
   energyStatus,
   manualDeload,
   onRewindStart,
@@ -103,9 +100,6 @@ export function LaidDupCard({
     if (LaidDupPlan.cycleReturnState(cycle, workouts, today).plan.active) return null;
     return LaidDupPlan.v2TmChanges(first, workouts, today, { energyStatus, accountId });
   }, [first, cycle, workouts, today, energyStatus, accountId, manualDeload]);
-  const tmAutoreg = useMemo(() => first.version === "v3" && !manualDeload
-    ? LaidDupPlan.tmAutoregSuggestions(first, workouts, today, { energyStatus, accountId }) : [],
-    [first, workouts, today, energyStatus, accountId, manualDeload]);
   const calibrationReady = useMemo(
     () => LaidDupPlan.calibrationReady(first, workouts, today),
     [first, workouts, today],
@@ -158,22 +152,12 @@ export function LaidDupCard({
       <header className="laid-card-head">
         <div className="laid-card-title-group">
           <div className="laid-card-title-row">
-            <h3>
-              {first.version === "v3"
-                ? "Дэвид Лейд · DUP v3 (Hypertrophy Max)"
-                : first.version === "v2"
-                  ? "Умный DUP v2 · Три волны"
-                  : "Дэвид Лейд · DUP"}
-            </h3>
-            {first.version === "v3" ? (
-              <span className="laid-v2-pill">DUP v3 · 5+1</span>
-            ) : first.version === "v2" ? (
-              <span className="laid-v2-pill">DUP v2</span>
-            ) : null}
+            <h3>{first.version === "v2" ? "Умный DUP v2 · Три волны" : "Дэвид Лейд · DUP"}</h3>
+            {first.version === "v2" ? <span className="laid-v2-pill">DUP v2</span> : null}
           </div>
           <p className="laid-week" aria-live="polite">
             {position.beforeStart
-              ? `Старт ${dateLabel(first.startMonday)} · неделя 1 из ${totalWeeks}${first.version === "v3" ? " · 5+1" : " · волна 1"}`
+              ? `Старт ${dateLabel(first.startMonday)} · неделя 1 из ${totalWeeks} · волна 1`
               : LaidDupPlan.weekLabel(position, { isDeload: isCurrentDeload, totalWeeks, version: first.version })}
             {LaidDupPlan.usesRollingWeek(first) ? " · плавающая" : ""}
           </p>
@@ -183,31 +167,11 @@ export function LaidDupCard({
             ? "Цикл закончен"
             : isCurrentDeload
               ? `Неделя ${rawWeek + 1} · Разгрузка`
-              : first.version === "v3"
-                ? weekGuide.badge
-                : `Волна ${position.wave} · ${waveMeta.title}`}
+              : `Волна ${position.wave} · ${waveMeta.title}`}
         </span>
       </header>
 
-      {first.version !== "v3" && onUpgradeToV3 ? (
-        <div className="laid-v2-upgrade-bar">
-          <div className="laid-v2-upgrade-copy">
-            <b>Обновить до «DUP v3 · Hypertrophy Max»</b>
-            <span>Пять тренировок в неделю. Выходные в четверг и воскресенье. Разгрузка на шестой неделе.</span>
-          </div>
-          <button
-            type="button"
-            className="button primary laid-v3-upgrade-btn"
-            disabled={busy}
-            onClick={onUpgradeToV3}
-          >
-            <Sparkles size={14} aria-hidden="true" />
-            На v3
-          </button>
-        </div>
-      ) : null}
-
-      {first.version !== "v2" && first.version !== "v3" && onUpgradeToV2 ? (
+      {first.version !== "v2" && onUpgradeToV2 ? (
         <div className="laid-v2-upgrade-bar">
           <div className="laid-v2-upgrade-copy">
             <b>Улучшить до «Умного DUP v2»</b>
@@ -258,12 +222,10 @@ export function LaidDupCard({
 
         <div className="laid-progress-meta">
           <span>
-            {first.version === "v3"
-              ? "5+1 нед. (PPL + Upper/Lower) · отдых Чт и Вс"
-              : totalWeeks > LAID_WEEKS
-                ? `3 волны + разгрузка (${totalWeeks} нед.)`
-                : "В1 (1–3) · В2 (4–6) · В3 (7–9)"}
-            {first.version !== "v3" && restDay !== null ? ` · выходной ${DAY_NAMES[restDay]}` : ""}
+            {totalWeeks > LAID_WEEKS
+              ? `3 волны + разгрузка (${totalWeeks} нед.)`
+              : "В1 (1–3) · В2 (4–6) · В3 (7–9)"}
+            {restDay !== null ? ` · выходной ${DAY_NAMES[restDay]}` : ""}
           </span>
           <span className="laid-progress-count">
             {doneCount}/{cycle.length} на неделе
@@ -397,7 +359,7 @@ export function LaidDupCard({
             >
               <div className="laid-day-top">
                 <span className="laid-day-title">
-                  <b>{LaidDupPlan.dayShort(p.day, p.version)}</b>
+                  <b>{LaidDupPlan.dayShort(p.day)}</b>
                   <span className="laid-day-name">{r.days.length ? r.days.map((d) => DAY_NAMES[d]).join("·") : "—"}</span>
                 </span>
                 <LaidStatus status={status} />
@@ -423,7 +385,7 @@ export function LaidDupCard({
                     type="button"
                     className="laid-tile-btn is-icon"
                     disabled={busy}
-                    aria-label={`Превью дня: ${LaidDupPlan.dayShort(p.day, p.version)}`}
+                    aria-label={`Превью дня: ${LaidDupPlan.dayShort(p.day)}`}
                     title="Превью мышц и недельного объёма"
                     onClick={() => onPreviewDay(r)}
                   >
@@ -434,7 +396,7 @@ export function LaidDupCard({
                   type="button"
                   className={`laid-tile-btn is-icon${isExpanded ? " is-active" : ""}`}
                   aria-expanded={isExpanded}
-                  aria-label={`Состав и веса: ${LaidDupPlan.dayShort(p.day, p.version)}`}
+                  aria-label={`Состав и веса: ${LaidDupPlan.dayShort(p.day)}`}
                   title="Состав дня, веса и RIR"
                   onClick={() => setExpandedDayId(isExpanded ? null : r.id)}
                 >
@@ -445,8 +407,8 @@ export function LaidDupCard({
                     type="button"
                     className="laid-tile-btn is-icon"
                     disabled={busy}
-                    aria-label={`Править ${LaidDupPlan.dayShort(p.day, p.version)}`}
-                    title={`Править ${LaidDupPlan.dayShort(p.day, p.version)}`}
+                    aria-label={`Править ${LaidDupPlan.dayShort(p.day)}`}
+                    title={`Править ${LaidDupPlan.dayShort(p.day)}`}
                     onClick={() => onEditDay(r)}
                   >
                     <Pencil size={15} aria-hidden="true" />
@@ -455,7 +417,7 @@ export function LaidDupCard({
               </div>
 
               {isExpanded ? (
-                <div className="laid-day-exercises" role="region" aria-label={`Упражнения: ${LaidDupPlan.dayShort(p.day, p.version)}`}>
+                <div className="laid-day-exercises" role="region" aria-label={`Упражнения: ${LaidDupPlan.dayShort(p.day)}`}>
                   <ul className="laid-day-ex-list">
                     {expandedPreview.map((item) => (
                       <li key={item.exerciseId} className={`laid-day-ex-row${item.role === "lift" ? " is-lift" : ""}`}>
@@ -539,7 +501,7 @@ export function LaidDupCard({
               </li>
             ))}
           </ul>
-          {first.version !== "v2" && first.version !== "v3" && <p className="tiny laid-deload-hint">{LaidDupPlan.DELOAD_NOTICE}</p>}
+          {first.version !== "v2" && <p className="tiny laid-deload-hint">{LaidDupPlan.DELOAD_NOTICE}</p>}
         </div>
       ) : null}
 
@@ -592,37 +554,6 @@ export function LaidDupCard({
             busy={busy}
             onApply={onApplyTmUpdates}
           />
-        ) : tmAutoreg.length > 0 && onApplyTmUpdates ? (
-          <m.div
-            key="tm-autoreg"
-            className="laid-suggest"
-            role="status"
-            initial={reduced ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.2 }}
-          >
-            <p>
-              <b>Авторегуляция TM (DUP v3):</b>{" "}
-              {tmAutoreg
-                .map(
-                  (u) =>
-                    `${LaidDupPlan.liftLabel(u.lift, subs, first.version)} ${LaidDupPlan.kg(u.fromMax)} → ${LaidDupPlan.kg(u.toMax)} кг (${u.changePct > 0 ? "+" : ""}${Math.round(u.changePct * 1000) / 10} %)${u.triggerDeloadFlag ? " · нужна разгрузка" : ""}`,
-                )
-                .join("; ")}
-              .
-            </p>
-            <button
-              type="button"
-              className="button secondary"
-              disabled={busy}
-              onClick={() =>
-                onApplyTmUpdates(tmAutoreg.map((u) => ({ lift: u.lift, toMax: u.toMax })))
-              }
-            >
-              Применить ТМ с недели {Math.min(totalWeeks, position.week + 2)}
-            </button>
-          </m.div>
         ) : suggestion.length ? (
           <m.div
             key="suggest"

@@ -65,3 +65,103 @@ test("nutrition supports Lite and Pro on desktop and narrow mobile screens", asy
     expect(overflow, `Переполнение ${selector} на 320px при 200%`).toBeLessThanOrEqual(1);
   }
 });
+
+test("nutrition saves a closed low-calorie day and reloads its form values by date", async ({ page }) => {
+  await round01Fixture(page, { workouts: [] });
+  await page
+    .getByRole("navigation", { name: "Основная навигация" })
+    .getByRole("button", { name: "Прогресс", exact: true })
+    .click();
+  await page.getByRole("tab", { name: "Вес тела", exact: true }).click();
+
+  const panel = page.locator(".nut-shell");
+  await expect(panel).toContainText(/400–799 ккал.*закрытого дня.*ниже 400 ккал/i);
+  const calories = panel.locator('input[name="caloriesKcal"]');
+  const protein = panel.locator('input[name="proteinG"]');
+  const closed = panel.getByRole("checkbox", { name: "День закрыт" });
+  const logDate = panel.locator('input[name="logDate"]');
+
+  await calories.fill("500");
+  await protein.fill("150");
+  await closed.check();
+  await panel.getByRole("button", { name: "Сохранить день" }).click();
+
+  await expect(panel.locator(".nut-log-row").first()).toContainText("закрыт");
+
+  const savedDate = await logDate.inputValue();
+  const previousDate = new Date(`${savedDate}T12:00:00Z`);
+  previousDate.setUTCDate(previousDate.getUTCDate() - 1);
+  const previousDateValue = previousDate.toISOString().slice(0, 10);
+  await logDate.fill(previousDateValue);
+  await expect(calories).toHaveValue("");
+  await logDate.fill(savedDate);
+
+  await expect(calories).toHaveValue("500");
+  await expect(protein).toHaveValue("150");
+  await expect(closed).toBeChecked();
+
+  await page.reload();
+  await page.getByRole("navigation", { name: "Основная навигация" }).getByRole("button", { name: "Прогресс", exact: true }).click();
+  await page.getByRole("tab", { name: "Вес тела", exact: true }).click();
+  await expect(panel.locator(".nut-log-row").first()).toContainText("закрыт");
+  await expect(calories).toHaveValue("500");
+  await expect(closed).toBeChecked();
+});
+
+test("background nutrition sync pull does not clobber unsaved calorie/dayClosed edits", async ({ page }) => {
+  await round01Fixture(page, { workouts: [] });
+  let releasePull = () => {};
+  const pullGate = new Promise<void>((resolve) => {
+    releasePull = resolve;
+  });
+  await page.route("**/api/nutrition", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    await pullGate;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        accountId: "round01-user",
+        updatedAt: Date.now(),
+        state: {
+          profile: {
+            sex: "male",
+            ageYears: 28,
+            heightCm: 180,
+            weightKg: 80,
+            bodyFatPct: null,
+            ffmFormula: "janmahasatian",
+            neatLevel: "moderate",
+            weeklyTrainingSessions: 5.25,
+            trainingLevel: "intermediate",
+            longLevers: false,
+          },
+          goalMode: "maintenance",
+          phaseStartedDate: "2026-11-01",
+          creatineStartDate: null,
+          carbCyclingEnabled: true,
+          currentTargetKcal: 2600,
+          lastEnergyStatus: "maintenance",
+          logs: [{ date: "2026-11-10", caloriesKcal: 2400, dayType: "push", partialLog: false }],
+        },
+      }),
+    });
+  });
+
+  await page
+    .getByRole("navigation", { name: "Основная навигация" })
+    .getByRole("button", { name: "Прогресс", exact: true })
+    .click();
+  await page.getByRole("tab", { name: "Вес тела", exact: true }).click();
+
+  const panel = page.locator(".nut-shell");
+  const calories = panel.locator('input[name="caloriesKcal"]');
+  const closed = panel.getByRole("checkbox", { name: "День закрыт" });
+  await calories.fill("550");
+  await closed.check();
+
+  releasePull();
+  await expect(panel).toContainText("1 дн. в базе");
+  await expect(calories).toHaveValue("550");
+  await expect(closed).toBeChecked();
+});

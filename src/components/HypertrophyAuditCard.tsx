@@ -8,6 +8,7 @@ import {
 import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
 import { HypertrophyAuditEngine } from "@tyaga-app/core/domain/HypertrophyAuditEngine";
 import { JointGuardEngine, JointPainStore } from "@tyaga-app/core/domain/JointGuardEngine";
+import { inferEnergyAndBodyweight } from "@tyaga-app/core/domain/SmartCoach";
 import { WeakLinkAnalyzer } from "@tyaga-app/core/domain/WeakLinkAnalyzer";
 import { exerciseById, fmt, type Routine, type Workout } from "@tyaga-app/core/lib/model";
 
@@ -83,11 +84,16 @@ export default function HypertrophyAuditCard({
   );
 
   const day = today ?? localDate(new Date(), timeZone);
+  const { energyStatus } = useMemo(
+    () => inferEnergyAndBodyweight(accountId, day, timeZone, { currentBodyweightKg: bodyMassKg ?? undefined }),
+    [accountId, day, timeZone, bodyMassKg],
+  );
   const report = useMemo(() => {
     const engine = new HypertrophyAuditEngine(new JointGuardEngine());
     if (source === "program" && hasRoutines) {
       return engine.auditRoutines(routines, {
         weekFrom: calendarWeek(day).from,
+         energyStatus,
         longLevers: profile.longLevers,
         painLogs,
         weakLinks: { priorityRegions },
@@ -99,8 +105,9 @@ export default function HypertrophyAuditCard({
       longLevers: profile.longLevers,
       painLogs,
       weakLinks: { priorityRegions },
+      energyStatus,
     });
-  }, [source, hasRoutines, routines, workouts, day, timeZone, profile.longLevers, painLogs, priorityRegions]);
+  }, [source, hasRoutines, routines, workouts, day, timeZone, profile.longLevers, painLogs, priorityRegions, energyStatus]);
 
   const effectiveSource = source === "program" && !hasRoutines ? "week" : source;
   const range = effectiveSource === "week" ? trailingWindow(day, 7) : calendarWeek(day);

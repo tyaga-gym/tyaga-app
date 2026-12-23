@@ -656,7 +656,19 @@
   flex-wrap: wrap;
   gap: 0.4rem 0.65rem;
   align-items: center;
+  max-width: 100%;
   font-size: 0.8rem;
   margin-block: 0.35rem;
 }
-.v2-set-context select { margin-inline-start: 0.3rem; }
+.v2-set-context label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+.v2-set-context select {
+  margin-inline-start: 0.3rem;
+  max-width: 100%;
+  min-width: 0;
+}

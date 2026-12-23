@@ -1,4 +1,4 @@
-import type { EnergyStatus } from "@tyaga-app/core/domain/LaidDupV3";
+import type { EnergyStatus } from "@tyaga-app/core/lib/energy";
 import {
   LaidDupPlan,
   type LaidCalibrationGraduation,
@@ -17,14 +17,13 @@ type UseLaidCycleActionsOptions = {
   energyStatus?: EnergyStatus;
   manualDeload?: boolean;
   onSave: (routine: Routine) => Promise<Routine>;
-  replaceRoutinesBatch: (toDelete: Routine[], toCreate: Routine[]) => Promise<void>;
   setBusy: (busy: boolean) => void;
   setError: (error: string) => void;
   setNotice: (notice: string) => void;
 };
 
 /**
- * Encapsulates multi-routine mutation workflows for David Laid DUP v1/v2/v3 mesocycles
+ * Encapsulates multi-routine mutation workflows for David Laid DUP v1/v2 mesocycles
  * (weekdays, substitutions, TM autoregulation, calibration graduation, upgrades, deload toggle).
  */
 export function useLaidCycleActions({
@@ -35,7 +34,6 @@ export function useLaidCycleActions({
   energyStatus,
   manualDeload,
   onSave,
-  replaceRoutinesBatch,
   setBusy,
   setError,
   setNotice,
@@ -223,26 +221,6 @@ export function useLaidCycleActions({
     }
   }
 
-  async function upgradeLaidCycleToV3(cycle: Routine[]) {
-    setBusy(true);
-    setError("");
-    try {
-      const first = cycle[0]?.periodization;
-      const oldWeek = first ? LaidDupPlan.weekOf(first.startMonday, today) : 0;
-      const freshStart =
-        !first || oldWeek >= LaidDupPlan.V3_WEEKS ? LaidDupPlan.startMonday(today, "this") : undefined;
-      const upgraded = LaidDupPlan.upgradeCycleToV3(cycle, freshStart);
-      await replaceRoutinesBatch(cycle, upgraded);
-      setNotice(
-        "Цикл обновлён до «DUP v3 · Hypertrophy Max»: пять тренировок в неделю, разгрузка на шестой неделе.",
-      );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Не удалось обновить цикл до DUP v3");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function toggleLaidDeloadWeek(cycle: Routine[], rawWeek: number, enable: boolean) {
     const updated = LaidDupPlan.withDeloadWeek(cycle, rawWeek, enable);
     if (!updated.length) return;
@@ -255,9 +233,7 @@ export function useLaidCycleActions({
         enable
           ? updated[0].periodization?.version === "v2"
             ? `Неделя ${rawWeek + 1} — разгрузка. В базе с процентами — два подхода по 75 % ТМ.`
-            : updated[0].periodization?.version === "v3"
-              ? `Неделя ${rawWeek + 1} — разгрузка. План DUP v3 обновлён.`
-              : `Неделя ${rawWeek + 1} переведена в разгрузку (55–65 %, половина подходов, RIR 3–4). Следующие волны сдвинулись автоматически.`
+            : `Неделя ${rawWeek + 1} переведена в разгрузку (55–65 %, половина подходов, RIR 3–4). Следующие волны сдвинулись автоматически.`
           : `Разгрузка на неделе ${rawWeek + 1} отменена — возвращён обычный план волны.`,
       );
     } catch (e) {
@@ -290,7 +266,6 @@ export function useLaidCycleActions({
     recalc,
     graduateLaidCalibration,
     upgradeLaidCycleToV2,
-    upgradeLaidCycleToV3,
     toggleLaidDeloadWeek,
     rewindLaidCycleStart,
   };

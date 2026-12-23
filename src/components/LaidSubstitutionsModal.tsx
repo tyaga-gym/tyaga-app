@@ -50,7 +50,7 @@ export function LaidSubstitutionsModal({
     () => LaidDupPlan.cyclePeriodization(cycle) ?? cycle[0].periodization!,
     [cycle],
   );
-  const isTmVersion = first.version === "v2" || first.version === "v3";
+  const isTmVersion = first.version === "v2";
   const tmFactor = isTmVersion ? LaidDupPlan.V2_TM_FACTOR : null;
   const avoidedIds = useMemo(
     () => (accountId ? new ExerciseAvoidStore(accountId).ids() : undefined),
@@ -282,7 +282,7 @@ export function LaidSubstitutionsModal({
               >
                 Все дни
               </button>
-              {(first.version === "v3" ? LaidDupPlan.V3_DAYS : LaidDupPlan.DAYS).map((day) => (
+              {LaidDupPlan.DAYS.map((day) => (
                 <button
                   key={day}
                   type="button"
@@ -290,7 +290,7 @@ export function LaidSubstitutionsModal({
                   className={`laid-filter-pill${dayFilter === day ? " active" : ""}`}
                   onClick={() => setDayFilter(day)}
                 >
-                  {LaidDupPlan.dayShort(day, first.version)}
+                  {LaidDupPlan.dayShort(day)}
                 </button>
               ))}
               <button
@@ -345,7 +345,7 @@ export function LaidSubstitutionsModal({
                         <div className="laid-subs-item-info">
                           <b>{curName}</b>
                           <small>
-                            {slot.days.map((d) => LaidDupPlan.dayShort(d, first.version)).join(" · ")} · {slot.weeklySets} подх./нед
+                            {slot.days.map((d) => LaidDupPlan.dayShort(d)).join(" · ")} · {slot.weeklySets} подх./нед
                             {lastText ? ` · прошлый ${lastText}` : ""}
                             {slot.replaced ? ` · вместо «${origName}»` : ""}
                           </small>
@@ -488,7 +488,7 @@ export function LaidSubstitutionsModal({
                       <div className="laid-subs-item-info">
                         <b>{curName}</b>
                         <small>
-                          {slot.days.map((d) => LaidDupPlan.dayShort(d, first.version)).join(" · ")} · {slot.weeklySets} подх./нед
+                          {slot.days.map((d) => LaidDupPlan.dayShort(d)).join(" · ")} · {slot.weeklySets} подх./нед
                           {slot.role === "wave-aux" ? " · волна повт." : ""}
                           {lastText ? ` · ${lastText}` : ""}
                           {slot.replaced ? ` · вместо «${origName}»` : ""}
@@ -551,7 +551,7 @@ export function LaidSubstitutionsModal({
       {swapSlot && swapCurrentEx ? (
         <ExerciseSwapModal
           title={swapSlot.role === "lift" ? "Заменить базовое движение" : "Заменить упражнение в цикле"}
-          subtitle={`Применится ко всем неделям цикла (${swapSlot.days.map((d) => LaidDupPlan.dayShort(d, first.version)).join(" · ")}).`}
+          subtitle={`Применится ко всем неделям цикла (${swapSlot.days.map((d) => LaidDupPlan.dayShort(d)).join(" · ")}).`}
           currentExercise={swapCurrentEx}
           originalExercise={swapOriginalEx}
           showCompatibilityFor={swapSlot.role === "lift" ? swapOriginalEx : undefined}

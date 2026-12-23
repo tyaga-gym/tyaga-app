@@ -27,7 +27,7 @@ import { dateLabel } from "@tyaga-app/core/lib/calendar";
 import { LaidDupPlan, type LaidVersion } from "@tyaga-app/core/domain/LaidDupPlan";
 import { inferEnergyAndBodyweight } from "@tyaga-app/core/domain/SmartCoach";
 import { useLaidCycleActions } from "../features/programs/useLaidCycleActions";
-import type { EnergyStatus } from "@tyaga-app/core/domain/LaidDupV3";
+import type { EnergyStatus } from "@tyaga-app/core/lib/energy";
 import LaidDupModal from "./LaidDupModal";
 import { LaidDupCard, LaidDupSchedule, LaidSubstitutionsModal, LaidWeekScheduleModal } from "./LaidDupPanel";
 import ScheduleOccurrenceModal from "./ScheduleOccurrenceModal";
@@ -42,6 +42,7 @@ type Props = {
   timeZone: string;
   accountId?: string;
   minorMode?: boolean;
+  v2BodyMassAt?: (dateIso: string) => number | undefined;
   personal: Exercise[];
   favorites: string[];
   onFavorite: (id: string) => void;
@@ -301,7 +302,6 @@ export default function ProgramsScreen(props: Props) {
     recalc,
     graduateLaidCalibration,
     upgradeLaidCycleToV2,
-    upgradeLaidCycleToV3,
     toggleLaidDeloadWeek,
     rewindLaidCycleStart,
   } = useLaidCycleActions({
@@ -312,7 +312,6 @@ export default function ProgramsScreen(props: Props) {
     energyStatus: liveEnergyStatus,
     manualDeload: !!props.deload && props.deload.until >= today,
     onSave: props.onSave,
-    replaceRoutinesBatch,
     setBusy,
     setError,
     setNotice,
@@ -517,7 +516,6 @@ export default function ProgramsScreen(props: Props) {
               onGraduateCalibration={(grads, fromWeek) => void graduateLaidCalibration(cycle, grads, fromWeek)}
               onToggleDeloadWeek={(w, enable) => void toggleLaidDeloadWeek(cycle, w, enable)}
               onUpgradeToV2={() => void upgradeLaidCycleToV2(cycle)}
-              onUpgradeToV3={() => void upgradeLaidCycleToV3(cycle)}
               energyStatus={liveEnergyStatus}
               manualDeload={!!props.deload && props.deload.until >= today}
               onRewindStart={(newStart, targetWeek) => void rewindLaidCycleStart(cycle, newStart, targetWeek)}
@@ -647,7 +645,6 @@ export default function ProgramsScreen(props: Props) {
             { id: "split", name: "Верх / низ", note: "Две программы · 4 дня" },
             { id: "ppl", name: "Жимы / тяги / ноги", note: "Три программы · 3 дня" },
             { id: "strength", name: "База 5 × 5", note: "Три движения · 3 дня" },
-            { id: "laid-v3", name: "Hypertrophy Max · DUP v3 (5 дней)", note: "Дэвид Лейд v3 · 5 недель работы и разгрузочная неделя" },
             { id: "laid", name: "Дэвид Лейд · DUP · 9 недель · 6 дней", note: laidCycles.length ? "Настроить цикл" : "Веса от 1ПМ" },
             { id: "v2", name: "Программа v2 · 5 дней", note: hasCycle ? "Добавить недостающие дни" : "Разгрузка каждую пятую неделю" },
           ] as const).map((template) => (
@@ -658,10 +655,7 @@ export default function ProgramsScreen(props: Props) {
               disabled={busy}
               whileTap={reduceMotion ? undefined : { scale: 0.985 }}
               onClick={() => {
-                if (template.id === "laid-v3") {
-                  setNotice("");
-                  setLaid({ mode: "create", initialVersion: "v3" });
-                } else if (template.id === "laid") {
+                if (template.id === "laid") {
                   setNotice("");
                   setLaid({ mode: "create", initialVersion: "v1" });
                 } else if (props.routines.length > 0) {
@@ -673,7 +667,7 @@ export default function ProgramsScreen(props: Props) {
               }}
             >
               <span><b>{template.name}</b><small>{template.note}</small></span>
-              {template.id === "laid" || template.id === "laid-v3" ? <ChevronRight size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
+              {template.id === "laid" ? <ChevronRight size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
             </m.button>
           ))}
           <m.button type="button" className="starter-card" disabled={busy}
@@ -710,9 +704,6 @@ export default function ProgramsScreen(props: Props) {
           onReplaceRoutines={replaceRoutinesBatch}
           onUpgradeToV2={
             laid.mode === "create" ? undefined : () => upgradeLaidCycleToV2(cycleById(laid.cycleId))
-          }
-          onUpgradeToV3={
-            laid.mode === "create" ? undefined : () => upgradeLaidCycleToV3(cycleById(laid.cycleId))
           }
           onClose={() => setLaid(null)}
           onDone={setNotice}
@@ -794,6 +785,7 @@ export default function ProgramsScreen(props: Props) {
             ...(cycle ? { cycle } : {}),
             accountId: props.accountId,
             manualDeload: !!props.deload && props.deload.until >= previewDate,
+            bodyMassKg: previewLaidPlan?.version === "v2" ? props.v2BodyMassAt?.(previewDate) : undefined,
           },
         );
         return (

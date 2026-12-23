@@ -243,7 +243,16 @@ export default function SmartCoachPanel({
         </div>
       )}
 
-      {/* 2. Главные приоритетные сигналы (вкл. карточки восстановления типа «Спина / шир.: восстановление 20%») */}
+      {report.biomechanics.rirCoverageLow && (
+        <div className="coach-pain-banner coach-rir-coverage-banner" role="status" aria-live="polite" aria-label="Покрытие RIR">
+          <Info size={15} aria-hidden="true" />
+          <span>
+            <b>Мало замеров RIR:</b> запас повторов подтверждён в{" "}
+            {Math.max(0, report.biomechanics.workingSets - report.biomechanics.unknownRirSets)} из {report.biomechanics.workingSets} подходах — оценка отказов и усталости неполная.
+          </span>
+        </div>
+      )}
+
       {v2.actions.length > 0 && (
         <div className="coach-v2-actions-wrap">
           <section className="coach-v2-actions" aria-label="Главные действия">
