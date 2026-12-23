@@ -546,7 +546,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
-wger data: separate content licences (CC BY-SA 3.0, CC BY-SA 4.0, CC0), original attribution per record. https://github.com/princeofscale/tyaga/tree/main/data/wger
+wger data: separate content licences (CC BY-SA 3.0, CC BY-SA 4.0, CC0), original attribution per record. https://github.com/tyaga-gym/tyaga-core/tree/main/data/wger
 
 
 fflate

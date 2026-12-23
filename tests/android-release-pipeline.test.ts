@@ -100,7 +100,7 @@ test("packages the verified APK with matching metadata and the client release ma
   assert.equal(f.hasPackage(), true);
   const meta = { versionCode: 52, versionName, sha256: sha256(apk) };
   assert.deepEqual(JSON.parse(f.read(`${outDir}/app-version.json`)), meta);
-  const downloadUrl = "https://github.com/princeofscale/tyaga/releases/download/android-12345.1%2B52/tyaga.apk";
+  const downloadUrl = "https://github.com/tyaga-gym/tyaga-app/releases/download/android-12345.1%2B52/tyaga.apk";
   assert.deepEqual(parseGitHubRelease({
     draft: false,
     prerelease: false,
@@ -158,7 +158,8 @@ test("promotes only an intact draft for the intended commit and rechecks the pub
 
 test("workflow serializes releases on main and gates promotion behind signing, upload and freshness", () => {
   const yaml = readFileSync(new URL("../.github/workflows/android-release.yml", import.meta.url), "utf8").replaceAll("\r\n", "\n");
-  assert.match(yaml, /^on:\n(?: {2}# .*\n)* {2}push:\n {4}branches: \[main\]\n {2}workflow_dispatch:/m);
+  // Manual dispatch until original signing secrets from tyaga-gym/tyaga-app#1 are restored.
+  assert.match(yaml, /^on:\n(?: {2}# .*\n)* {2}workflow_dispatch:/m);
   assert.match(yaml, /^concurrency:\n {2}group: tyaga-android-stable\n {2}cancel-in-progress: false/m);
   assert.match(yaml, /if: github\.ref == 'refs\/heads\/main'/);
   assert.doesNotMatch(yaml, /^ {2}release:|assembleDebug|--clobber|deploy:cloud|d1 migrations/m);

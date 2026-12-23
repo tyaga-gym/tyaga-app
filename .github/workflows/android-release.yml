@@ -1,8 +1,6 @@
 name: Android Release APK
 on:
-  # Include every main push: even a docs-only push can supersede an in-flight build.
-  push:
-    branches: [main]
+  # Run manually from main until original signing secrets from tyaga-gym/tyaga-app#1 are configured.
   workflow_dispatch:
 
 permissions:

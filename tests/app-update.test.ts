@@ -60,7 +60,7 @@ test("the version the app compares against is read from the Android build itself
 test("GitHub Releases payload is parsed with marker, digest, and APK asset selection", () => {
   const hash = "a".repeat(64);
   const digestHash = "b".repeat(64);
-  const apkUrl = "https://github.com/princeofscale/tyaga/releases/download/v1.6.0/tyaga.apk";
+  const apkUrl = "https://github.com/tyaga-gym/tyaga-app/releases/download/v1.6.0/tyaga.apk";
   const payload = {
     tag_name: "v1.6.0",
     draft: false,
@@ -70,13 +70,13 @@ test("GitHub Releases payload is parsed with marker, digest, and APK asset selec
       {
         name: "app-version.json",
         state: "uploaded",
-        browser_download_url: "https://github.com/princeofscale/tyaga/releases/download/v1.6.0/app-version.json",
+        browser_download_url: "https://github.com/tyaga-gym/tyaga-app/releases/download/v1.6.0/app-version.json",
       },
       {
         name: "tyaga-extra.apk",
         state: "uploaded",
         digest: `sha256:${digestHash}`,
-        browser_download_url: "https://github.com/princeofscale/tyaga/releases/download/v1.6.0/tyaga-extra.apk",
+        browser_download_url: "https://github.com/tyaga-gym/tyaga-app/releases/download/v1.6.0/tyaga-extra.apk",
       },
       {
         name: "tyaga.apk",
@@ -128,7 +128,7 @@ test("GitHub Releases payload is parsed with marker, digest, and APK asset selec
 });
 
 test("GitHub Releases ignores drafts, prereleases, uploading assets, and non-HTTPS URLs", () => {
-  const apkUrl = "https://github.com/princeofscale/tyaga/releases/download/v1.6.0/tyaga.apk";
+  const apkUrl = "https://github.com/tyaga-gym/tyaga-app/releases/download/v1.6.0/tyaga.apk";
   const body = '<!-- tyaga-release:{"versionCode":250,"versionName":"1.6.0"} -->';
   assert.equal(
     parseGitHubRelease({
@@ -167,7 +167,7 @@ test("GitHub Releases ignores drafts, prereleases, uploading assets, and non-HTT
   assert.equal(parseGitHubRelease({ tag_name: "v1.6.0", body, assets: [] }), null);
 });
 
-const apkUrl = "https://github.com/princeofscale/tyaga/releases/download/v1.6.0/tyaga.apk";
+const apkUrl = "https://github.com/tyaga-gym/tyaga-app/releases/download/v1.6.0/tyaga.apk";
 const checksum = "a".repeat(64);
 const publishedApk = (code: number, sha256?: string) => ({
   tag_name: `v1.6.0+${code}`,
