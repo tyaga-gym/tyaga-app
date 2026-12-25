@@ -31,3 +31,6 @@ npm run test:e2e:visual
 ```
 
 Локально `@tyaga-app/core` и `@tyaga-app/api-core` подключены через `file:../...`; CI и `android-release.yml` делают checkout соседних репо `tyaga-gym/tyaga-core` и `tyaga-gym/tyaga-api` (для приватных репо задайте org-секрет `ORG_READ_TOKEN`).
+
+## Лицензия
+Код приложения распространяется по **MIT + NO CLAUDE License (`MITNC-1.0`)** — см. [`LICENSE`](LICENSE). Сторонние библиотеки, шрифты, анатомические карты и данные каталога сохраняют исходные лицензии (`THIRD_PARTY_NOTICES.md`).

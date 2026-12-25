@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "Tyaga unified React PWA and Capacitor Android client",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "https://github.com/tyaga-gym/tyaga-app.git"
