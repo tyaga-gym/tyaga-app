@@ -1,3 +1,4 @@
 @layer tokens, base, layout, components, screens, utilities;
+@import "./modals-and-tools.css";
 @import "./workout-header.css";
 @import "./exercise-and-sets.css";

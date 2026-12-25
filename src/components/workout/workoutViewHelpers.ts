@@ -4,7 +4,37 @@ export const GYM_MODE_KEY = "tyaga_workout_view_mode";
 export const WAKE_LOCK_KEY = "tyaga_wake_lock";
 const LEGACY_WAKE_LOCK_KEY = "tyaga-wake-lock";
 
+export const UNILATERAL_SIDE_OPTIONS = [
+  { value: "both", label: "Обе стороны" },
+  { value: "left", label: "Только левая" },
+  { value: "right", label: "Только правая" },
+];
+
+export type EditingNoteState = {
+  key: string;
+  exerciseId: string;
+  machineInstanceId?: string;
+  name: string;
+  value: string;
+};
+
+export type LaidWeightHint = {
+  label: string;
+  source: "plan" | "history" | "deload" | "none";
+};
+
 export const gymSelectionKey = (workoutId: string) => `${GYM_MODE_KEY}:set:${workoutId}`;
+
+export const cardIdentityKey = (entry: WorkoutExercise, ei: number) =>
+  entry.sets[0]?.id ?? `${entry.exerciseId}-${ei}`;
+
+export function cycleSetKind(s: SetEntry): { kind: "normal" | "warmup" | "dropset" | "myorep"; warmup: boolean } {
+  const cur = s.kind || (s.warmup ? "warmup" : "normal");
+  if (cur === "normal") return { kind: "warmup", warmup: true };
+  if (cur === "warmup") return { kind: "dropset", warmup: false };
+  if (cur === "dropset") return { kind: "myorep", warmup: false };
+  return { kind: "normal", warmup: false };
+}
 
 export function savedGymMode(): boolean {
   try {

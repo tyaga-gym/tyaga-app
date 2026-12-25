@@ -73,7 +73,7 @@ type Props = {
   onToast?: (text: string) => void;
 };
 
-/** Шапка активной тренировки: компактные главные действия, переполняющее меню «•••» для звука/экрана/самочувствия и живой HUD. */
+/** Iron Lab v2 active workout cockpit header: identity bar, progressive settings menu, and sticky telemetry command strip. */
 export function WorkoutHeader({
   barRef,
   pinRef,
@@ -147,6 +147,7 @@ export function WorkoutHeader({
   const canShowReadiness = !readOnly && !draft.editing && !gymMode && !!workoutId;
   const showReadinessBar = canShowReadiness && (readinessExpanded || readiness !== null || appliedReadiness !== null);
   const hasMoreIndicator = !soundEnabled || keepAwake || appliedReadiness !== null;
+  const sessionComplete = totalWorking > 0 && doneWorking >= totalWorking;
 
   return (
     <header className="workout-bar" ref={barRef}>
@@ -190,9 +191,10 @@ export function WorkoutHeader({
             type="button"
             className="icon-button workout-minimize-btn"
             aria-label="Свернуть тренировку"
+            title="Свернуть тренировку"
             onClick={onMinimize}
           >
-            <ChevronDown size={22} aria-hidden="true" />
+            <ChevronDown size={20} aria-hidden="true" />
           </button>
           {!retroLabel && (
             <button
@@ -204,7 +206,7 @@ export function WorkoutHeader({
               aria-controls={entryPanelId}
               onClick={onToggleEntryPanel}
             >
-              <Calendar size={18} aria-hidden="true" />
+              <Calendar size={17} aria-hidden="true" />
             </button>
           )}
           <div className="workout-more-wrap" ref={moreWrapRef}>
@@ -217,7 +219,7 @@ export function WorkoutHeader({
               title="Звук, экран и самочувствие"
               onClick={() => setMoreOpen((v) => !v)}
             >
-              <MoreHorizontal size={19} aria-hidden="true" />
+              <MoreHorizontal size={18} aria-hidden="true" />
             </button>
             {moreOpen ? (
               <div className="workout-more-menu" role="menu" aria-label="Параметры тренировки">
@@ -364,7 +366,7 @@ export function WorkoutHeader({
 
       {draft.editing ? null : <LiveStrip onOpen={onOpenTogether} />}
 
-      <div className="workout-command-strip" ref={pinRef}>
+      <div className="workout-command-strip" data-complete={sessionComplete || undefined} ref={pinRef}>
         <div className="workout-live-hud">
           <WorkoutLiveClock
             draft={draft}
@@ -373,11 +375,17 @@ export function WorkoutHeader({
             onTogglePause={onToggleClock}
           />
           <span className="hud-metric hud-working">
-            <b aria-live="polite" aria-atomic="true">{doneWorking}<small> / {totalWorking}</small></b>
+            <b aria-live="polite" aria-atomic="true">
+              {doneWorking}
+              <small> / {totalWorking}</small>
+            </b>
             <span className="hud-label">Рабочие подходы</span>
           </span>
           <span className="hud-metric hud-tonnage-inline">
-            <b>{fmt(totalTonnage)}<small> кг</small></b>
+            <b>
+              {fmt(totalTonnage)}
+              <small> кг</small>
+            </b>
             <span className="hud-label">Тоннаж</span>
           </span>
         </div>
@@ -395,8 +403,8 @@ export function WorkoutHeader({
           <m.div
             className="workout-session-progress-fill"
             initial={false}
-            animate={{ scaleX: totalWorking ? doneWorking / totalWorking : 0 }}
-            transition={{ duration: reducedMotion ? 0 : 0.24, ease: "easeOut" }}
+            animate={{ scaleX: totalWorking ? Math.min(1, doneWorking / totalWorking) : 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.22, ease: "easeOut" }}
           />
         </div>
       </div>

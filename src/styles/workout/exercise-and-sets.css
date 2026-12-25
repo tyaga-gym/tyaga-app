@@ -1,1176 +1,921 @@
 @layer tokens, base, layout, components, screens, utilities;
 @layer screens {
-  .set-row input {
-    border-color: var(--accent-line);
-    border-radius: 5px;
-  }
-  @media (max-width: 1250px) {
-    .set-row {
-      grid-template-columns: 43px minmax(45px, 1fr) minmax(45px, 1fr)
-      37px 36px 19px;
-      gap: 5px;
-      padding: 5px 3px;
-    }
-  }
-  @media (max-width: 760px) {
-    .set-row {
-      grid-template-columns: 55px minmax(55px, 1fr) minmax(55px, 1fr)
-      49px 49px 22px;
-      gap: 8px;
-    }
-  }
-  @media (max-width: 520px) {
-    .exercise-card {
-      padding: 16px 12px;
-    }
-    .exercise-card-head {
-      gap: 9px;
-    }
-    .exercise-card-head h3 {
-      font-size: 0.9375rem;
-    }
-    .set-row {
-      grid-template-columns: 37px minmax(47px, 1fr) minmax(47px, 1fr)
-      37px 35px 19px;
-      gap: 5px;
-      padding: 6px 3px;
-    }
-    .set-row input {
-      font-size: 0.875rem;
-      padding: 9px 1px;
-    }
-    .set-check {
-      width: 32px;
-      height: 33px;
-    }
-  }
-  .set-row.completed {
-    background: var(--line);
-  }
-  .set-check[aria-pressed="true"] {
-    background: var(--accent);
-    color: var(--accent-soft);
-  }
-  .exercise-card {
-    margin-bottom: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px 12px 12px;
-    border-radius: var(--r-card);
-    background: var(--surface);
-    border: 1px solid var(--line);
-  }
-  .exercise-card-head > div {
-    flex: 1;
-    min-width: 0;
-  }
-  .exercise-card-head h3 {
-    line-height: 1.4;
-    font-size: 1.125rem;
-    font-weight: 800;
-    letter-spacing: -0.01em;
-  }
-  .exercise-card-head p {
-    margin-top: 4px;
-    font-size: 0.8125rem;
-    color: var(--muted);
-  }
-  .exercise-card-head .icon-button {
-    margin: -10px -6px 0 0;
-  }
-  .set-row {
-    text-align: center;
-    margin-bottom: 8px;
-    transition: background 0.2s;
-    display: grid;
-    grid-template-columns: 32px 66px minmax(0, 1fr) minmax(0, 1fr) 48px 48px;
-    gap: 6px;
-    align-items: center;
-    border: 0;
-    background: none;
-    padding: 4px 0;
-    border-radius: 12px;
-  }
-  .set-row.done {
-    background: var(--accent-soft);
-  }
-  .set-row input {
-    width: 100%;
-    min-width: 0;
-    height: 44px;
-    padding: 0 4px;
-    text-align: center;
-    font-size: 1.125rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    background: var(--bg);
-    border: 1px solid var(--line-strong);
-    -moz-appearance: textfield;
-    appearance: textfield;
-  }
-  .set-row input::-webkit-outer-spin-button, .set-row input::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-  .set-row.done input {
-    background: var(--accent-soft);
-    border-color: var(--accent-line);
-    color: var(--text);
-  }
-  .set-kind {
-    min-height: 36px;
-    width: 32px;
-    height: 44px;
-    border-radius: 10px;
-    font-size: 0.875rem;
-    font-weight: 800;
-    color: var(--text);
-    background: none;
-  }
-  .set-kind.warmup {
-    color: var(--over);
-    background: color-mix(in srgb, var(--over) 12%, transparent);
-  }
-  .set-previous {
-    height: 44px;
-    font-size: 0.8125rem;
-    font-weight: 650;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .set-previous:disabled {
-    opacity: 1;
-  }
-  .set-actions {
-    display: grid;
-    grid-template-columns: minmax(min-content, 1fr) 52px;
-    gap: 6px;
-  }
-  .set-row-wrapper {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .set-row.row-active {
-    border: 1px solid rgba(202, 250, 100, 0.4);
-    box-shadow: 0 0 12px rgba(202, 250, 100, 0.1);
-  }
-  .set-quick-steppers-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 8px 10px;
-    background: rgba(14, 18, 19, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-    animation: stepper-pop 0.15s ease-out;
-  }
-  .set-check {
-    margin: auto;
-    width: 48px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    border-radius: 12px;
-    border: 2px solid var(--line-strong);
-    background: none;
-    color: var(--faint);
-    transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), background 0.18s ease;
-  }
-  .set-check:active {
-    transform: scale(0.9);
-  }
-  .set-row.done .set-check {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
-    animation: check-pop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 0 14px rgba(202, 250, 100, 0.35);
-  }
-  .exercise-card.in-superset {
-    border-color: rgba(88, 192, 255, 0.5);
-    background: linear-gradient(145deg, var(--surface) 0%, rgba(88, 192, 255, 0.04) 100%);
+  /* Iron Lab v2 — Machined Exercise Cards, Set Tables, Inline Quick Steppers & Superset Connectors */
+
+  .workout-screen .exercise-card {
     position: relative;
-  }
-  .superset-card-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    background: rgba(88, 192, 255, 0.15);
-    border: 1px solid rgba(88, 192, 255, 0.4);
-    color: #58c0ff;
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    padding: 2px 7px;
-    border-radius: 6px;
-    margin-bottom: 0.5rem;
-  }
-  .superset-connector-strip {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    margin: -0.4rem 0 0.8rem;
+    flex-direction: column;
+    gap: 10px;
+    padding: clamp(12px, 2.2vw, 18px);
+    border-radius: var(--r-panel);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    min-width: 0;
+    transition: border-color 160ms ease;
   }
-  .set-kind.dropset {
-    background: rgba(255, 157, 66, 0.18);
-    border-color: #ff9d42;
-    color: #ff9d42;
-  }
-  .set-kind.myorep {
-    background: rgba(182, 161, 232, 0.18);
-    border-color: #b6a1e8;
-    color: #b6a1e8;
-  }
-  .exercise-card-head {
-    margin-bottom: 19px;
-    padding: 0 4px;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-  }
-  .set-hint {
-    margin: 4px 0 0;
-    padding: 6px 10px;
-    border-left: 3px solid var(--warning, #f0b429);
-    color: var(--text, #e8efe6);
-    font-size: 0.85rem;
-    line-height: 1.3;
-  }
+
   .workout-screen .exercise-card.exercise-completed {
-    border-color: var(--accent-line);
-    background: var(--surface);
+    border-color: color-mix(in oklab, var(--success) 38%, var(--line));
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--success) 48%, transparent), var(--shadow-card);
   }
+
   .workout-screen .exercise-card.in-superset {
-    border-color: var(--accent-line);
-    background: var(--surface);
-    box-shadow: inset 3px 0 0 var(--accent);
+    border-color: color-mix(in oklab, var(--accent) 40%, var(--line));
+    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--accent) 52%, transparent), var(--shadow-card);
   }
-  .workout-screen .exercise-header-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .workout-screen .exercise-order {
-    font-size: 0.625rem;
-    font-weight: 650;
-    text-transform: uppercase;
-  }
-  .workout-screen .exercise-set-status {
+
+  .workout-screen .superset-card-badge {
+    align-self: flex-start;
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    color: var(--muted);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-  .workout-screen .exercise-set-status.complete {
-    color: var(--accent);
-  }
-  .workout-screen .exercise-card-head h3 {
-    width: 100%;
-    color: var(--text);
-    font-family: var(--font-display);
-    font-size: 1.875rem;
-    font-weight: 600;
-    line-height: 1.2;
-  }
-  .workout-screen .exercise-card-head p {
-    margin-top: 7px;
-    color: var(--muted);
-    font-size: 0.75rem;
-    line-height: 1.65;
-  }
-  .workout-screen .exercise-card-head .exercise-delete-btn {
-    margin: 0;
-  }
-  .workout-screen .exercise-delete-btn:hover:not(:disabled) {
-    border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
-    background: color-mix(in srgb, var(--danger) 8%, var(--surface));
-    color: var(--danger);
-  }
-  .workout-screen .exercise-autofill-bar {
-    gap: 6px;
-    margin: 0;
-  }
-  .workout-screen .set-row-wrapper {
-    display: contents;
-  }
-  .workout-screen .set-row {
-    border-radius: 10px;
-    background: transparent;
-  }
-  .workout-screen .set-row.row-active {
+    padding: 2px 9px;
+    border-radius: var(--r-pill);
     border: 1px solid var(--accent-line);
-    box-shadow: inset 2px 0 0 var(--accent);
-  }
-  .workout-screen .set-row input {
-    height: 44px;
-    padding: 7px 4px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font-body);
-    font-size: 1rem;
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-    text-align: center;
-    box-shadow: none;
-  }
-  .workout-screen .set-row.done input {
-    height: 44px;
-    min-height: 44px;
-    padding: 7px 4px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--font-body);
-    font-size: 1rem;
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-    text-align: center;
-    box-shadow: none;
-  }
-  .workout-screen .set-row input:focus {
-    border-color: var(--accent);
-  }
-  .workout-screen :is(.set-row, .gym-set-fields) input:focus::placeholder {
-    color: transparent;
-  }
-  .workout-screen .set-kind {
-    width: 100%;
-    min-width: 0;
-    height: 44px;
-    min-height: 44px;
-    padding: 0 2px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--surface-2);
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-    box-shadow: none;
-    animation: none;
-  }
-  .workout-screen .set-check {
-    width: 100%;
-    height: 44px;
-    padding: 0 2px;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: var(--surface-2);
-    font-variant-numeric: tabular-nums;
-    box-shadow: none;
-    animation: none;
-  }
-  .workout-screen .set-kind {
-    font-size: 0.8125rem;
-    font-weight: 750;
-  }
-  .workout-screen .set-kind.warm, .workout-screen .set-kind.myorep {
-    border-color: var(--accent-line);
     background: var(--accent-soft);
     color: var(--accent);
+    font: 700 0.68rem/1.3 var(--font-mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
   }
-  .workout-screen .set-kind.dropset {
-    border-color: color-mix(in srgb, var(--over) 50%, var(--line));
-    background: color-mix(in srgb, var(--over) 8%, var(--surface));
-    color: var(--over);
-  }
-  .workout-screen .set-check {
-    display: grid;
-    place-items: center;
-    color: var(--muted);
-  }
-  .workout-screen .set-row.done .set-check {
-    box-shadow: none;
-    animation: none;
-  }
-  .workout-screen .set-check-feedback {
-    display: inline-grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    transform-origin: center;
-  }
-  .workout-screen .set-quick-controls-dock {
-    order: 1;
-    margin-top: 10px;
-    min-height: 94px;
-  }
-  .workout-screen .quick-controls-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 8px;
-    color: var(--muted);
-    font-weight: 650;
-    line-height: 1.5;
-  }
-  .workout-screen .set-quick-steppers-bar {
-    display: flex;
-    flex-wrap: wrap;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    animation: none;
-  }
-  .workout-screen .stepper-weights-group {
-    display: grid;
-    grid-template-columns: auto repeat(6, 44px);
-    gap: 4px;
-    align-items: center;
-  }
-  .workout-screen .stepper-reps-group {
-    display: grid;
-    grid-template-columns: auto repeat(4, 44px);
-    gap: 4px;
-    align-items: center;
-  }
-  .workout-screen .rir-quick-group {
-    display: grid;
-    grid-template-columns: auto repeat(5, 44px);
-    gap: 4px;
-    align-items: center;
-  }
-  .workout-screen .steppers-label {
-    margin: 0 4px 0 0;
-    color: var(--muted);
-    font-size: 0.625rem;
-    font-weight: 650;
-  }
-  .workout-screen :is(.stepper-btn, .rir-quick-btn) {
-    width: 44px;
-    height: 44px;
-    min-height: 44px;
-    padding: 0 2px;
-    border: 1px solid var(--line);
-    color: var(--text-soft);
-    font-size: 0.75rem;
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-    transition: background-color 140ms ease, border-color 140ms ease;
-  }
-  .workout-screen :is(.stepper-btn, .rir-quick-btn):hover:not(:disabled) {
-    border-color: var(--accent-line);
-    background: var(--accent-soft);
-    color: var(--accent);
-    transform: none;
-  }
-  .workout-screen :is(.stepper-btn, .rir-quick-btn):active:not(:disabled) {
-    transform: none;
-  }
-  .workout-screen .rir-quick-btn.active {
-    border-color: var(--accent-line);
-    color: var(--accent);
-  }
-  .workout-screen .set-actions {
-    gap: 8px;
-    margin: 0;
-  }
-  .workout-screen :is(.superset-card-badge, .connector-tag) {
-    border-color: var(--accent-line);
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-  .workout-screen .superset-card-badge {
-    align-self: flex-start;
-    margin: 0;
-  }
-  .workout-screen .set-previous {
-    display: grid;
-    place-items: center;
-    min-width: 0;
-    padding: 0 2px;
-    overflow: hidden;
-    font-size: 0.75rem;
-    line-height: 1.15;
-    text-align: center;
-    text-overflow: clip;
-    white-space: normal;
-    overflow-wrap: normal;
-    text-wrap: balance;
-  }
-  .workout-screen .set-quick-controls-dock {
-    position: relative;
-  }
-  .workout-screen .set-quick-controls-dock.is-lite {
-    min-height: 0;
-  }
-  .workout-screen .set-actions:has(.warmup-add) {
-    grid-template-columns: minmax(min-content, 1fr) auto 52px;
-  }
-  .workout-screen .set-row {
-    min-height: 0;
-    margin: 0;
-  }
-  @media (max-width: 400px) {
-    .set-row {
-      grid-template-columns: 28px 58px minmax(0, 1fr) minmax(0, 1fr) 44px 46px;
-      gap: 4px;
-    }
-    .workout-screen .exercise-card-head h3 {
-      font-size: 1.125rem;
-      line-height: 1.15;
-    }
-  }
-  @media (max-width: 640px) {
-    .workout-screen :is(.sets-header, .set-row) {
-      padding-block: 1px;
-    }
-    .workout-screen .exercise-autofill-bar {
-      flex-wrap: nowrap;
-    }
-    .workout-screen .autofill-pill-btn {
-      gap: 4px;
-      padding-inline: 8px;
-      font-size: 0.6875rem;
-      white-space: nowrap;
-    }
-    .workout-screen .autofill-pill-btn.repeat {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-    .workout-screen .autofill-pill-btn.progress {
-      flex: 0 0 auto;
-    }
-    .workout-screen .set-row input[type="number"] {
-      padding-inline: 1px;
-    }
-  }
-  .workout-screen .set-row input {
-    min-height: 44px;
-  }
-  .workout-screen .set-check {
-    min-height: 44px;
-    min-width: 44px;
-  }
-  .workout-screen .set-row .set-kind {
-    width: 44px;
-    min-width: 44px;
-    min-height: 44px;
-  }
-  .workout-screen .set-row .set-check {
-    width: 44px;
-    min-height: 44px;
-  }
-  .workout-screen .sets-header .rir-help, .workout-screen .set-row input[type="number"] {
-    min-width: 44px;
-  }
-  @media (max-width: 420px) {
-    .workout-screen .rir-quick-group {
-      grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-    }
-    .workout-screen :is(.stepper-weights-group, .rir-quick-group) .steppers-label {
-      grid-column: 1 / -1;
-    }
-    .workout-screen .stepper-weights-group {
-      grid-template-columns: repeat(6, minmax(44px, 1fr));
-      gap: 2px;
-    }
-    .workout-screen :is(.stepper-btn, .rir-quick-btn) {
-      min-width: 44px;
-      min-height: 44px;
-    }
-  }
-  .workout-screen .exercise-card {
-    position: relative;
-    min-inline-size: 0;
-    border-block-end: 1px solid var(--line);
-    content-visibility: auto;
-    contain-intrinsic-size: auto 280px;
-  }
-  @supports not (content-visibility: auto) {
-    .workout-screen .exercise-card {
-      contain: layout style paint;
-    }
-  }
-  .workout-screen .exercise-card:is(.exercise-completed, .in-superset) {
-    border-color: var(--line);
-    background: none;
-    box-shadow: none;
-  }
-  .workout-screen .exercise-card-head {
-    margin: 0;
-    padding: 0;
-  }
-  .workout-screen .exercise-order {
-    min-inline-size: 1.75rem;
-    padding-block: 0.325rem;
-    border-block-start: 1px solid transparent;
-    letter-spacing: 0;
-  }
-  .workout-screen .exercise-header-meta {
-    margin-bottom: 4px;
-    justify-content: start;
-    gap: 0.125rem 0.75rem;
-    margin: 0.2rem 0 0;
-  }
-  .workout-screen .exercise-header-meta p {
-    margin: 0;
-    line-height: 1.4;
-  }
-  .workout-screen .exercise-set-status {
-    font-family: var(--font-mono);
-  }
-  .workout-screen .exercise-delete-btn {
-    background: transparent;
-  }
-  .workout-screen .exercise-autofill-bar {
-    flex-wrap: wrap;
-  }
-  .workout-screen :is(.sets-header, .set-row) {
-    grid-template-columns: var(--set-tracks);
-    gap: clamp(3px, 0.8vw, 0.875rem);
-    margin: 0;
-    padding: 3px 0;
-    border: 0;
-    border-block-end: 1px solid var(--line);
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-  }
-  .workout-screen .set-row.done {
-    background: var(--surface);
-  }
-  .workout-screen .set-row.row-active {
-    border-block-start: 0;
-    border-inline: 0;
-    border-block-end-color: var(--accent-line);
-    background: var(--surface-2);
-  }
-  .workout-screen .set-row :is(input, .set-kind, .set-previous, .set-check) {
-    min-inline-size: 44px;
-    min-block-size: 44px;
-    padding-inline: 1px;
-    border-radius: 10px;
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-  .workout-screen .set-row input[type="number"] {
-    border-color: var(--line-strong);
-    color: var(--text);
-    font-size: 1rem;
-  }
-  .workout-screen .set-row .set-kind.normal, .workout-screen .set-previous:not(:disabled) {
-    background: transparent;
-    color: var(--text-soft);
-  }
-  .workout-screen .set-row .set-previous {
-    overflow: visible;
-    font-size: 0.6875rem;
-    white-space: normal;
-  }
-  .workout-screen .set-quick-controls-dock {
-    display: flex;
-    flex-direction: column;
-    align-items: start;
-    gap: 0.5rem;
-    margin: 0;
-    border-block-end: 1px solid var(--line);
-  }
-  .workout-screen .quick-controls-heading {
-    padding-right: 150px;
-    min-height: 0;
-    margin: 0;
-    font-size: 0.75rem;
-  }
-  .workout-screen .set-quick-steppers-bar {
-    align-items: stretch;
-    flex-direction: row;
-    gap: 0.5rem 1rem;
-    inline-size: 100%;
-  }
-  .workout-screen :is(.stepper-btn, .rir-quick-btn) {
-    min-width: 44px;
-    border-radius: 10px;
-    background: var(--surface-2);
-    font-family: var(--font-mono);
-  }
-  .workout-screen .rir-quick-btn.active {
-    background: var(--accent-soft);
-  }
-  @container workout (max-width: 40rem) {
-    .workout-screen .workout-headline {
-      align-items: start;
-    }
-    .workout-screen .workout-main {
-      gap: 0.5rem;
-    }
-    .workout-screen .exercise-card {
-      padding: 0.625rem 0 0.5rem;
-    }
-    .workout-screen .exercise-card-head {
-      gap: 0.375rem;
-    }
-    .workout-screen .exercise-order {
-      min-inline-size: 1.375rem;
-      font-size: 0.75rem;
-    }
-    .workout-screen .stepper-weights-group {
-      grid-template-columns: repeat(6, minmax(44px, 1fr));
-      width: 100%;
-    }
-    .workout-screen .stepper-reps-group {
-      grid-template-columns: 36px repeat(4, minmax(44px, 1fr));
-      width: 100%;
-    }
-    .workout-screen .rir-quick-group {
-      grid-template-columns: repeat(5, minmax(44px, 1fr));
-      width: 100%;
-    }
-    .workout-screen .rir-quick-group .steppers-label {
-      grid-column: 1 / -1;
-    }
-    .workout-screen .stepper-weights-group .steppers-label {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    .workout-screen :is(.stepper-btn, .rir-quick-btn) {
-      width: 100%;
-    }
-  }
-  @container workout (max-width: 22rem) {
-    .workout-screen .workout-command-strip :is(.live-clock-badge, .hud-metric) {
-      padding-inline: 0.3rem;
-    }
-    .workout-screen .set-quick-controls-dock {
-      padding-inline: 0;
-    }
-    .workout-screen .stepper-weights-group {
-      gap: 3px;
-    }
-  }
-  @container workout (max-width: 16.5rem) {
-    .workout-screen .rest-body {
-      grid-template-columns: repeat(4, minmax(44px, 1fr));
-    }
-    .workout-screen .rest-copy {
-      grid-column: 1 / -1;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .workout-screen .stepper-weights-group {
-      grid-template-columns: repeat(3, minmax(44px, 1fr));
-    }
-    .workout-screen .add-set {
-      padding-inline: 0.25rem;
-    }
-    .workout-screen .workout-main > .button.full-width {
-      white-space: normal;
-    }
-  }
-  .workout-screen .workout-command-strip, .workout-screen .exercise-card {
-    box-shadow: var(--shadow-card);
-  }
-  @media (forced-colors: active) {
-    .exercise-card {
-      box-shadow: none;
-      background-image: none;
-    }
-  }
-  .workout-screen .exercise-card {
-    padding: clamp(14px, 2vw, 20px);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    background: var(--surface);
-    gap: 12px;
-    transition: border-color 180ms ease-out;
-  }
-  .workout-screen .exercise-card.exercise-completed {
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-    border-inline-start: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
-  }
-  .workout-screen .exercise-card.in-superset {
-    border-color: color-mix(in srgb, var(--accent) 32%, var(--line));
-  }
+
   .workout-screen .exercise-card-head {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: start;
-    gap: 10px;
+    gap: 10px 12px;
   }
+
   .workout-screen .exercise-order {
     display: inline-grid;
     place-items: center;
-    inline-size: 30px;
-    block-size: 30px;
-    padding: 0;
+    width: 32px;
+    height: 32px;
     margin-top: 2px;
-    border: 1px solid var(--line-strong);
-    border-radius: 9px;
-    background: var(--bg);
-    color: var(--muted);
+    border-radius: var(--r-btn);
+    border: 1px solid var(--line);
+    background: var(--bg-elevated);
     font: 700 0.78rem/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
   }
+
   .workout-screen .exercise-card.exercise-completed .exercise-order {
-    border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
-    color: var(--accent);
+    border-color: color-mix(in oklab, var(--success) 45%, var(--line));
+    background: color-mix(in oklab, var(--success) 12%, var(--bg-elevated));
+    color: var(--success);
   }
-  .workout-screen .exercise-card-head h3 {
-    overflow-wrap: anywhere;
-    font: 760 clamp(1.25rem, 1.08rem + 0.7vw, 1.65rem)/1.1 var(--font-display);
-    letter-spacing: -0.012em;
-  }
-  .workout-screen .exercise-card-actions {
+
+  .workout-screen .exercise-head-left {
     display: flex;
-    flex-wrap: nowrap;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .workout-screen .title-with-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    min-width: 0;
+  }
+
+  .workout-screen .exercise-card-head h3 {
+    margin: 0;
+    font: 700 clamp(1.2rem, 1.04rem + 0.5vw, 1.48rem)/1.08 var(--font-display);
+    letter-spacing: 0;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .workout-screen .head-indicator-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text-soft);
+    font: 600 0.68rem/1.25 var(--font-mono);
+  }
+
+  .workout-screen .exercise-header-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+  }
+
+  .workout-screen .exercise-card-head p {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  .workout-screen .exercise-set-status {
+    display: inline-flex;
     align-items: center;
     gap: 4px;
+    padding: 2px 8px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
+    background: var(--bg-elevated);
+    font: 650 0.72rem/1.3 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-soft);
+    white-space: nowrap;
   }
-  .workout-screen .exercise-card-actions > .icon-button {
-    margin: 0;
-    min-inline-size: 44px;
-    min-block-size: 44px;
-    border-radius: 10px;
+
+  .workout-screen .exercise-set-status.complete {
+    border-color: color-mix(in oklab, var(--success) 45%, var(--line));
+    background: color-mix(in oklab, var(--success) 12%, var(--bg-elevated));
+    color: var(--success);
+  }
+
+  .workout-screen .exercise-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .workout-screen .exercise-card-actions .icon-button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--r-btn);
     border: 1px solid transparent;
-    background: transparent;
+    background: var(--bg-elevated);
     color: var(--muted);
-    transition: border-color 140ms ease-out, color 140ms ease-out, background-color 140ms ease-out;
+    display: inline-grid;
+    place-items: center;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
-  .workout-screen .exercise-card-actions > .icon-button:hover {
+
+  .workout-screen .exercise-card-actions .icon-button:hover:not(:disabled) {
+    background: var(--surface-2);
     border-color: var(--line);
-    background: var(--bg);
     color: var(--text);
   }
-  .workout-screen .exercise-card-actions > .icon-button.active {
-    border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
-    background: color-mix(in srgb, var(--accent) 12%, var(--bg));
+
+  .workout-screen .exercise-card-actions .icon-button.active {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
     color: var(--accent);
   }
-  .workout-screen .exercise-card-actions > .exercise-delete-btn:hover {
-    border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+
+  .workout-screen .exercise-card-actions .exercise-delete-btn:hover:not(:disabled) {
+    border-color: color-mix(in oklab, var(--danger) 42%, var(--line));
+    background: color-mix(in oklab, var(--danger) 10%, var(--surface));
     color: var(--danger);
   }
-  .workout-screen .set-row {
-    padding: 5px 0;
-    border-block-end: 1px solid var(--line-soft);
-    transition: background-color 140ms ease-out;
-  }
-  .workout-screen .set-row-wrapper:last-child .set-row {
-    border-block-end: 0;
-  }
-  .workout-screen .set-row.done {
-    background: color-mix(in srgb, var(--accent) 6%, transparent);
-  }
-  .workout-screen .set-row.row-active {
-    background: color-mix(in srgb, var(--surface-2) 70%, transparent);
-  }
-  .workout-screen .set-row input[type="number"] {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    font-weight: 620;
-  }
-  .workout-screen .set-row input[type="number"]:focus {
-    outline-offset: 1px;
-    border-color: var(--accent);
-    background: var(--bg);
-  }
-  .workout-screen .set-row .set-check {
-    border: 1px solid var(--line-strong);
-    background: var(--surface);
-    color: var(--muted);
-    transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out, scale 120ms ease-out;
-  }
-  .workout-screen .set-row .set-check:active {
-    scale: 0.92;
-  }
-  .workout-screen .set-row.done .set-check {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-  .workout-screen .set-quick-controls-dock {
-    margin-block: 2px 4px;
-    padding: 8px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
-  }
-  .workout-screen .set-actions {
-    margin-top: 2px;
-  }
-  @container workout (max-width: 34rem) {
-    .workout-screen .exercise-card {
-      padding: 12px 10px;
-      border-radius: 14px;
-    }
-    .workout-screen .exercise-card-head {
-      grid-template-columns: auto minmax(0, 1fr);
-    }
-    .workout-screen .exercise-card-actions {
-      grid-column: 1 / -1;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      border-top: 1px solid var(--line-soft);
-      padding-top: 6px;
-      margin-top: 2px;
-    }
-    .workout-screen .sets-table {
-      padding-inline: 2px;
-    }
-  }
-  @container workout (max-width: 22rem) {
-    .workout-screen .exercise-card {
-      padding-inline: 5px;
-    }
-    .workout-screen .exercise-card-actions {
-      gap: 0;
-    }
-  }
-  .workout-screen .workout-collapse-done-btn {
-    min-block-size: 44px;
-    border-radius: 10px;
-    font-size: 0.84rem;
-    gap: 6px;
-  }
-  .workout-screen .exercise-card.is-collapsed {
-    gap: 8px;
-    padding-block: 12px;
-  }
-  .workout-screen .exercise-collapsed-summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    inline-size: 100%;
-    min-block-size: 44px;
-    padding: 8px 12px;
-    border: 1px solid var(--line-soft);
-    border-radius: 10px;
-    background: var(--bg);
-    color: var(--text-soft);
-    font: 600 0.84rem/1.35 var(--font-body);
-    font-variant-numeric: tabular-nums;
-    text-align: start;
-    cursor: pointer;
-    transition: border-color 140ms ease-out, color 140ms ease-out;
-  }
-  .workout-screen .exercise-collapsed-summary:hover {
-    border-color: var(--accent-line);
-    color: var(--text);
-  }
-  .workout-screen .exercise-collapsed-expand {
-    flex: none;
-    color: var(--accent);
-    font-size: 0.78rem;
-    font-weight: 650;
-  }
+
+  /* Pinned note & collapsed card summary */
   .workout-screen .exercise-pinned-note {
-    display: flex;
-    align-items: flex-start;
+    display: inline-flex;
+    align-items: center;
     gap: 7px;
-    inline-size: 100%;
-    min-block-size: 36px;
+    width: 100%;
+    min-height: 44px;
     padding: 7px 11px;
-    border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
-    border-radius: 10px;
-    background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+    border-radius: var(--r-btn);
+    border: 1px solid color-mix(in oklab, var(--accent) 28%, var(--line));
+    background: color-mix(in oklab, var(--accent) 6%, var(--bg-elevated));
     color: var(--text-soft);
-    font-size: 0.82rem;
-    line-height: 1.38;
-    text-align: start;
-    overflow-wrap: anywhere;
+    font-size: 0.8rem;
+    text-align: left;
+    line-height: 1.4;
     cursor: pointer;
   }
-  .workout-screen .exercise-pinned-note svg {
-    flex: none;
-    margin-top: 2px;
-    color: var(--accent);
-  }
-  .workout-screen .exercise-pinned-note:hover {
-    border-color: var(--accent);
-    color: var(--text);
-  }
-  .exercise-pinned-note.is-static {
+
+  .workout-screen .exercise-pinned-note.is-static {
     cursor: default;
   }
-  .workout-screen .pinned-note-editor,
-  .pinned-note-editor {
+
+  .workout-screen .exercise-pinned-note svg {
+    color: var(--accent);
+    flex: none;
+  }
+
+  .workout-screen .pinned-note-editor {
     display: grid;
     gap: 8px;
     padding: 10px;
+    border-radius: var(--r-card);
     border: 1px solid var(--accent-line);
-    border-radius: 10px;
-    background: var(--bg);
+    background: var(--bg-elevated);
   }
-  .pinned-note-editor input {
-    inline-size: 100%;
-    min-block-size: 40px;
-    padding: 6px 10px;
-    border: 1px solid var(--line-strong);
-    border-radius: 8px;
+
+  .workout-screen .pinned-note-editor input {
+    width: 100%;
+    min-height: 44px;
+    border-radius: var(--r-field);
+    border: 1px solid var(--line);
     background: var(--surface);
     color: var(--text);
     font-size: 0.88rem;
   }
-  .pinned-note-editor-actions {
+
+  .workout-screen .pinned-note-editor-actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
     justify-content: flex-end;
-  }
-  .pinned-note-editor-actions .button {
-    min-block-size: 38px;
-    padding: 6px 12px;
-    font-size: 0.82rem;
-  }
-  .workout-screen .workout-bottom-actions {
-    display: grid;
     gap: 8px;
   }
-  /* Two equal actions when text fits; enlarged text stacks naturally. */
-  @container workout (min-width: 20rem) {
-    .workout-screen .workout-bottom-actions {
-      grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-    }
-    .workout-screen .workout-bottom-actions .button {
-      font-size: .8125rem;
-      white-space: normal;
-      text-align: center;
-      padding: 6px;
-      min-height: 48px;
-      line-height: 1.3;
-      gap: 5px;
-    }
-    .workout-screen .workout-bottom-actions .button svg { flex: none; }
+
+  .workout-screen .pinned-note-editor-actions .button {
+    min-height: 44px;
+    padding: 0 14px;
   }
-  .wv-history-sheet {
-    display: grid;
-    gap: 12px;
-  }
-  .wv-history-list {
-    display: grid;
-    gap: 10px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .wv-history-item {
-    display: grid;
-    gap: 8px;
-    padding: 12px 14px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface);
-  }
-  .wv-history-head {
+
+  .workout-screen .exercise-collapsed-summary {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     justify-content: space-between;
-    gap: 6px 10px;
-  }
-  .wv-history-workout {
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: var(--r-btn);
+    border: 1px solid var(--line-soft);
+    background: var(--bg-elevated);
     color: var(--text-soft);
-    font-size: 0.85rem;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
   }
-  .wv-history-metrics {
+
+  .workout-screen .exercise-collapsed-summary:hover {
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+
+  .workout-screen .exercise-collapsed-expand {
+    color: var(--accent);
+    font-weight: 650;
+    white-space: nowrap;
+  }
+
+  /* Unilateral selector, JointGuard safety banner, Progression & Autofill bar */
+  .workout-screen .unilateral-sides-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .workout-screen .unilateral-sides-label {
+    font: 600 0.72rem/1.2 var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
     color: var(--muted);
+  }
+
+  .workout-screen .wv-jg-banner {
+    display: grid;
+    gap: 7px;
+    padding: 10px 12px;
+    border-radius: var(--r-card);
+    border: 1px solid color-mix(in oklab, var(--warn) 46%, var(--line));
+    background: color-mix(in oklab, var(--warn) 9%, var(--bg-elevated));
     font-size: 0.8rem;
-    font-variant-numeric: tabular-nums;
+    color: var(--text);
   }
-  .wv-history-tag {
-    display: inline-block;
-    margin-inline-start: 6px;
-    padding: 1px 7px;
-    border-radius: 999px;
-    border: 1px solid var(--line);
-    background: var(--bg);
-    color: var(--text-soft);
-    font-size: 0.72rem;
-    font-weight: 600;
+
+  .workout-screen .wv-jg-banner.is-block_swap_required {
+    border-color: color-mix(in oklab, var(--danger) 50%, var(--line));
+    background: color-mix(in oklab, var(--danger) 10%, var(--bg-elevated));
   }
-  .wv-history-tag.is-deload {
-    border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+
+  .workout-screen .wv-jg-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    line-height: 1.35;
+  }
+
+  .workout-screen .wv-jg-top svg {
+    flex: none;
+    margin-top: 2px;
     color: var(--warn);
   }
-  .wv-history-sets {
+
+  .workout-screen .wv-jg-banner.is-block_swap_required .wv-jg-top svg {
+    color: var(--danger);
+  }
+
+  .workout-screen .wv-jg-warmup {
+    font-size: 0.76rem;
+    color: var(--text-soft);
+  }
+
+  .workout-screen .wv-jg-swaps {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
   }
-  .wv-history-set {
+
+  .workout-screen .wv-jg-swap-btn {
+    min-height: 44px;
+    padding: 4px 12px;
+    border-radius: var(--r-btn);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .workout-screen .wv-jg-swap-btn:hover {
+    border-color: var(--accent);
+    background: var(--surface-2);
+  }
+
+  .workout-screen :is(.progression-note, .progression-banner) {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 11px;
+    border-radius: var(--r-btn);
+    border: 1px solid var(--line);
+    background: var(--bg-elevated);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--text-soft);
+  }
+
+  .workout-screen .progression-banner svg {
+    flex: none;
+    margin-top: 2px;
+    color: var(--accent);
+  }
+
+  .workout-screen .exercise-autofill-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .workout-screen .autofill-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 4px 10px;
+    border-radius: var(--r-btn);
+    border: 1px solid var(--line);
+    background: var(--bg-elevated);
+    color: var(--text-soft);
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .workout-screen .autofill-pill-btn.repeat {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: flex-start;
+  }
+
+  .workout-screen .autofill-pill-btn.repeat span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .workout-screen .autofill-pill-btn:hover:not(:disabled) {
+    background: var(--surface-2);
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+
+  .workout-screen .autofill-pill-btn.progress {
+    flex: none;
+    white-space: nowrap;
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+
+  .workout-screen .autofill-pill-btn.progress svg {
+    color: var(--accent);
+  }
+
+  .workout-screen .autofill-pill-btn.progress:hover:not(:disabled) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .workout-screen .autofill-pill-btn.progress:hover:not(:disabled) svg {
+    color: var(--on-accent);
+  }
+
+  /* Recessed Sets Table & Compact 6-Column Grid */
+  .workout-screen .sets-table {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    border-radius: var(--r-card);
+    border: 1px solid var(--line-soft);
+    background: var(--bg-elevated);
+    min-width: 0;
+  }
+
+  .workout-screen :is(.sets-header, .set-row) {
+    display: grid;
+    grid-template-columns: 44px minmax(52px, 0.9fr) minmax(54px, 1fr) minmax(48px, 0.85fr) minmax(44px, 0.7fr) 44px;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .workout-screen .sets-header {
+    min-height: 30px;
+    padding: 0 2px;
+    font: 600 0.625rem/1.1 var(--font-mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--faint);
+    text-align: center;
+  }
+
+  .workout-screen .sets-header > span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .workout-screen .sets-header .rir-help {
+    min-height: 44px;
+    min-width: 44px;
+    margin: -7px auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: underline dotted var(--line-strong);
+    text-underline-offset: 3px;
+  }
+
+  .workout-screen .sets-header .rir-help:hover {
+    color: var(--text);
+  }
+
+  .workout-screen .rir-inline-note {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: var(--r-field);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    font-size: 0.78rem;
+    color: var(--text-soft);
+  }
+
+  .workout-screen .rir-inline-note .icon-button {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .workout-screen .set-row-wrapper {
+    display: contents;
+  }
+
+  .workout-screen .set-row {
+    padding: 2px;
+    border-radius: var(--r-btn);
+    border: 1px solid transparent;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+
+  .workout-screen .set-row.row-active {
+    background: var(--surface);
+    border-color: var(--line);
+  }
+
+  .workout-screen .set-row.done {
+    background: color-mix(in oklab, var(--accent) 8%, transparent);
+    border-color: color-mix(in oklab, var(--accent) 22%, transparent);
+  }
+
+  .workout-screen .set-row.laid-top-set:not(.done) {
+    border-color: color-mix(in oklab, var(--accent) 32%, transparent);
+  }
+
+  .workout-screen .set-kind {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--r-field);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text-soft);
+    font: 700 0.8rem/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    display: inline-grid;
+    place-items: center;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .workout-screen .set-kind:hover {
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+
+  .workout-screen .set-kind.warmup {
+    border-color: color-mix(in oklab, var(--warn) 44%, var(--line));
+    background: color-mix(in oklab, var(--warn) 12%, var(--surface));
+    color: var(--warn);
+  }
+
+  .workout-screen .set-kind.dropset {
+    border-color: color-mix(in oklab, var(--danger) 44%, var(--line));
+    background: color-mix(in oklab, var(--danger) 12%, var(--surface));
+    color: var(--danger);
+  }
+
+  .workout-screen .set-kind.myorep {
+    border-color: color-mix(in oklab, var(--stabilize) 46%, var(--line));
+    background: color-mix(in oklab, var(--stabilize) 12%, var(--surface));
+    color: var(--stabilize);
+  }
+
+  .workout-screen .set-previous {
+    min-height: 44px;
+    min-width: 44px;
+    width: 100%;
+    padding: 4px 4px;
+    border-radius: var(--r-field);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font: 600 0.76rem/1.15 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    overflow-wrap: break-word;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+
+  .workout-screen .set-previous:hover:not(:disabled) {
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--text);
+  }
+
+  .workout-screen .set-previous:disabled {
+    opacity: 0.45;
+  }
+
+  .workout-screen .no-load-value {
+    text-align: center;
+    color: var(--faint);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+  }
+
+  .workout-screen .set-row input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 4px;
+    border-radius: var(--r-field);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text);
+    text-align: center;
+    font: 650 0.95rem/1.1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .workout-screen .set-row input::-webkit-outer-spin-button,
+  .workout-screen .set-row input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .workout-screen .set-row input::placeholder {
+    color: var(--faint);
+    font-weight: 500;
+  }
+
+  .workout-screen :is(.set-row, .gym-set-fields) input:focus::placeholder {
+    opacity: 0.35;
+  }
+
+  .workout-screen .set-row input:hover:not(:disabled) {
+    border-color: var(--line-strong);
+  }
+
+  .workout-screen .set-row input:focus {
+    border-color: var(--accent);
+    background: var(--surface-2);
+    outline: none;
+  }
+
+  .workout-screen .set-row input[aria-invalid="true"] {
+    border-color: var(--danger);
+    background: color-mix(in oklab, var(--danger) 10%, var(--surface));
+  }
+
+  .workout-screen .set-row.done input {
+    background: var(--surface-2);
+    border-color: color-mix(in oklab, var(--accent) 30%, var(--line));
+  }
+
+  .workout-screen .set-check {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--r-btn);
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--muted);
+    display: inline-grid;
+    place-items: center;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+  }
+
+  .workout-screen .set-check:hover:not(:disabled) {
+    border-color: var(--accent-line);
+    color: var(--text);
+  }
+
+  .workout-screen .set-check:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+
+  .workout-screen .set-check[aria-pressed="true"],
+  .workout-screen .set-row.done .set-check {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .workout-screen .set-hint {
+    margin: 0 4px 2px;
+    padding: 5px 9px;
+    border-radius: var(--r-field);
+    background: color-mix(in oklab, var(--danger) 12%, var(--surface));
+    border: 1px solid color-mix(in oklab, var(--danger) 38%, var(--line));
+    color: var(--danger);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .workout-screen .live-pr-badge {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    margin: 2px 4px;
+    padding: 3px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid color-mix(in oklab, var(--warn) 48%, var(--line));
+    background: color-mix(in oklab, var(--warn) 14%, var(--surface));
+    color: var(--warn);
+    font: 700 0.72rem/1.3 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Inline quick steppers dock (docked cleanly at bottom of sets-table so set rows never jump) */
+  .workout-screen .set-quick-controls-dock {
+    order: 1;
+    display: grid;
+    gap: 6px;
+    margin-top: 4px;
+    padding: 8px 10px;
+    border-radius: var(--r-btn);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    animation: stepper-pop 140ms ease-out;
+  }
+
+  .workout-screen .quick-controls-heading {
+    font: 600 0.68rem/1.2 var(--font-mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .workout-screen .set-quick-steppers-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .workout-screen :is(.stepper-weights-group, .stepper-reps-group, .rir-quick-group) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .workout-screen .steppers-label {
+    font: 600 0.66rem/1.2 var(--font-mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin-right: 4px;
+  }
+
+  .workout-screen :is(.stepper-btn, .rir-quick-btn) {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 8px;
+    border-radius: var(--r-field);
+    border: 1px solid var(--line);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font: 650 0.78rem/1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  }
+
+  .workout-screen :is(.stepper-btn, .rir-quick-btn):hover:not(:disabled) {
+    background: var(--surface-2);
+    border-color: var(--line-strong);
+  }
+
+  .workout-screen .rir-quick-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  /* Add / Warmup / Remove set footer */
+  .workout-screen .set-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .workout-screen .add-set {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: auto;
+    flex: 1 1 0;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
+    border-radius: var(--r-btn);
+    border: 1px solid var(--line);
+    background: var(--bg-elevated);
+    color: var(--text-soft);
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .workout-screen .add-set:hover:not(:disabled) {
+    background: var(--surface-2);
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+
+  .workout-screen .add-set.warmup-add svg {
+    color: var(--warn);
+  }
+
+  .workout-screen .add-set.remove-last {
+    flex: none;
+    margin-left: 0;
+    padding: 0;
+    width: 44px;
+  }
+
+  .workout-screen .add-set.remove-last:hover:not(:disabled) {
+    border-color: color-mix(in oklab, var(--danger) 42%, var(--line));
+    color: var(--danger);
+  }
+
+  /* Superset connector strip between paired cards */
+  .workout-screen .superset-connector-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: -4px 12px;
+  }
+
+  .workout-screen .connector-line {
+    flex: 1;
+    height: 1px;
+    background: var(--accent-line);
+  }
+
+  .workout-screen .connector-tag {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 4px 9px;
-    border: 1px solid var(--line-soft);
-    border-radius: 8px;
-    background: var(--bg);
+    padding: 2px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--accent-line);
+    background: var(--accent-soft);
     color: var(--text);
-    font: 600 0.84rem/1.25 var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-  .wv-history-set.is-warmup {
-    color: var(--muted);
-    font-family: var(--font-body);
-    font-size: 0.78rem;
-  }
-  .wv-history-set b {
-    font-size: 0.72rem;
-    color: var(--accent);
-  }
-  .wv-history-set small {
-    color: var(--muted);
-    font-size: 0.74rem;
-    font-weight: 500;
-  }
-  .wv-history-note {
-    margin: 0;
-    color: var(--text-soft);
-    font-size: 0.82rem;
-    line-height: 1.4;
-  }
-  .unilateral-sides-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 4px 4px 8px;
-  }
-  .unilateral-sides-label {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--muted);
+    font: 700 0.7rem/1.3 var(--font-mono);
     white-space: nowrap;
   }
-  .unilateral-sides-row .select-trigger {
-    width: auto;
-    min-width: 150px;
-    min-height: 44px;
-    padding: 6px 12px;
-    font-size: 0.84rem;
+
+  .workout-screen .connector-tag svg {
+    color: var(--accent);
   }
-  .wv-history-apply {
-    justify-self: start;
-    min-block-size: 40px;
-    padding: 6px 12px;
-    font-size: 0.84rem;
-    gap: 6px;
+
+  /* Responsive container rules for narrow mobile (320px zero-overflow & compact vertical density) */
+  @container workout (max-width: 34rem) {
+    .workout-screen .exercise-card {
+      padding: 10px 10px;
+      gap: 7px;
+    }
+
+    .workout-screen .exercise-card-head {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 6px 8px;
+    }
+
+    .workout-screen .exercise-card-actions {
+      grid-column: 1 / -1;
+      justify-content: flex-start;
+      gap: 2px;
+      padding-top: 0;
+    }
+
+    .workout-screen .sets-table {
+      padding: 4px;
+      gap: 3px;
+    }
+
+    .workout-screen :is(.sets-header, .set-row) {
+      grid-template-columns: 44px minmax(44px, 0.8fr) minmax(44px, 1fr) minmax(44px, 0.85fr) minmax(44px, 0.68fr) 44px;
+      gap: 4px;
+    }
+
+    .workout-screen .sets-header {
+      min-height: 24px;
+      font-size: 0.5625rem;
+      letter-spacing: 0.02em;
+    }
+
+    .workout-screen .set-previous {
+      font-size: 0.7rem;
+      padding: 2px;
+    }
+
+    .workout-screen .set-row input {
+      font-size: 0.88rem;
+      padding: 4px 2px;
+    }
+  }
+
+  /* Ultra-compact 320px fit: tighten grid gap while keeping every tap target >= 44px */
+  @container workout (max-width: 22rem) {
+    .workout-screen .exercise-card {
+      padding: 10px 8px;
+    }
+
+    .workout-screen .sets-table {
+      padding: 3px;
+    }
+
+    .workout-screen :is(.sets-header, .set-row) {
+      grid-template-columns: 44px minmax(44px, 1fr) minmax(44px, 1fr) minmax(44px, 1fr) minmax(44px, 0.9fr) 44px;
+      gap: 2px;
+    }
+
+    .workout-screen .set-row {
+      padding: 1px;
+    }
+
+    .workout-screen .autofill-pill-btn.repeat {
+      white-space: normal;
+      text-align: left;
+      line-height: 1.3;
+    }
   }
 }

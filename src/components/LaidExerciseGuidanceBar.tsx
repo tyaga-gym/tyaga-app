@@ -3,6 +3,7 @@ import { GymInventoryStore } from "@tyaga-app/core/domain/GymInventory";
 import { LaidDupPlan, type LaidAuxProgressionHint, type LaidExerciseGuidance } from "@tyaga-app/core/domain/LaidDupPlan";
 
 type Props = {
+  accountId?: string;
   guidance: LaidExerciseGuidance;
   hasProgressionNote: boolean;
   targetSetsReps?: string | null;
@@ -14,6 +15,7 @@ type Props = {
 
 /** Компактная строка ориентиров упражнения в цикле Лейда: рабочий вес, повторы, целевой RIR, отдых и двойная прогрессия. */
 export default function LaidExerciseGuidanceBar({
+  accountId,
   guidance,
   hasProgressionNote,
   targetSetsReps,
@@ -22,7 +24,7 @@ export default function LaidExerciseGuidanceBar({
   topSetPlateWeightKg,
   onApplyAuxWeight,
 }: Props) {
-  const inv = GymInventoryStore.read();
+  const inv = GymInventoryStore.read(accountId);
   const platesText =
     topSetPlateWeightKg && topSetPlateWeightKg > inv.barWeightKg
       ? GymInventoryStore.formatPlatesForBar(topSetPlateWeightKg, inv)

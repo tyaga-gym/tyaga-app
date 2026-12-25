@@ -1147,3 +1147,113 @@ test("DUP v2 regressions: cycleSummary bilateral tonnage & revision dedup, previ
   const final11Guide = buildWeekGuide(final11Pos, { version: "v2", totalWeeks: 11 });
   assert.match(final11Guide.summary, /11-недельного цикла DUP v2/);
 });
+
+test("DUP v2 WorkoutView surfaces intra-session step-up after easy 15+ rep Set 1, avoids redundant aux hint, and clarifies reps", () => {
+  const startMonday = "2026-11-30";
+  const cycle = LaidDupPlan.routines({
+    version: "v2",
+    maxes: MAXES,
+    extras: true,
+    light: true,
+    startMonday,
+  });
+  const legs1 = cycle.find((r) => r.periodization!.day === "legs1")!;
+  const started = new TrainingProgram(legs1).start([], "UTC", "2026-11-30", "2026-11-30", { cycle });
+  const legExtIdx = started.exercises.findIndex((e) => e.exerciseId === "leg-extension");
+  const legExt = started.exercises[legExtIdx];
+  const withEasySet1 = {
+    ...started,
+    exercises: [
+      {
+        ...legExt,
+        sets: legExt.sets.map((s, idx) =>
+          idx === 0
+            ? {
+                ...s,
+                weight: 40,
+                reps: 18,
+                rir: 3,
+                done: true,
+                laidV2: {
+                  ...s.laidV2,
+                  rirSource: "explicit" as const,
+                  startedAt: 10_000_000,
+                  endedAt: 10_010_000,
+                  rest: { source: "measured" as const, globalSeconds: 90 },
+                },
+              }
+            : { ...s, weight: 40 },
+        ),
+      },
+    ],
+  };
+
+  withStorage(() => {
+    GymInventoryStore.save({ barWeightKg: 20, minPlateKg: 1.25, stackStepKg: 5 }, "acc-1");
+    const html = renderToStaticMarkup(
+      createElement(WorkoutView, {
+        draft: newDraft(withEasySet1),
+        routines: cycle,
+        history: [],
+        accountId: "acc-1",
+        update: () => {},
+        settings: DEFAULT_SETTINGS,
+        saving: false,
+        error: "",
+        persistence: "saved",
+        onPick: () => {},
+        onSave: () => {},
+        onDiscard: () => {},
+        onExport: () => {},
+        onMinimize: () => {},
+        onOpenTogether: () => {},
+      }),
+    );
+    assert.match(html, /Следующий: 45 кг/);
+    assert.match(html, /3 × 12–15 повт\./);
+
+    // When TrainingProgram.start() already raised weight to 55 kg from 50 kg x 15, redundant "Поставить 55 кг" button is hidden
+    const prev50 = makeCompletedLiftWorkout({
+      id: "prev-50",
+      date: "2026-11-30",
+      programDate: "2026-11-30",
+      routine: legs1,
+      exerciseId: "leg-extension",
+      sets: Array.from({ length: 3 }, () => ({ weight: 50, reps: 15, rir: 2 })),
+    });
+    const midWeek = makeCompletedLiftWorkout({
+      id: "mid-week",
+      date: "2026-12-04",
+      programDate: "2026-12-04",
+      routine: cycle[1],
+      exerciseId: "bench",
+      sets: [{ weight: 75, reps: 3, rir: 2 }],
+    });
+    const week2 = new TrainingProgram(legs1).start([prev50, midWeek], "UTC", "2026-12-07", "2026-12-07", {
+      cycle,
+      accountId: "acc-1",
+    });
+    const week2Ext = week2.exercises.find((e) => e.exerciseId === "leg-extension")!;
+    assert.equal(week2Ext.sets[0].weight, 55);
+    const week2Html = renderToStaticMarkup(
+      createElement(WorkoutView, {
+        draft: newDraft({ ...week2, exercises: [week2Ext] }),
+        routines: cycle,
+        history: [prev50, midWeek],
+        accountId: "acc-1",
+        update: () => {},
+        settings: DEFAULT_SETTINGS,
+        saving: false,
+        error: "",
+        persistence: "saved",
+        onPick: () => {},
+        onSave: () => {},
+        onDiscard: () => {},
+        onExport: () => {},
+        onMinimize: () => {},
+        onOpenTogether: () => {},
+      }),
+    );
+    assert.doesNotMatch(week2Html, /Поставить 55 кг/);
+  });
+});

@@ -1,4 +1,8 @@
 version: 2
+# Note: npm Dependabot updates are intentionally disabled for tyaga-app because
+# package.json references local sibling polyrepos (`file:../tyaga-core` and `file:../tyaga-api`),
+# which causes Dependabot's isolated npm updater to fail with ENOENT.
+# Coordinate npm updates across tyaga-core, tyaga-api, and tyaga-app via tyaga-dev / coordinated PRs.
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -6,15 +10,34 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
-  - package-ecosystem: "npm"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 5
+    groups:
+      github-actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: "gradle"
     directory: "/android"
     schedule:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 5
+    groups:
+      gradle-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Gradle 9.x is incompatible with AGP 8.x / Capacitor 8.
+      - dependency-name: "gradle-wrapper"
+        versions:
+          - ">= 9.0.0"
+        update-types:
+          - "version-update:semver-major"
+      # Robolectric >= 4.17.0 breaks LocalDependencyResolver in RestTimerReceiverTest.
+      - dependency-name: "org.robolectric:robolectric"
+        versions:
+          - ">= 4.17.0"
