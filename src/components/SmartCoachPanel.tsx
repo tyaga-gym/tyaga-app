@@ -21,8 +21,11 @@ import {
   type CoachStateV2,
 } from "@tyaga-app/core/domain/SmartCoach";
 import type { DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
+import type { SupplementsState } from "@tyaga-app/core/domain/Supplements";
 import { fmt, localDate, type Routine, type Workout } from "@tyaga-app/core/lib/model";
 import { useLiveClock, useStorageRevision } from "../lib/useNow";
+import { useUnifiedAthleteState } from "../hooks/useUnifiedAthleteState";
+import { BodyweightStrengthCard } from "./BodyweightStrengthCard";
 import "../styles/progress.css";
 
 const FILTERS: Array<{ id: "all" | CoachInsightCategory; label: string }> = [
@@ -83,6 +86,7 @@ function ActionKindIcon({ kind }: { kind: CoachActionV2["kind"] }) {
 export default function SmartCoachPanel({
   workouts,
   routines,
+  supplements,
   today,
   timeZone,
   now,
@@ -92,6 +96,7 @@ export default function SmartCoachPanel({
 }: {
   workouts: Workout[];
   routines: Routine[];
+  supplements?: SupplementsState;
   today: string;
   timeZone?: string;
   now?: Date;
@@ -126,6 +131,17 @@ export default function SmartCoachPanel({
   }, [workouts, routines, today, timeZone, effectiveNow, accountId, bodyMassKg, deload, storeRev]);
 
   const v2 = report.v2;
+  const athleteState = useUnifiedAthleteState({
+    workouts,
+    routines,
+    today,
+    timeZone,
+    now: effectiveNow,
+    accountId,
+    supplements,
+    isDeloadActive: Boolean(deload),
+    enabled: workouts.length > 0,
+  });
   const axialPct = Math.min(130, Math.round(v2.deload.axialUtilization * 100));
   const localPct = Math.min(130, Math.round(v2.deload.localUtilization * 100));
 
@@ -252,6 +268,44 @@ export default function SmartCoachPanel({
           </span>
         </div>
       )}
+
+      {athleteState?.arbiter.primary ? (() => {
+        const prioLabel: Record<string, string> = {
+          P0: "Безопасность",
+          P1: "Контекст данных",
+          P2: "Восстановление",
+          P3: "Питание и сила",
+          P4: "Прогрессия",
+        };
+        return (
+          <section
+            className={`today-arbiter-card priority-${athleteState.arbiter.primary.priority.toLowerCase()}`}
+            aria-label="Главный вывод по состоянию"
+          >
+            <div className="today-arbiter-head">
+              <span className="today-arbiter-eyebrow">
+                Главный фокус · {prioLabel[athleteState.arbiter.primary.priority] ?? "Анализ"}
+              </span>
+              {athleteState.arbiter.primary.metric ? (
+                <span className="today-arbiter-metric">{athleteState.arbiter.primary.metric}</span>
+              ) : null}
+            </div>
+            <strong className="today-arbiter-title">{athleteState.arbiter.primary.title}</strong>
+            <p className="today-arbiter-detail">{athleteState.arbiter.primary.detail}</p>
+            <p className="today-arbiter-suggestion">{athleteState.arbiter.primary.suggestion}</p>
+            {athleteState.arbiter.secondary ? (
+              <div className="today-arbiter-secondary">
+                <span>Также:</span>
+                <b>{athleteState.arbiter.secondary.title}</b>
+              </div>
+            ) : null}
+          </section>
+        );
+      })() : null}
+
+      {athleteState && athleteState.energy.coupling.shortTerm.quadrant !== "INSUFFICIENT_DATA" ? (
+        <BodyweightStrengthCard state={athleteState} />
+      ) : null}
 
       {v2.actions.length > 0 && (
         <div className="coach-v2-actions-wrap">

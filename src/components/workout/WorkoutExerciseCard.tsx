@@ -61,6 +61,7 @@ import {
 import { setsWord } from "@tyaga-app/core/lib/quantity";
 import LaidExerciseGuidanceBar from "../LaidExerciseGuidanceBar";
 import Select from "../Select";
+import { describeRir } from "../../features/workout/gymTelemetry";
 import {
   cardIdentityKey,
   previousLabel,
@@ -140,7 +141,7 @@ type Props = {
   onChangeSet: (ei: number, si: number, patch: Partial<SetEntry>, propagate?: boolean) => void;
 };
 
-/** Iron Lab v2 machined exercise card for List Mode with unified action rail, recessed set table & inline steppers. */
+/** Tyaga Session Atelier exercise sheet: de-boxed hairline ledger, whisper ghost action rail & precision quick controls. */
 export function WorkoutExerciseCard({
   entry: we,
   exerciseIndex: ei,
@@ -227,6 +228,14 @@ export function WorkoutExerciseCard({
   const headBadges = label ? [{ text: label, kind: "head-explicit" }] : [];
   const allSetsDone = we.sets.length > 0 && we.sets.every((s) => s.done);
   const completedSets = we.sets.filter((set) => set.done).length;
+  const exerciseProgressPct = we.sets.length > 0 ? Math.round((completedSets / we.sets.length) * 100) : 0;
+  const exerciseTonnage = !timed
+    ? we.sets.reduce((sum, s) => {
+        if (!s.done || s.warmup || s.weight <= 0 || s.reps <= 0) return sum;
+        const mult = spec.loadMode === "per_implement" ? (spec.implementCount ?? 2) : 1;
+        return sum + Math.round(s.weight * s.reps * mult);
+      }, 0)
+    : 0;
   const quickSetIndex = we.sets.findIndex((set) => activeSetKey === set.id);
   const quickSet = we.sets[quickSetIndex];
 
@@ -289,6 +298,7 @@ export function WorkoutExerciseCard({
                 key={r}
                 type="button"
                 className={`rir-quick-btn ${quickSet?.rir === r ? "active" : ""}`}
+                data-rir-tone={describeRir(r)?.tone}
                 aria-pressed={quickSet?.rir === r}
                 disabled={!quickSet}
                 onClick={() => {
@@ -355,6 +365,11 @@ export function WorkoutExerciseCard({
       <article
         className={`exercise-card${allSetsDone ? " exercise-completed" : ""}${we.supersetId ? " in-superset" : ""}${isCollapsed ? " is-collapsed" : ""}`}
       >
+        {exerciseProgressPct > 0 ? (
+          <div className="exercise-card-progress" aria-hidden="true">
+            <span style={{ width: `${exerciseProgressPct}%` }} />
+          </div>
+        ) : null}
         {we.supersetId && (
           <div className="superset-card-badge">
             <Zap size={12} aria-hidden="true" />
@@ -369,24 +384,30 @@ export function WorkoutExerciseCard({
           <div className="exercise-head-left">
             <div className="title-with-badges">
               <h3>{entryName(we)}</h3>
-              {headBadges.map((b) => (
-                <span key={b.text} className={`head-indicator-badge ${b.kind}`}>
-                  {b.text}
+              <span
+                className={`exercise-set-status${allSetsDone ? " complete" : ""}`}
+                aria-label={`${completedSets} из ${we.sets.length} ${setsWord(we.sets.length)}`}
+              >
+                {allSetsDone ? <CheckCircle2 size={13} aria-hidden="true" /> : null}
+                <span>
+                  {completedSets}/{we.sets.length}
                 </span>
-              ))}
+              </span>
             </div>
             <div className="exercise-header-meta">
               <p>
-                {(exercise.primary.length ? exercise.primary : (exercise.custom?.declaredZones ?? []))
-                  .map((id) => MUSCLES.find((m) => m.id === id)?.short)
+                {[
+                  (exercise.primary.length ? exercise.primary : (exercise.custom?.declaredZones ?? []))
+                    .map((id) => MUSCLES.find((m) => m.id === id)?.short)
+                    .filter(Boolean)
+                    .join(" · "),
+                  ...headBadges.map((b) => b.text),
+                  !timed && plannedRange ? `${we.sets.filter((s) => !s.warmup).length} × ${plannedRange} повт.` : null,
+                  exerciseTonnage > 0 ? `${fmt(exerciseTonnage)} кг` : null,
+                ]
                   .filter(Boolean)
                   .join(" · ")}
-                {!timed && plannedRange ? ` · ${we.sets.filter((s) => !s.warmup).length} × ${plannedRange} повт.` : null}
               </p>
-              <span className={`exercise-set-status ${allSetsDone ? "complete" : ""}`}>
-                {allSetsDone ? <CheckCircle2 size={13} aria-hidden="true" /> : null}
-                {completedSets} / {we.sets.length} {setsWord(we.sets.length)}
-              </span>
             </div>
           </div>
 

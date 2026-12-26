@@ -1,0 +1,782 @@
+@layer tokens, base, layout, components, screens, utilities;
+@layer openui, product;
+
+@layer product {
+  /* =========================================================================
+   * TYAGA ATELIER FLAGSHIP — Oura × WHOOP × Apple Fitness × Hevy × Linear × OpenUI
+   * Elevated materiality, tactile capsules, polarity-inverted focal cards,
+   * atmospheric glows, progressive squircles, and cross-screen coherence.
+   * Zero infinite animations on idle screens; full reduced-motion & forced-colors.
+   * ========================================================================= */
+
+  /* 1. Ambient Canvas & Progressive Squircle Geometry */
+  body {
+    background-image:
+      radial-gradient(
+        ellipse 1100px 440px at 72% -130px,
+        color-mix(in oklab, var(--accent) 9%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        ellipse 720px 360px at 14% 260px,
+        color-mix(in oklab, var(--stabilize) 4.5%, transparent),
+        transparent 74%
+      );
+    background-repeat: no-repeat;
+  }
+
+  @supports (corner-shape: squircle) {
+    .today-dashboard .training-hero,
+    .today-dashboard :is(.plan-preview, .today-readiness, .recent-panel, .today-rail > *),
+    .today-smart-card,
+    .today-arbiter-card,
+    .progress-overview :is(.progress-summary, .weekly-trend, .pulse-strip, .total-card),
+    .coach-v2-hero,
+    .coach-readiness-card,
+    .routine-card,
+    .program-planner,
+    .history-month,
+    .exlib-card,
+    .account-page .auth-card,
+    dialog.modal {
+      corner-shape: squircle;
+    }
+  }
+
+  /* 2. Juicy Primary Capsule Buttons & Glassy Secondary Controls */
+  .button.primary,
+  .plan-main .plan-start {
+    background-image: var(--accent-grad);
+    border-color: transparent;
+    box-shadow: var(--shadow-accent);
+  }
+
+  @media (hover: hover) {
+    .button.primary:hover:not(:disabled),
+    .plan-main .plan-start:hover:not(:disabled) {
+      filter: brightness(1.04);
+      box-shadow:
+        0 10px 26px -8px color-mix(in oklab, var(--accent) 56%, transparent),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+  }
+
+  /* 3. Shell Chrome — Sidebar AI Coach Pill, Mobile Topbar Pill & Frosted Dock */
+  .sidebar .nav-item.nav-item-ai {
+    margin-bottom: 4px;
+    border: 1px solid var(--accent-line);
+    background:
+      linear-gradient(
+        135deg,
+        color-mix(in oklab, var(--accent) 13%, var(--surface)) 0%,
+        color-mix(in oklab, var(--accent) 5%, var(--surface)) 100%
+      );
+    color: var(--text);
+    font-weight: 620;
+    box-shadow: var(--shadow-card);
+  }
+
+  .sidebar .nav-item.nav-item-ai svg {
+    color: var(--accent);
+  }
+
+  .sidebar .nav-item.nav-item-ai:hover,
+  .sidebar .nav-item.nav-item-ai.active {
+    border-color: var(--accent);
+    background:
+      linear-gradient(
+        135deg,
+        color-mix(in oklab, var(--accent) 20%, var(--surface)) 0%,
+        color-mix(in oklab, var(--accent) 9%, var(--surface)) 100%
+      );
+    color: var(--text);
+  }
+
+  .topbar-ai-pill {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--accent-line);
+    background: color-mix(in oklab, var(--accent) 12%, var(--surface));
+    color: var(--accent);
+    font: 640 0.8rem/1 var(--font-body);
+    white-space: nowrap;
+    box-shadow: var(--shadow-card);
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .topbar-ai-pill:hover,
+  .topbar-ai-pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  @media (width <= 960px) {
+    .topbar-ai-pill {
+      display: inline-flex;
+    }
+
+    .app-shell .journal-topbar {
+      background: color-mix(in oklab, var(--bg-elevated) 84%, transparent);
+      backdrop-filter: blur(20px) saturate(1.35);
+      -webkit-backdrop-filter: blur(20px) saturate(1.35);
+      border-bottom: 1px solid var(--line-soft);
+    }
+
+    .sidebar {
+      background: color-mix(in oklab, var(--surface) 88%, transparent);
+      backdrop-filter: blur(22px) saturate(1.4);
+      -webkit-backdrop-filter: blur(22px) saturate(1.4);
+      box-shadow:
+        0 -8px 28px -14px rgba(0, 0, 0, 0.22),
+        inset 0 1px 0 var(--inset-glint);
+    }
+  }
+
+  @media (max-width: 420px) {
+    .journal-topbar-actions {
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+
+    .journal-topbar .journal-more {
+      padding: 0 10px;
+      gap: 5px;
+      font-size: 0.78rem;
+    }
+
+    .topbar-ai-pill {
+      padding: 0;
+      width: 44px;
+    }
+
+    .topbar-ai-pill span {
+      display: none;
+    }
+  }
+
+  /* 4. Today Dashboard — Editorial Hero, Sculpted Telemetry Rail & Obsidian Total Card */
+  .today-dashboard .training-hero {
+    border-radius: 26px;
+    border-color: color-mix(in oklab, var(--accent) 16%, var(--line));
+    background:
+      radial-gradient(
+        ellipse 72% 105% at 94% 46%,
+        color-mix(in oklab, var(--accent) 18%, transparent),
+        transparent 62%
+      ),
+      radial-gradient(
+        ellipse 50% 60% at 6% 0%,
+        color-mix(in oklab, var(--warn) 7%, transparent),
+        transparent 68%
+      ),
+      linear-gradient(132deg, var(--hero-surface) 0%, var(--hero-surface-2) 100%);
+    box-shadow:
+      0 2px 4px light-dark(rgba(25, 24, 21, 0.04), rgba(0, 0, 0, 0.34)),
+      0 18px 40px -24px light-dark(rgba(25, 24, 21, 0.16), rgba(0, 0, 0, 0.62)),
+      inset 0 1px 0 var(--inset-glint);
+  }
+
+  .plan-main .plan-meta > span {
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    background: color-mix(in oklab, var(--surface) 74%, transparent);
+    border: 1px solid var(--line-soft);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  .today-dashboard .plan-preview .plan-exercises li {
+    border-radius: 12px;
+    padding-inline: 10px;
+    margin-inline: -6px;
+  }
+
+  .today-dashboard .plan-preview .plan-exercises li.is-muscle-hit {
+    background: color-mix(in oklab, var(--accent) 10%, var(--surface));
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+
+  /* Weekly Activity Bar — tactile Oura/WHOOP capsules */
+  .today-rail .week-days-strip .week-day-cell {
+    border-radius: 14px;
+    padding: 10px 0 9px;
+    transition: transform 140ms var(--ease-out), border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .today-rail .week-days-strip .week-day-cell.has-workout:not(.is-today) {
+    background: color-mix(in oklab, var(--success) 10%, var(--surface));
+    border-color: color-mix(in oklab, var(--success) 28%, var(--line));
+  }
+
+  .today-rail .week-days-strip .week-day-cell.is-today {
+    background-image: var(--accent-grad);
+    border-color: transparent;
+    box-shadow: var(--shadow-accent);
+  }
+
+  /* Weekly Load Dial — luminous ring */
+  .today-rail .load-dial svg circle + circle {
+    filter: drop-shadow(0 0 6px color-mix(in oklab, var(--accent) 36%, transparent));
+  }
+
+  /* Polarity-Inverted Obsidian Strength Total Showcase (Cal.com × WHOOP × Apple Fitness) */
+  .today-dashboard .today-rail .today-telemetry-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--r-panel);
+    padding: 20px 22px;
+    border: 1px solid var(--obsidian-line);
+    background-color: var(--obsidian-surface);
+    background-image:
+      radial-gradient(
+        ellipse 82% 110% at 100% 0%,
+        color-mix(in oklab, var(--accent) 30%, transparent),
+        transparent 62%
+      ),
+      linear-gradient(155deg, var(--obsidian-surface-2) 0%, var(--obsidian-surface) 100%);
+    color: var(--obsidian-ink);
+    box-shadow:
+      0 14px 34px -18px rgba(15, 14, 12, 0.56),
+      inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    transition: transform 160ms var(--ease-out), box-shadow 180ms ease, border-color 160ms ease;
+  }
+
+  .today-dashboard .today-rail .today-telemetry-card .telemetry-label {
+    color: var(--obsidian-muted);
+    font: 600 0.72rem/1.2 var(--font-mono);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .today-dashboard .today-rail .today-telemetry-card .telemetry-label svg {
+    color: #f5b83d;
+  }
+
+  .today-dashboard .today-rail .today-telemetry-card .telemetry-streak {
+    padding: 3px 9px;
+    border-radius: var(--r-pill);
+    background: rgba(246, 242, 234, 0.11);
+    border: 1px solid rgba(246, 242, 234, 0.18);
+    color: var(--obsidian-ink);
+    font: 600 0.72rem/1.1 var(--font-mono);
+  }
+
+  .today-dashboard .today-rail .today-telemetry-card .telemetry-streak svg {
+    color: #ea6a47;
+  }
+
+  .today-dashboard .today-rail .today-telemetry-card .telemetry-value-row strong {
+    color: var(--obsidian-ink);
+    font: 650 2rem/1 var(--font-numeric);
+    letter-spacing: -0.03em;
+  }
+
+  .today-dashboard .today-rail .today-telemetry-card .telemetry-value-row strong small {
+    color: var(--obsidian-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .today-dashboard .today-rail .today-telemetry-card .telemetry-milestone {
+    color: var(--obsidian-muted);
+    font-size: 0.78rem;
+  }
+
+  .today-dashboard .today-rail .today-telemetry-card .telemetry-meter {
+    height: 6px;
+    border-radius: var(--r-pill);
+    background: rgba(246, 242, 234, 0.16);
+  }
+
+  .today-dashboard .today-rail .today-telemetry-card .telemetry-meter > span {
+    background: linear-gradient(90deg, #ea6a47 0%, #f5b83d 100%);
+    border-radius: inherit;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .today-dashboard .today-rail .today-telemetry-card:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in oklab, #ea6a47 46%, var(--obsidian-line));
+      background-color: var(--obsidian-surface);
+      background-image:
+        radial-gradient(
+          ellipse 85% 115% at 100% 0%,
+          color-mix(in oklab, var(--accent) 36%, transparent),
+          transparent 62%
+        ),
+        linear-gradient(155deg, #292722 0%, #181714 100%);
+      box-shadow:
+        0 18px 40px -18px rgba(15, 14, 12, 0.66),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+  }
+
+  /* Smart Row — Smart Coach + OpenUI AI Coach + Supplements Bento */
+  .today-smart-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+    gap: 14px;
+  }
+
+  .today-smart-row.is-single {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .today-smart-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--r-panel);
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    transition: border-color 160ms ease, box-shadow 180ms ease, background-color 160ms ease;
+  }
+
+  .today-ai-coach-card {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 18px 20px;
+    text-align: left;
+    border-radius: var(--r-panel);
+    border: 1px solid var(--accent-line);
+    background:
+      radial-gradient(
+        ellipse 66% 120% at 100% 0%,
+        color-mix(in oklab, var(--accent) 18%, transparent),
+        transparent 62%
+      ),
+      var(--surface);
+    box-shadow: var(--shadow-card);
+    transition: border-color 160ms ease, box-shadow 180ms ease;
+  }
+
+  .today-ai-coach-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    border-radius: 13px;
+    background: var(--accent-grad);
+    color: var(--on-accent);
+    box-shadow: var(--shadow-accent);
+  }
+
+  .today-ai-coach-copy {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 3px;
+  }
+
+  .today-ai-coach-eyebrow {
+    font: 600 0.68rem/1.2 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .today-ai-coach-copy b {
+    font: 620 0.98rem/1.25 var(--font-body);
+    color: var(--text);
+  }
+
+  .today-ai-coach-copy small {
+    font-size: 0.81rem;
+    line-height: 1.4;
+    color: var(--text-soft);
+  }
+
+  .today-ai-coach-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    padding: 8px 13px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--accent-line);
+    background: color-mix(in oklab, var(--accent) 12%, var(--surface));
+    color: var(--accent);
+    font: 620 0.8rem/1 var(--font-body);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 520px) {
+    .today-ai-coach-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
+      gap: 10px 12px;
+      padding: 16px;
+    }
+
+    .today-ai-coach-cta {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+  }
+
+  @media (hover: hover) {
+    .today-smart-card:hover {
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .today-ai-coach-card:hover {
+      border-color: var(--accent);
+      box-shadow: var(--shadow-card-hover);
+    }
+
+    .today-ai-coach-card:hover .today-ai-coach-cta {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+    }
+  }
+
+  /* Arbiter Focus Banner — Editorial Priority Strip */
+  .today-arbiter-card {
+    border-radius: var(--r-panel);
+    padding: 18px 22px;
+    border: 1px solid var(--line);
+    border-inline-start: 3px solid var(--accent);
+    background:
+      linear-gradient(90deg, color-mix(in oklab, var(--accent) 7%, var(--surface)) 0%, var(--surface) 44%);
+    box-shadow: var(--shadow-card);
+  }
+
+  .today-arbiter-card.priority-p0 {
+    border-inline-start-color: var(--danger);
+    background:
+      linear-gradient(90deg, color-mix(in oklab, var(--danger) 9%, var(--surface)) 0%, var(--surface) 44%);
+  }
+
+  .today-arbiter-card.priority-p2 {
+    border-inline-start-color: var(--warn);
+    background:
+      linear-gradient(90deg, color-mix(in oklab, var(--warn) 9%, var(--surface)) 0%, var(--surface) 44%);
+  }
+
+  /* 5. Progress Screen — OpenUI CTA, Bento KPIs, Glowing Trend Bars & Fatigue Hero */
+  .progress-ai-btn {
+    min-height: 44px;
+    padding: 0 15px;
+    border-radius: var(--r-pill);
+    border-color: var(--accent-line);
+    background: color-mix(in oklab, var(--accent) 10%, var(--surface));
+    color: var(--accent);
+    font-size: 0.84rem;
+    font-weight: 620;
+    box-shadow: var(--shadow-card);
+  }
+
+  .progress-ai-btn:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .progress-overview .progress-metrics {
+    gap: 12px;
+    padding-top: 18px;
+  }
+
+  .progress-overview .progress-metrics > div {
+    padding: 14px 16px;
+    border: 1px solid var(--line-soft);
+    border-radius: 16px;
+    background: var(--bg-elevated);
+  }
+
+  .progress-overview .progress-metrics > div:first-child,
+  .progress-overview .progress-metrics > div:last-child {
+    padding: 14px 16px;
+    border: 1px solid var(--line-soft);
+  }
+
+  .progress-overview .trend-slot.is-selected i {
+    background: var(--accent-grad);
+    box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+
+  .coach-v2-hero {
+    border-radius: 24px;
+    padding: clamp(20px, 2.8vw, 28px);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
+  }
+
+  .coach-v2-verdict {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.18;
+  }
+
+  /* 6. Programs, History, Library & Profile — Sculpted Studio Cards */
+  .routine-card {
+    background:
+      radial-gradient(
+        ellipse 65% 55% at 100% 0%,
+        color-mix(in oklab, var(--accent) 7%, transparent),
+        transparent 68%
+      ),
+      var(--surface);
+    transition: border-color 160ms ease, box-shadow 180ms ease, transform 160ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .routine-card:hover {
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow-card-hover);
+      transform: translateY(-2px);
+    }
+
+    .exlib-card:hover {
+      box-shadow: var(--shadow-card-hover);
+      transform: translateY(-1px);
+    }
+  }
+
+  .exlib-search {
+    border-radius: var(--r-pill);
+    box-shadow: var(--shadow-card);
+    padding-inline: 18px;
+  }
+
+  .exlib-search:focus-within {
+    box-shadow:
+      0 0 0 3px color-mix(in oklab, var(--accent) 16%, transparent),
+      var(--shadow-card);
+  }
+
+  .exlib-card {
+    border-radius: 18px;
+    box-shadow: var(--shadow-card);
+    transition: border-color 150ms ease, box-shadow 180ms ease, transform 150ms var(--ease-out);
+  }
+
+  /* 7. Active Workout Studio — Crisp Tactile Set Ledger & Luminous Progress Hairline */
+  .workout-athletic .workout-session-progress-fill {
+    background: var(--accent-grad);
+    box-shadow: 0 0 10px color-mix(in oklab, var(--accent) 44%, transparent);
+  }
+
+  .workout-athletic .exercise-card {
+    border-radius: 22px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .workout-athletic .set-row.done {
+    background: color-mix(in oklab, var(--success) 7.5%, var(--surface));
+  }
+
+  /* 8. Tools Hub — Featured OpenUI AI Coach Card + Sculpted Gym Calculators */
+  .tools-hub section:first-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tools-hub section:nth-child(2) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .tools-hub section:nth-child(2) h3 {
+    margin: 0;
+    grid-column: 1 / -1;
+  }
+
+  .tools-hub section:nth-child(2) button {
+    border-radius: var(--r-card);
+    border: 1px solid var(--line);
+    border-top: 1px solid var(--line);
+  }
+
+  .tools-hub section:nth-child(2) button:not(.tool-orm) {
+    position: relative;
+    flex-direction: column;
+    align-items: start;
+    gap: 14px;
+    padding: 16px;
+    background: var(--bg-elevated);
+  }
+
+  .tools-hub section:nth-child(2) button:not(.tool-orm) svg:first-child {
+    color: var(--on-accent);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .tools-hub section:nth-child(2) button.tool-warmup svg:first-child {
+    color: var(--text);
+    background: var(--surface);
+    border-color: var(--line-strong);
+  }
+
+  .tools-hub section:nth-child(2) button:not(.tool-orm) svg:last-child {
+    position: absolute;
+    top: 16px;
+    right: 14px;
+    transform: rotate(-45deg);
+  }
+
+  .tools-hub section:first-child button.tool-ai_coach {
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 16px;
+    border-radius: var(--r-card);
+    border: 1px solid var(--accent-line);
+    background:
+      radial-gradient(
+        ellipse 72% 110% at 100% 0%,
+        color-mix(in oklab, var(--accent) 16%, transparent),
+        transparent 62%
+      ),
+      var(--surface-2);
+  }
+
+  .tools-hub section:first-child button.tool-ai_coach > svg:first-child {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .tools-hub section:first-child button.tool-ai_coach > svg:last-child {
+    position: static;
+    transform: none;
+    color: var(--accent);
+  }
+
+  /* 9. Strength Total Card, Friends, History & Laid DUP Flagship Polish */
+  .progress-overview .total-card {
+    background:
+      radial-gradient(
+        ellipse 66% 84% at 100% 0%,
+        color-mix(in oklab, var(--accent) 13%, transparent),
+        transparent 62%
+      ),
+      var(--surface);
+  }
+
+  .total-card .total-number {
+    font-family: var(--font-numeric);
+    font-weight: 680;
+    letter-spacing: -0.035em;
+  }
+
+  .total-card .total-sim-toggle {
+    min-height: 44px;
+    padding: 0 15px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font-weight: 580;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+
+  .total-card .total-sim-toggle:hover {
+    background: var(--surface-2);
+    border-color: var(--line-strong);
+  }
+
+  .total-card .total-sim-toggle.is-active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .total-card .total-lift-tile {
+    border-radius: 16px;
+    border: 1px solid var(--line-soft);
+    background: var(--bg-elevated);
+    transition: border-color 150ms ease, background-color 150ms ease, transform 140ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .total-card .total-lift-tile.is-link:hover {
+      border-color: var(--accent-line);
+      background: var(--surface);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-card);
+    }
+  }
+
+  .total-card .total-milestone-track {
+    height: 7px;
+    border-radius: var(--r-pill);
+    background: var(--surface-3);
+  }
+
+  .total-card .total-milestone-fill {
+    background: var(--accent-grad);
+  }
+
+  /* Friends Screen — Editorial H1 & Presence Rings */
+  .friends-screen h1 {
+    font: 500 clamp(2.1rem, 3.6vw, 3rem)/1.04 var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  .friends-screen .friend-avatar.is-online {
+    box-shadow:
+      0 0 0 2px var(--surface),
+      0 0 0 4px var(--success);
+  }
+
+  .friends-add-card,
+  .friend-row-card,
+  .shared-program-card {
+    border-radius: var(--r-panel);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Laid DUP Hero Card — Crisp Atelier Phase Framing */
+  .laid-cycle-card {
+    border-radius: 24px;
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Auth Card — Sculpted Warm Monolith */
+  .account-page .auth-card {
+    border-radius: 28px;
+    background:
+      radial-gradient(
+        ellipse 90% 55% at 50% -18%,
+        color-mix(in oklab, var(--accent) 8%, transparent),
+        transparent 64%
+      ),
+      var(--surface);
+  }
+
+  /* 10. Forced Colors Accessibility Guardrail */
+  @media (forced-colors: active) {
+    .today-rail .today-telemetry-card,
+    .today-ai-coach-card,
+    .sidebar .nav-item.nav-item-ai,
+    .button.primary,
+    .plan-main .plan-start,
+    .routine-card {
+      background: Canvas;
+      background-image: none;
+      color: CanvasText;
+      box-shadow: none;
+      border-color: CanvasText;
+    }
+  }
+}

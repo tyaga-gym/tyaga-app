@@ -190,11 +190,6 @@
     .map-legend {
           font-size: 0.75rem;
         }
-    .sets-header {
-          grid-template-columns: 55px minmax(55px, 1fr) minmax(55px, 1fr)
-          49px 49px 22px;
-          gap: 8px;
-        }
     .history-panel .session-item-info p {
           font-size: 0.75rem;
         }
@@ -304,12 +299,6 @@
           display: none;
         }
     .history-panel .session-item-value > span {
-          font-size: 0.75rem;
-        }
-    .sets-header {
-          grid-template-columns: 37px minmax(47px, 1fr) minmax(47px, 1fr)
-          37px 35px 19px;
-          gap: 5px;
           font-size: 0.75rem;
         }
     .goal-settings > label {

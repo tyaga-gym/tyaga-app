@@ -723,7 +723,7 @@ for (const size of SIZES) {
     await expect(extras).not.toContainText("+24");
     await extras.click();
     await expect(extras).toContainText("+24 подхода в неделю");
-    await expect(d.getByRole("button", { name: "ТМ 92,5 % ≈ 117,5 кг (1ПМ 126,7)" })).toBeVisible();
+    await expect(d.getByRole("button", { name: "ТМ 92,5 % ≈ 117,5 кг (1ПМ 128)" })).toBeVisible();
     await expect(d.getByText("за 26 недель", { exact: true })).toBeVisible();
     expect((await clipped(page, "dialog[open]")).wide).toEqual([]);
     expect(await d.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
@@ -740,7 +740,7 @@ test("R11-REQ04 / 4: «Можно обновить максимум» назыв
   await expect(lead.getByText("Можно обновить максимум:")).toBeVisible();
   await expect(lead.getByText("Оценка — по подходам за 28 дней.")).toBeVisible();
   await lead.getByRole("button", { name: "Расписание (9 нед.)", exact: true }).click();
-  await expect(dlg(page).getByText("«История» — лучшая оценка 1ПМ (Эпли) за 26 недель.")).toBeVisible();
+  await expect(dlg(page).getByText("«История» — лучшая оценка 1ПМ за 26 недель.")).toBeVisible();
   await expect(dlg(page).getByText("Оценка — по подходам за 28 дней.")).toBeVisible();
 });
 

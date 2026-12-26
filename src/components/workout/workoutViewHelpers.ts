@@ -31,7 +31,7 @@ export const cardIdentityKey = (entry: WorkoutExercise, ei: number) =>
 export function cycleSetKind(s: SetEntry): { kind: "normal" | "warmup" | "dropset" | "myorep"; warmup: boolean } {
   const cur = s.kind || (s.warmup ? "warmup" : "normal");
   if (cur === "normal") return { kind: "warmup", warmup: true };
-  if (cur === "warmup") return { kind: "dropset", warmup: false };
+  if (cur === "warmup" || cur === "reactivation") return { kind: "dropset", warmup: false };
   if (cur === "dropset") return { kind: "myorep", warmup: false };
   return { kind: "normal", warmup: false };
 }

@@ -30,6 +30,8 @@ export default defineConfig(({ mode }) => ({
             return "react";
           if (id.includes("/node_modules/motion") || id.includes("/node_modules/framer-motion"))
             return "motion";
+          if (id.includes("/node_modules/@openuidev/"))
+            return "openui";
           if (id.includes("/node_modules/lucide-react"))
             return "icons";
           if (

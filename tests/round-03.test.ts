@@ -12,6 +12,7 @@ import { OfflineSnapshot } from "../src/lib/offlineSnapshot";
 import { DeviceAccountData } from "../src/lib/deviceAccountData";
 import { PendingWorkouts } from "@tyaga-app/core/domain/PendingWorkouts";
 import { ApiError } from "../src/services/ApiClient";
+import { OneRepMaxFormulas } from "@tyaga-app/core/domain/OneRepMaxFormulas";
 import { estimatedOneRepMax, exerciseById, makeExerciseEntry, makeSets, makeWorkout} from "@tyaga-app/core/lib/model";
 import type { Routine, Workout } from "@tyaga-app/core/lib/types";
 
@@ -27,7 +28,7 @@ test("R03-REQ01: подход без веса или без повторов н�
   assert.equal(SetCompleteness.missing(pullup, { weight: 0, reps: 0 }), "reps");
 });
 
-test("R03-REQ01: пустые строки не уходят в журнал, а тоннаж и Epley прежние", () => {
+test("R03-REQ01: пустые строки не уходят в журнал, а тоннаж и канонический 1ПМ сходятся", () => {
   const w = makeWorkout(["bench"], [], "UTC", true);
   w.exercises[0].sets = [
     { ...makeSets(1, 100, 8, null)[0], done: true },
@@ -37,7 +38,10 @@ test("R03-REQ01: пустые строки не уходят в журнал, а
   assert.equal(workout.exercises[0].sets.length, 1, "пустая невыполненная строка отброшена");
   assert.equal(workout.exercises[0].sets.filter((s) => s.done && !s.warmup).length, 1);
   assert.equal(new WorkoutSession(workout).completedWorkingSets, 1);
-  assert.equal(Math.round(estimatedOneRepMax(w.exercises[0].sets[0], w.exercises[0])! * 10) / 10, 126.7);
+  assert.equal(
+    Math.round(estimatedOneRepMax(w.exercises[0].sets[0], w.exercises[0])! * 10) / 10,
+    OneRepMaxFormulas.round(OneRepMaxFormulas.anchoredE1rm(100, 8)),
+  );
 });
 
 test("R03-REQ02: живое упражнение без истории пустое, с историей — подход N из прошлого", () => {

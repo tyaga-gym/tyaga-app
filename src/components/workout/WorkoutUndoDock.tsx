@@ -1,11 +1,17 @@
 import { useState, type RefObject } from "react";
 import { AnimatePresence, m } from "motion/react";
-import { Bell, RotateCcw, Trash2, X } from "lucide-react";
+import { Bell, Clock, RotateCcw, Trash2, X } from "lucide-react";
 import { WorkoutRestTimer } from "@tyaga-app/core/domain/WorkoutRestTimer";
 import { WorkoutUndo } from "@tyaga-app/core/domain/WorkoutUndo";
 import type { Draft } from "@tyaga-app/core/lib/draft";
 import type { RestTimerState } from "../../services/RestTimerService";
 import { WorkoutRestBar } from "./WorkoutRestBar";
+
+export type IdleGapToastNotice = {
+  setId: string;
+  totalGapMin: number;
+  idleMin: number;
+};
 
 type Props = {
   dockRef: RefObject<HTMLDivElement | null>;
@@ -13,10 +19,15 @@ type Props = {
   removalKey: string;
   restSeconds: number;
   restLabel?: string | null;
+  nextUpLabel?: string | null;
+  isNewExercise?: boolean;
   soundEnabled: boolean;
   reducedMotion: boolean | null;
   toastPaused: boolean;
   setToastPaused: (paused: boolean) => void;
+  idleToast?: IdleGapToastNotice | null;
+  onOverrideIdleAsRest?: (setId: string) => void;
+  onDismissIdleToast?: () => void;
   notificationState?: RestTimerState | null;
   onEnableNotifications?: () => void;
   onUpdate: (draft: Draft) => void;
@@ -31,10 +42,15 @@ export function WorkoutUndoDock({
   removalKey,
   restSeconds,
   restLabel,
+  nextUpLabel,
+  isNewExercise,
   soundEnabled,
   reducedMotion,
   toastPaused,
   setToastPaused,
+  idleToast,
+  onOverrideIdleAsRest,
+  onDismissIdleToast,
   notificationState,
   onEnableNotifications,
   onUpdate,
@@ -135,13 +151,61 @@ export function WorkoutUndoDock({
                 <span className="workout-undo-timer" aria-hidden="true" />
               </m.div>
             ) : null}
+            {idleToast && !lastRemoval ? (
+              <m.div
+                className="workout-undo workout-idle-toast"
+                key={`idle:${idleToast.setId}`}
+                initial={reducedMotion ? false : { opacity: 0, y: 12, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={reducedMotion ? undefined : { opacity: 0, y: 10, scale: 0.97 }}
+                transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                role="status"
+              >
+                <span className="workout-undo-icon" aria-hidden="true">
+                  <Clock size={16} />
+                </span>
+                <div className="workout-undo-copy">
+                  <strong className="workout-undo-title">
+                    Пауза {idleToast.totalGapMin} мин учтена как простой
+                  </strong>
+                  <span className="workout-undo-sub">
+                    +{idleToast.idleMin} мин вычтено из активного времени
+                  </span>
+                </div>
+                <div className="workout-undo-actions">
+                  {onOverrideIdleAsRest ? (
+                    <button
+                      type="button"
+                      className="workout-undo-btn"
+                      onClick={() => onOverrideIdleAsRest(idleToast.setId)}
+                    >
+                      <span>Засчитать как отдых</span>
+                    </button>
+                  ) : null}
+                  {onDismissIdleToast ? (
+                    <button
+                      type="button"
+                      className="workout-undo-close"
+                      aria-label="Скрыть уведомление о простое"
+                      onClick={onDismissIdleToast}
+                    >
+                      <X size={15} aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+              </m.div>
+            ) : null}
           </AnimatePresence>
         </div>
         <WorkoutRestBar
           restUntil={draft.restUntil}
           pausedRest={draft.pausedRest}
+          restStartedAt={draft.restStartedAt}
+          restPlannedSec={draft.restPlannedSec}
           restSeconds={restSeconds}
           restLabel={restLabel}
+          nextUpLabel={nextUpLabel}
+          isNewExercise={isNewExercise}
           soundEnabled={soundEnabled}
           reducedMotion={reducedMotion}
           onShift={(seconds) => onUpdate(WorkoutRestTimer.shift(draft, seconds, Date.now()))}

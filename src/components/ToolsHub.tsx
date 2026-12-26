@@ -9,13 +9,20 @@ import {
   ChevronRight,
   Archive,
   Bell,
+  Sparkles,
 } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 
 export type ToolId =
-  "backup" | "plate" | "orm" | "bodyweight" | "warmup" | "deload" | "supplements" | "rest_notifications" | "settings";
+  "ai_coach" | "backup" | "plate" | "orm" | "bodyweight" | "warmup" | "deload" | "supplements" | "rest_notifications" | "settings";
 
 const groups = [
+  {
+    title: "Интеллект и план",
+    items: [
+      { id: "ai_coach", name: "ИИ-коуч (OpenUI)", hint: "Живые разборы, графики и планы тренировок", icon: Sparkles },
+    ],
+  },
   {
     title: "В зале",
     items: [

@@ -27,10 +27,12 @@ import { LaidV2Log } from "@tyaga-app/core/domain/LaidV2Log";
 import { LaidV2Progression } from "@tyaga-app/core/domain/LaidV2Progression";
 import { LivePrDetector } from "@tyaga-app/core/domain/LivePrDetector";
 import { ManualSetEdits } from "@tyaga-app/core/domain/ManualSetEdits";
+import { OneRepMaxFormulas } from "@tyaga-app/core/domain/OneRepMaxFormulas";
 import { PreviousSets } from "@tyaga-app/core/domain/PreviousSets";
 import { ProgressionEngine, toProgressionInventory } from "@tyaga-app/core/domain/ProgressionEngine";
 import type { MissingField } from "@tyaga-app/core/domain/SetCompleteness";
 import { SetPropagation, type SetFollowers } from "@tyaga-app/core/domain/SetPropagation";
+import { SessionTelemetry } from "@tyaga-app/core/domain/SessionTelemetry";
 import { SmartRestPlanner } from "@tyaga-app/core/domain/SmartRestPlanner";
 import { ExerciseAvoidStore, type AvoidReason, type SwapScope } from "@tyaga-app/core/domain/SubstitutionPolicy";
 import { WorkoutDiscard } from "@tyaga-app/core/domain/WorkoutDiscard";
@@ -68,7 +70,7 @@ import { WorkoutHeader } from "./workout/WorkoutHeader";
 import { WorkoutAutoDuration } from "./workout/WorkoutLiveClock";
 import { WorkoutModals } from "./workout/WorkoutModals";
 import { WorkoutSetRow } from "./workout/WorkoutSetRow";
-import { WorkoutUndoDock } from "./workout/WorkoutUndoDock";
+import { WorkoutUndoDock, type IdleGapToastNotice } from "./workout/WorkoutUndoDock";
 import {
   GYM_MODE_KEY,
   cardIdentityKey,
@@ -234,6 +236,17 @@ export default function WorkoutView({
   const [detrainingAppliedFor, setDetrainingAppliedFor] = useState<string | null>(null);
   const [detrainingDismissedFor, setDetrainingDismissedFor] = useState<string | null>(null);
   const [smartRestMeta, setSmartRestMeta] = useState<{ seconds: number; label: string } | null>(null);
+  const [idleToast, setIdleToast] = useState<IdleGapToastNotice | null>(null);
+  const timingProfile = useMemo(
+    () => SessionTelemetry.computeUserTimingProfile(history),
+    [history],
+  );
+
+  useEffect(() => {
+    if (!idleToast) return;
+    const id = setTimeout(() => setIdleToast(null), 6000);
+    return () => clearTimeout(id);
+  }, [idleToast]);
 
   useEffect(() => {
     if (!readOnly) return;
@@ -903,12 +916,102 @@ export default function WorkoutView({
     if (isLaidTopLift && activeLaidPlan && activeLaidPlan.heavy.weightKg !== activeLaidPlan.work.weightKg) {
       return null;
     }
-    const workingSetsAll = entry.sets.filter((s) => !s.warmup);
-    const firstDone = workingSetsAll.find((s) => s.done && s.reps > 0);
+
+    // Проверка на холодную паузу >=15 мин перед тяжёлым подходом -> предложить 1 реактивационный сет (Блок 3.3)
+    const workingSetsAll = entry.sets.filter((s) => !s.warmup && s.kind !== "reactivation");
+    const doneWorkingSets = workingSetsAll.filter((s) => s.done && s.reps > 0);
     const remainingUndone = workingSetsAll.filter((s) => !s.done && !s.droppedBy);
-    if (!firstDone || remainingUndone.length === 0) return null;
+    if (!doneWorkingSets.length || remainingUndone.length === 0) return null;
+
+    if (!draft.editing && !manualClock) {
+      const lastDoneAny = w.exercises
+        .flatMap((ex) => ex.sets)
+        .filter((s) => s.done && (s.timing?.completedAtMs ?? s.laidV2?.endedAt))
+        .reduce((max, s) => Math.max(max, s.timing?.completedAtMs ?? s.laidV2?.endedAt ?? 0), 0);
+      const nextWorking = remainingUndone[0];
+      const hasRecentReactivation = entry.sets.some(
+        (s) => s.kind === "reactivation" && !s.done,
+      );
+      if (lastDoneAny > 0 && !hasRecentReactivation) {
+        const gapSec = Math.floor((Date.now() - lastDoneAny) / 1000);
+        const reactKey = `${w.id}:react:${ei}:${nextWorking.id}`;
+        if (!dismissedAutoreg[reactKey]) {
+          const bestHist1Rm = prDetector.bestBefore(entry.exerciseId);
+          const curEst1Rm =
+            doneWorkingSets[0]?.weight > 0 && doneWorkingSets[0]?.reps > 0
+              ? OneRepMaxFormulas.anchoredE1rm(
+                  doneWorkingSets[0].weight,
+                  doneWorkingSets[0].reps + (LaidV2Log.effectiveRir(doneWorkingSets[0]) ?? 2),
+                )
+              : null;
+          const reactAdvice = SessionTelemetry.checkReactivation({
+            gapSec,
+            nextExercise: exercise,
+            nextSet: nextWorking,
+            estimated1RmKg: bestHist1Rm ?? curEst1Rm,
+          });
+          if (reactAdvice?.recommended) {
+            return (
+              <div className="intra-autoreg-bar status-cold_gap" role="status">
+                <span>{reactAdvice.message}</span>
+                <div className="intra-autoreg-actions">
+                  <button
+                    type="button"
+                    className="button secondary intra-autoreg-apply"
+                    onClick={() => {
+                      const nextIdx = entry.sets.findIndex((s) => s.id === nextWorking.id);
+                      const reactSet: SetEntry = {
+                        ...makeSets(1, reactAdvice.suggestedWeightKg, reactAdvice.suggestedReps, 4)[0],
+                        warmup: true,
+                        kind: "reactivation",
+                      };
+                      const nextSets = [...entry.sets];
+                      nextSets.splice(nextIdx < 0 ? 0 : nextIdx, 0, reactSet);
+                      patchExercise(ei, { sets: nextSets });
+                      setDismissedAutoreg((prev) => ({ ...prev, [reactKey]: true }));
+                      onToast?.(
+                        reactAdvice.suggestedWeightKg > 0
+                          ? `Добавлена реактивация: ${reactAdvice.suggestedWeightKg} кг × ${reactAdvice.suggestedReps}`
+                          : `Добавлена реактивация: ${reactAdvice.suggestedReps} повт. без отягощения`,
+                      );
+                    }}
+                  >
+                    Добавить реактивацию
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-button intra-autoreg-dismiss"
+                    aria-label="Скрыть подсказку"
+                    onClick={() => setDismissedAutoreg((prev) => ({ ...prev, [reactKey]: true }))}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            );
+          }
+        }
+      }
+    }
+
+    // Оцениваем последний выполненный рабочий подход (1..N) с учётом фактического отдыха (Блок 1.3)
+    const firstDone = doneWorkingSets[0];
+    const latestDone = doneWorkingSets[doneWorkingSets.length - 1];
+    const setNumber = doneWorkingSets.length;
+    const prevDone = setNumber >= 2 ? doneWorkingSets[setNumber - 2] : null;
+    const latestRir = LaidV2Log.effectiveRir(latestDone);
     const firstDoneRir = LaidV2Log.effectiveRir(firstDone);
-    const autoregKey = `${w.id}:${ei}:${firstDone.id}:${firstDone.reps}:${firstDoneRir ?? "n"}`;
+    const prevRir = prevDone ? LaidV2Log.effectiveRir(prevDone) : null;
+    const restClass = latestDone.timing?.restClass;
+    const actualRestSec = latestDone.timing?.effectiveRestSec ?? null;
+    const plannedRestSec =
+      latestDone.timing?.plannedRestSec ??
+      SessionTelemetry.plannedRestSeconds(exercise, latestDone, {
+        fallbackSeconds: restSeconds,
+        inDeload,
+      });
+
+    const autoregKey = `${w.id}:${ei}:${latestDone.id}:${latestDone.reps}:${latestRir ?? "n"}:${restClass ?? "u"}`;
     if (dismissedAutoreg[autoregKey]) return null;
 
     const targetReps =
@@ -919,79 +1022,182 @@ export default function WorkoutView({
 
     const plannedWeight =
       spec.loadMode === "assisted_bodyweight"
-        ? (remainingUndone[0].assistanceKg ?? firstDone.assistanceKg ?? 0)
-        : remainingUndone[0].weight || firstDone.weight;
+        ? (remainingUndone[0].assistanceKg ?? latestDone.assistanceKg ?? 0)
+        : remainingUndone[0].weight || latestDone.weight;
     const inv = toProgressionInventory(GymInventoryStore.read(accountId));
     const fallbackBw = readFallbackBodyweight();
-    const targetRirFromPlan = LaidV2Log.target(firstDone)?.rir;
-    const adj = IntraSessionAutoregulator.evaluate({
+    const targetRirFromPlan = LaidV2Log.target(latestDone)?.rir;
+
+    // Проверяем боль в суставе для блокировки автоподъёма веса (P0 JointGuard)
+    const nowMs = Date.now();
+    const painLogs = JointPainStore.read(undefined, nowMs, accountId);
+    const hasJointPain =
+      painLogs.length > 0 &&
+      new JointGuardEngine().evaluateExerciseSafety(
+        entry.exerciseId,
+        painLogs,
+        biomechanicsProfile.longLevers,
+        nowMs,
+      ).action !== "allow";
+
+    // Подсчёт последовательных спадов при нормальном отдыхе (для гистерезиса на k >= 2)
+    let consecutiveFatigueDrops = 0;
+    if (setNumber >= 3 && prevDone) {
+      const prevRestClass = prevDone.timing?.restClass;
+      if (prevRestClass !== "short" && prevRestClass !== "cold_gap") {
+        const prevRirVal = LaidV2Log.effectiveRir(prevDone) ?? (targetRirFromPlan ?? 2);
+        const bwEst = entry.bodyMassKg ?? fallbackBw ?? 75;
+        const prevExpected = OneRepMaxFormulas.anchoredE1rm(
+          spec.loadMode === "assisted_bodyweight"
+            ? Math.max(5, bwEst - (firstDone.assistanceKg ?? plannedWeight))
+            : Math.max(1, firstDone.weight || plannedWeight),
+          Math.max(1, firstDone.reps + (firstDoneRir ?? targetRirFromPlan ?? 2)),
+        );
+        const prevActual = OneRepMaxFormulas.anchoredE1rm(
+          spec.loadMode === "assisted_bodyweight"
+            ? Math.max(5, bwEst - (prevDone.assistanceKg ?? plannedWeight))
+            : Math.max(1, prevDone.weight || plannedWeight),
+          Math.max(1, prevDone.reps + prevRirVal),
+        );
+        const prevDeltaPct = prevExpected > 0 ? ((prevActual - prevExpected) / prevExpected) * 100 : 0;
+        if (prevDeltaPct < -2.8) {
+          consecutiveFatigueDrops = 1;
+        }
+      }
+    }
+
+    const tier = SessionTelemetry.classifyTier(exercise);
+    const adj = IntraSessionAutoregulator.evaluateV3({
       exerciseId: entry.exerciseId,
       isCompoundAxial: DeloadEngine.axialLoadMultiplier(exercise) >= 1.0,
+      tier,
       loadMode: spec.loadMode,
       bodyMassKg: entry.bodyMassKg ?? fallbackBw,
       plannedWeight,
       targetReps,
       targetRIR: targetRirFromPlan !== undefined ? targetRirFromPlan : 2,
-      actualReps: firstDone.reps,
-      actualRIR: firstDoneRir,
+      actualReps: latestDone.reps,
+      actualRIR: latestRir,
       remainingSetsCount: remainingUndone.length,
       inventory: inv,
+      setNumber,
+      baseWeight:
+        spec.loadMode === "assisted_bodyweight"
+          ? (firstDone.assistanceKg ?? plannedWeight)
+          : (firstDone.weight || plannedWeight),
+      baseReps: setNumber === 1 ? targetReps : firstDone.reps,
+      baseRIR: setNumber === 1 ? (targetRirFromPlan ?? 2) : firstDoneRir,
+      prevRIR: prevRir,
+      actualRestSec,
+      plannedRestSec,
+      restClass,
+      consecutiveFatigueDrops,
+      hasJointPain,
+      isCircuit: Boolean(entry.supersetId) && w.exercises.filter((x) => x.supersetId === entry.supersetId).length >= 3,
     });
     if (!adj.shouldNotify || (inDeload && adj.status === "high_performance")) {
       return null;
     }
 
+    const nextUndone = remainingUndone[0];
+    const isRestOnlyAdvice = adj.status === "short_rest" || (adj.extraRestSec !== undefined && adj.loadDropPct === 0);
+    const isInfoOnly = adj.status === "super_long_guard" || adj.status === "cold_gap";
+
     return (
       <div className={`intra-autoreg-bar status-${adj.status}`} role="status">
         <span>{adj.messageShort}</span>
         <div className="intra-autoreg-actions">
-          <button
-            type="button"
-            className="button secondary intra-autoreg-apply"
-            onClick={() => {
-              let nextSets = entry.sets.map((s) => {
-                if (s.warmup || s.done || s.droppedBy) return s;
-                if (s.laidV2?.plan) {
-                  return LaidV2Log.mod(
-                    entry,
-                    s,
-                    {
-                      loadKg: adj.adjustedWeight,
-                      ...(adj.repCap !== null && s.reps > adj.repCap ? { reps: adj.repCap } : {}),
-                    },
-                    "adjusted",
+          {isRestOnlyAdvice && adj.recommendedRestSec ? (
+            <>
+              <button
+                type="button"
+                className="button secondary intra-autoreg-apply"
+                onClick={() => {
+                  update(
+                    WorkoutRestTimer.ensureMinimum(draft, adj.recommendedRestSec!, Date.now(), {
+                      exerciseId: entry.exerciseId,
+                      setId: nextUndone.id,
+                    }),
                   );
-                }
-                const updated = LaidV2Log.withLoad(entry, s, adj.adjustedWeight);
-                return {
-                  ...updated,
-                  ...(adj.repCap !== null && s.reps > adj.repCap ? { reps: adj.repCap } : {}),
-                };
-              });
-              if (adj.dropLastSet) {
-                for (let idx = nextSets.length - 1; idx >= 0; idx--) {
-                  if (
-                    !nextSets[idx].warmup &&
-                    !nextSets[idx].done &&
-                    !nextSets[idx].laidV2?.startedAt &&
-                    !nextSets[idx].droppedBy
-                  ) {
-                    nextSets = nextSets.map((s, j) =>
-                      j === idx ? { ...s, done: false, droppedBy: "stop_set" as const } : s,
+                  setDismissedAutoreg((prev) => ({ ...prev, [autoregKey]: true }));
+                  onToast?.(`Пауза увеличена до ${SmartRestPlanner.formatShort(adj.recommendedRestSec!)}`);
+                }}
+              >
+                Отдых {SmartRestPlanner.formatShort(adj.recommendedRestSec)}
+              </button>
+              {adj.rushAlternative ? (
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() => {
+                    const alt = adj.rushAlternative!;
+                    const nextSets = entry.sets.map((s) => {
+                      if (s.warmup || s.done || s.droppedBy || s.kind === "reactivation") return s;
+                      const updated =
+                        alt.adjustedWeight !== undefined ? LaidV2Log.withLoad(entry, s, alt.adjustedWeight) : s;
+                      return {
+                        ...updated,
+                        ...(alt.repCap !== undefined && s.reps > alt.repCap ? { reps: alt.repCap } : {}),
+                      };
+                    });
+                    patchExercise(ei, { sets: nextSets });
+                    setDismissedAutoreg((prev) => ({ ...prev, [autoregKey]: true }));
+                  }}
+                >
+                  {adj.rushAlternative.label}
+                </button>
+              ) : null}
+            </>
+          ) : !isInfoOnly ? (
+            <button
+              type="button"
+              className="button secondary intra-autoreg-apply"
+              onClick={() => {
+                let nextSets = entry.sets.map((s) => {
+                  if (s.warmup || s.done || s.droppedBy || s.kind === "reactivation") return s;
+                  if (s.laidV2?.plan) {
+                    return LaidV2Log.mod(
+                      entry,
+                      s,
+                      {
+                        loadKg: adj.adjustedWeight,
+                        ...(adj.repCap !== null && s.reps > adj.repCap ? { reps: adj.repCap } : {}),
+                      },
+                      "adjusted",
                     );
-                    break;
+                  }
+                  const updated = LaidV2Log.withLoad(entry, s, adj.adjustedWeight);
+                  return {
+                    ...updated,
+                    ...(adj.repCap !== null && s.reps > adj.repCap ? { reps: adj.repCap } : {}),
+                  };
+                });
+                if (adj.dropLastSet) {
+                  for (let idx = nextSets.length - 1; idx >= 0; idx--) {
+                    if (
+                      !nextSets[idx].warmup &&
+                      nextSets[idx].kind !== "reactivation" &&
+                      !nextSets[idx].done &&
+                      !nextSets[idx].laidV2?.startedAt &&
+                      !nextSets[idx].droppedBy
+                    ) {
+                      nextSets = nextSets.map((s, j) =>
+                        j === idx ? { ...s, done: false, droppedBy: "stop_set" as const } : s,
+                      );
+                      break;
+                    }
                   }
                 }
-              }
-              patchExercise(ei, { sets: nextSets });
-              setDismissedAutoreg((prev) => ({ ...prev, [autoregKey]: true }));
-              onToast?.(
-                `${spec.loadMode === "assisted_bodyweight" ? `Применено: помощь ${adj.adjustedWeight} кг` : `Применено: ${adj.adjustedWeight} кг`}${adj.dropLastSet ? " · −1 подход" : ""}.`,
-              );
-            }}
-          >
-            Применить
-          </button>
+                patchExercise(ei, { sets: nextSets });
+                setDismissedAutoreg((prev) => ({ ...prev, [autoregKey]: true }));
+                onToast?.(
+                  `${spec.loadMode === "assisted_bodyweight" ? `Применено: помощь ${adj.adjustedWeight} кг` : `Применено: ${adj.adjustedWeight} кг`}${adj.dropLastSet ? " · −1 подход" : ""}.`,
+                );
+              }}
+            >
+              Применить
+            </button>
+          ) : null}
           <button
             type="button"
             className="icon-button intra-autoreg-dismiss"
@@ -1220,6 +1426,99 @@ export default function WorkoutView({
       !draft.editing && !draft.manualDuration && draft.restored === true && draft.clock.runningSince === null;
 
     const now = Date.now();
+    // Универсальная запись персистентной временной метки на каждом выполненном подходе (Блок 1.2 + Блок 3.1)
+    if (!draft.editing && !manualClock) {
+      if (patch.done === true) {
+        const existingTiming = targetSet.timing;
+        patch = {
+          ...patch,
+          timing: {
+            startedAtMs: existingTiming?.startedAtMs ?? targetSet.laidV2?.startedAt ?? null,
+            completedAtMs: now,
+            estimatedWorkSec: existingTiming?.estimatedWorkSec ?? 30,
+            plannedRestSec: effectiveRest,
+            localRestSec: null,
+            systemicRestSec: null,
+            effectiveRestSec: null,
+            overtimeSec: 0,
+            restRatio: null,
+            restClass: "unknown",
+            reliability: "passive_reliable",
+            restConfidence: 1.0,
+            idleGapTrimmedSec: 0,
+            userOverrodeIdleAsRest: draft.idleOverrides?.[targetSet.id] ?? false,
+          },
+        };
+      } else if (patch.done === false && targetSet.timing) {
+        patch = { ...patch, timing: undefined };
+      }
+    }
+
+    const rawUpdatedExercises = w.exercises.map((e, i) =>
+      i === ei
+        ? {
+            ...e,
+            sets: propagate
+              ? SetPropagation.apply(
+                  e.sets,
+                  si,
+                  isLaidV2 && "rir" in patch
+                    ? (() => {
+                        const { rir: _rir, ...nonRir } = patch;
+                        return nonRir;
+                      })()
+                    : patch,
+                  followersRef.current,
+                ).map((s, j) => (j === si && isLaidV2 ? { ...s, ...patch } : s))
+              : e.sets.map((s, j) => (j === si ? { ...s, ...patch } : s)),
+          }
+        : e,
+    );
+
+    let finalExercises = rawUpdatedExercises;
+    let computedSummary = w.sessionTiming;
+    const affectsTelemetry =
+      "done" in patch ||
+      (targetSet.done &&
+        ("reps" in patch ||
+          "rir" in patch ||
+          "weight" in patch ||
+          "assistanceKg" in patch ||
+          "durationSeconds" in patch ||
+          "kind" in patch));
+    if (!draft.editing && !manualClock && affectsTelemetry) {
+      const telemetry = SessionTelemetry.computeSessionTiming(
+        { ...w, exercises: rawUpdatedExercises },
+        {
+          sessionStartedAtMs: draft.startedAt,
+          sessionFinishedAtMs: now,
+          fallbackRestSec: restSeconds,
+          inDeload,
+          bodyweightTrendKg: readFallbackBodyweight(),
+          manualPauses: draft.manualPauses,
+          idleOverrides: draft.idleOverrides,
+        },
+      );
+      finalExercises = telemetry.exercises;
+      computedSummary = telemetry.summary ?? undefined;
+
+      // Если на только что отмеченном подходе автоматически отсекся простой (> T_idle),
+      // показываем тихий обратимый тост (без блокирующего окна).
+      if (patch.done === true) {
+        const updatedSet = finalExercises[ei]?.sets[si];
+        const seg = telemetry.summary?.idleSegments.find(
+          (s) => s.beforeSetId === targetSet.id && !s.overriddenByUser && s.classifiedIdleSec >= 60,
+        );
+        if (updatedSet?.timing && seg) {
+          setIdleToast({
+            setId: targetSet.id,
+            totalGapMin: Math.max(1, Math.round(seg.totalGapSec / 60)),
+            idleMin: Math.max(1, Math.round(seg.classifiedIdleSec / 60)),
+          });
+        }
+      }
+    }
+
     const nextDraft = patch.done
       ? WorkoutRestTimer.start(
           draft,
@@ -1240,26 +1539,8 @@ export default function WorkoutView({
         : {}),
       workout: {
         ...w,
-        exercises: w.exercises.map((e, i) =>
-          i === ei
-            ? {
-                ...e,
-                sets: propagate
-                  ? SetPropagation.apply(
-                      e.sets,
-                      si,
-                      isLaidV2 && "rir" in patch
-                        ? (() => {
-                            const { rir: _rir, ...nonRir } = patch;
-                            return nonRir;
-                          })()
-                        : patch,
-                      followersRef.current,
-                    ).map((s, j) => (j === si && isLaidV2 ? { ...s, ...patch } : s))
-                  : e.sets.map((s, j) => (j === si ? { ...s, ...patch } : s)),
-              }
-            : e,
-        ),
+        exercises: finalExercises,
+        ...(computedSummary ? { sessionTiming: computedSummary } : {}),
       },
     });
     return next;
@@ -1381,20 +1662,32 @@ export default function WorkoutView({
   };
 
   const manualClock = BackdatedWorkout.manualDuration(draft, settings.timeZone);
-  const toggleSessionClock = () =>
-    update(
-      draft.clock.runningSince === null
-        ? {
-            ...draft,
-            manualDuration: false,
-            restored: false,
-            clock: {
-              elapsedMs: draft.manualDuration ? w.duration * 60000 : draft.clock.elapsedMs,
-              runningSince: Date.now(),
-            },
-          }
-        : checkpointDraft(draft, Date.now(), true),
-    );
+  const toggleSessionClock = () => {
+    const now = Date.now();
+    const existingPauses = draft.manualPauses ?? [];
+    if (draft.clock.runningSince === null) {
+      // Закрываем открытый ручной интервал паузы
+      const nextPauses = existingPauses.map((p, idx) =>
+        idx === existingPauses.length - 1 && p.endedAtMs === null ? { ...p, endedAtMs: now } : p,
+      );
+      update({
+        ...draft,
+        manualDuration: false,
+        restored: false,
+        ...(nextPauses.length ? { manualPauses: nextPauses } : {}),
+        clock: {
+          elapsedMs: draft.manualDuration ? w.duration * 60000 : draft.clock.elapsedMs,
+          runningSince: now,
+        },
+      });
+    } else {
+      const paused = checkpointDraft(draft, now, true);
+      update({
+        ...paused,
+        manualPauses: [...existingPauses, { startedAtMs: now, endedAtMs: null }].slice(-60),
+      });
+    }
+  };
 
   const dateField = (panel = false) => (
     <label>
@@ -1413,35 +1706,83 @@ export default function WorkoutView({
     </label>
   );
 
-  const estimatedMinutes = (() => {
-    const sets = w.exercises.flatMap((e) => e.sets);
-    const done = sets.filter((s) => s.done);
-    const sample = done.length > 0 ? done : sets;
-    const work = sample.filter((s) => !s.warmup).length;
-    const warm = sample.filter((s) => s.warmup).length;
-    return Math.max(10, Math.round(work * 3 + warm * 1.5));
-  })();
+  const estimatedMinutes = SessionTelemetry.estimateWorkoutDuration(w.exercises, timingProfile, {
+    fallbackRestSec: restSeconds,
+    inDeload,
+  }).expectedMin;
+
+  const toggleIdleSegmentOverride = (setId: string, overrideAsRest: boolean) => {
+    const nextOverrides = { ...(draft.idleOverrides ?? {}), [setId]: overrideAsRest };
+    const telemetry = SessionTelemetry.computeSessionTiming(w, {
+      sessionStartedAtMs: draft.startedAt,
+      sessionFinishedAtMs: Date.now(),
+      fallbackRestSec: restSeconds,
+      inDeload,
+      bodyweightTrendKg: readFallbackBodyweight(),
+      manualPauses: draft.manualPauses,
+      idleOverrides: nextOverrides,
+    });
+    update({
+      ...draft,
+      idleOverrides: nextOverrides,
+      workout: {
+        ...w,
+        exercises: telemetry.exercises,
+        ...(telemetry.summary ? { sessionTiming: telemetry.summary } : {}),
+      },
+    });
+    onToast?.(overrideAsRest ? "Пауза засчитана как отдых" : "Пауза перенесена в простои");
+  };
 
   const durationField = (panel = false) =>
     panel && !draft.editing ? (
-      <label>
-        Длительность, мин
-        <input
-          aria-label="Длительность записи, минуты"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={1440}
-          disabled={saving}
-          value={draft.manualDuration ? w.duration : ""}
-          placeholder={`Авто · ~${estimatedMinutes}`}
-          onChange={(e) => {
-            const { value, valueAsNumber } = e.currentTarget;
-            if (value && (!Number.isInteger(valueAsNumber) || valueAsNumber < 1 || valueAsNumber > 1440)) return;
-            update({ ...draft, manualDuration: !!value, workout: { ...w, duration: value ? valueAsNumber : 0 } });
-          }}
-        />
-      </label>
+      <>
+        <label>
+          Длительность, мин
+          <input
+            aria-label="Длительность записи, минуты"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={1440}
+            disabled={saving}
+            value={draft.manualDuration ? w.duration : ""}
+            placeholder={`Авто · ~${estimatedMinutes}`}
+            onChange={(e) => {
+              const { value, valueAsNumber } = e.currentTarget;
+              if (value && (!Number.isInteger(valueAsNumber) || valueAsNumber < 1 || valueAsNumber > 1440)) return;
+              update({ ...draft, manualDuration: !!value, workout: { ...w, duration: value ? valueAsNumber : 0 } });
+            }}
+          />
+        </label>
+        {w.sessionTiming && w.sessionTiming.idleSegments.length > 0 ? (
+          <div className="workout-idle-segments-panel" role="group" aria-label="Паузы и простои">
+            <span className="workout-idle-segments-title">Обнаруженные паузы</span>
+            {w.sessionTiming.idleSegments.map((seg) => {
+              const targetId = seg.beforeSetId ?? seg.afterSetId;
+              const gapMin = Math.max(1, Math.round(seg.totalGapSec / 60));
+              const idleMin = Math.max(1, Math.round(seg.classifiedIdleSec / 60));
+              return (
+                <div key={`${seg.afterSetId}:${targetId}`} className="workout-idle-segment-row">
+                  <span>
+                    {gapMin} мин пауза ·{" "}
+                    {seg.overriddenByUser ? "засчитана как отдых" : `${idleMin} мин в простоях`}
+                  </span>
+                  {seg.beforeSetId ? (
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => toggleIdleSegmentOverride(seg.beforeSetId!, !seg.overriddenByUser)}
+                    >
+                      {seg.overriddenByUser ? "Убрать в простой" : "Засчитать как отдых"}
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+      </>
     ) : (
       <WorkoutAutoDuration
         draft={draft}
@@ -1678,7 +2019,7 @@ export default function WorkoutView({
               return (
                 <div className="workout-mode-row">
                   <span className="cockpit-mode-status" aria-hidden="true">
-                    {w.exercises.length} упр. · {pct}% выполнено
+                    {w.exercises.length} упр. · {pct}%
                   </span>
                   <div className="workout-mode-controls">
                     {completedCards.length > 0 ? (
@@ -1749,10 +2090,11 @@ export default function WorkoutView({
             selected={gymSetId}
             onSelect={selectGymSet}
             editor={({ entry, exerciseIndex, setIndex }) => renderSet(entry, exerciseIndex, setIndex, true)}
-            headerExtra={({ entry, exerciseIndex }) => (
+            headerExtra={({ entry, exerciseIndex, set }) => (
               <WorkoutGymExtras
                 entry={entry}
                 exerciseIndex={exerciseIndex}
+                currentSet={set}
                 readOnly={readOnly}
                 accountId={accountId}
                 notesRevision={notesRevision}
@@ -1766,6 +2108,8 @@ export default function WorkoutView({
                 renderDdpGoalLine={renderDdpGoalLine}
                 renderIntraAutoregBar={renderIntraAutoregBar}
                 onOpenHistory={(ei, targetEntry) => setHistoryTarget({ ei, entry: targetEntry })}
+                onOpenPlateCalc={(weight, idx) => setPlateCalcTarget({ weight, ei: idx })}
+                onOpenSwap={(idx, ex) => setSwapTarget({ ei: idx, exercise: ex })}
                 onSetEditingNote={setEditingNote}
                 onSavePinnedNote={savePinnedNote}
                 onPatchExercise={patchExercise}
@@ -1859,10 +2203,37 @@ export default function WorkoutView({
         removalKey={removalKey}
         restSeconds={smartRestMeta?.seconds ?? restSeconds}
         restLabel={smartRestMeta?.label}
+        nextUpLabel={(() => {
+          const nextPos = flow.current(draft.restFocus?.setId ?? gymSetId);
+          if (!nextPos || nextPos.set.done) return null;
+          const weightPart = nextPos.set.weight > 0 ? ` · ${fmt(nextPos.set.weight)} кг` : "";
+          return `Дальше: ${entryName(nextPos.entry)}${weightPart}`;
+        })()}
+        isNewExercise={(() => {
+          if (!draft.restFocus?.exerciseId) return false;
+          let latestMs = 0;
+          let latestExId: string | null = null;
+          for (const ex of w.exercises) {
+            for (const s of ex.sets) {
+              const ms = s.timing?.completedAtMs ?? s.laidV2?.endedAt ?? 0;
+              if (s.done && ms >= latestMs) {
+                latestMs = ms;
+                latestExId = ex.exerciseId;
+              }
+            }
+          }
+          return Boolean(latestExId && latestExId !== draft.restFocus.exerciseId);
+        })()}
         soundEnabled={soundEnabled}
         reducedMotion={reducedMotion}
         toastPaused={toastPaused}
         setToastPaused={setToastPaused}
+        idleToast={idleToast}
+        onOverrideIdleAsRest={(setId) => {
+          toggleIdleSegmentOverride(setId, true);
+          setIdleToast(null);
+        }}
+        onDismissIdleToast={() => setIdleToast(null)}
         notificationState={notificationState}
         onEnableNotifications={async () => {
           try {

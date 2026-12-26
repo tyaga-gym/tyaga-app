@@ -336,7 +336,7 @@ for (const size of SIZES) {
   });
 }
 
-test("R04-REQ06: калькуляторы без десятичной точки; 1ПМ 77,5 × 8 по умолчанию 98,2 (Эпли), как в «Зале рекордов»; поле «Вес, кг» с запятой", async ({ page }) => {
+test("R04-REQ06: калькуляторы без десятичной точки; 1ПМ 77,5 × 8 по умолчанию 99,2 (Anchored Exp), как в «Зале рекордов»; поле «Вес, кг» с запятой", async ({ page }) => {
   await round01Fixture(page);
   await openTool(page, "Калькулятор блинов");
   await page.getByRole("button", { name: "Минус 2,5 кг", exact: true }).click();
@@ -347,9 +347,9 @@ test("R04-REQ06: калькуляторы без десятичной точки
   await openTool(page, "Калькулятор 1ПМ");
   const weight = page.getByLabel("Рабочий вес, кг", { exact: true });
   await weight.fill("77.5");
-  await expect(page.locator(".orm-hero-digits")).toHaveText("98,2");
-  await expect(page.locator(".formula-primary")).toContainText("Epley (основная): 98,2 кг");
-  await expect(page.locator(".orm-formula-note")).toContainText("Основная формула в приложении — Эпли");
+  await expect(page.locator(".orm-hero-digits")).toHaveText("99,2");
+  await expect(page.locator(".formula-primary")).toContainText("Anchored Exp (основная): 99,2 кг");
+  await expect(page.locator(".orm-formula-note")).toContainText("Основная формула в приложении — Anchored Exponential");
   await expect(page.locator(".orm-formula-note")).toContainText("«Зал личных рекордов»"); // QA-R04-06: как называется раздел на экране
   await expect(page.getByRole("dialog")).not.toContainText(/\d\.\d/);
   await page.keyboard.press("Escape");
@@ -364,13 +364,13 @@ test("R04-REQ06: калькуляторы без десятичной точки
   await expect(page.getByLabel("Вес, кг", { exact: true })).toHaveValue("80,6");
 });
 
-test("R04-REQ06: «Зал рекордов» считает 77,5 × 8 так же, как калькулятор (98,2 кг)", async ({ page }) => {
+test("R04-REQ06: «Зал рекордов» считает 77,5 × 8 так же, как калькулятор (99,2 кг)", async ({ page }) => {
   const { doneWorkout } = await import("./fixtures/round01");
   const w = doneWorkout("Грудь", "2026-11-03", [["bench", 77.5, 8, 1]]);
   await round01Fixture(page, { workouts: [w] });
   await nav(page, "Прогресс").click();
   await page.getByRole("tab", { name: "Сила", exact: true }).click();
-  await expect(page.getByText(/98,2/).first()).toBeVisible();
+  await expect(page.getByText(/99,2/).first()).toBeVisible();
 });
 
 for (const size of SIZES) {

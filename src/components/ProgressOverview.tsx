@@ -6,6 +6,9 @@ import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
 import { DateText } from "@tyaga-app/core/domain/DateText";
 import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
 import { CalendarDays, Dumbbell, Layers3, TrendingUp } from "lucide-react";
+import type { SupplementsState } from "@tyaga-app/core/domain/Supplements";
+import { useUnifiedAthleteState } from "../hooks/useUnifiedAthleteState";
+import { BodyweightStrengthCard } from "./BodyweightStrengthCard";
 import { JournalMarker } from "./JournalMarker";
 import TrainingCalendarCard from "./TrainingCalendarCard";
 import WeeklyTrendChart from "./WeeklyTrendChart";
@@ -73,6 +76,7 @@ export default function ProgressOverview({
   accountId,
   workouts,
   routines,
+  supplements,
   today,
   settings,
   bodyMassKg,
@@ -84,6 +88,7 @@ export default function ProgressOverview({
   accountId: string;
   workouts: Workout[];
   routines: Routine[];
+  supplements?: SupplementsState;
   today: string;
   settings: Settings;
   bodyMassKg: number | null;
@@ -95,6 +100,15 @@ export default function ProgressOverview({
   const [period, setPeriod] = useState<OverviewPeriod>("4w");
   const [compareOpen, setCompareOpen] = useState(false);
   const zone = settings.timeZone ?? browserTimeZone();
+  const athleteState = useUnifiedAthleteState({
+    workouts,
+    routines,
+    today,
+    timeZone: zone,
+    accountId,
+    supplements,
+    enabled: workouts.length > 0,
+  });
   const summary = useMemo(() => {
     const now = new Date();
     const days = Overview.days(period, workouts, zone, now, today);
@@ -281,6 +295,12 @@ export default function ProgressOverview({
       </div>
 
       <TrainingCalendarCard workouts={workouts} today={today} timeZone={zone} />
+
+      {athleteState &&
+      (athleteState.energy.trendWeightKg !== null ||
+        athleteState.energy.coupling.shortTerm.quadrant !== "INSUFFICIENT_DATA") ? (
+        <BodyweightStrengthCard state={athleteState} />
+      ) : null}
 
       <section className="progress-analysis-accordion" aria-label="Дополнительный анализ">
         <AnalysisSection title="Дополнительный анализ" initiallyOpen={openAnalysis}>

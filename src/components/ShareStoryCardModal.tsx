@@ -9,7 +9,7 @@ import { LivePrDetector } from "@tyaga-app/core/domain/LivePrDetector";
 import { WorkoutPreview } from "@tyaga-app/core/domain/WorkoutPreview";
 import type { Muscle } from "@tyaga-app/core/data/muscles";
 
-const DISPLAY = '"Sofia Sans Condensed", "Arial Narrow", sans-serif';
+const DISPLAY = '"Lora Variable", "Golos Text", Georgia, serif';
 const BODY = '"Golos Text", system-ui, sans-serif';
 const MONO = '"JetBrains Mono Variable", ui-monospace, monospace';
 const font = (weight: number, size: number, family = BODY) => `${weight} ${size}px ${family}`;

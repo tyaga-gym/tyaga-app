@@ -304,7 +304,7 @@ test("Domain fixes: AnalyticsFacts machine identity, RestorePlan signature, Biom
   const coach = SmartCoach.analyze([backW], [], "2026-11-22", "UTC", new Date("2026-11-22T12:00:00Z"));
   assert.equal(coach.overloadedMuscles.some((m) => m.muscle === "back"), false);
 
-  // 5. BodyweightTracker.getTrend clamps alpha > 1 so EMA never produces NaN
+  // 5. BodyweightTracker.getAdaptiveTrend returns finite Huber-EWMA points
   const bwStore = new Map<string, string>();
   const tracker = new BodyweightTracker("acc-t", "UTC", {
     getItem: (k: string) => bwStore.get(k) ?? null,
@@ -312,7 +312,7 @@ test("Domain fixes: AnalyticsFacts machine identity, RestorePlan signature, Biom
   });
   tracker.addEntry(80, "2026-11-01");
   tracker.addEntry(81, "2026-11-04");
-  const trend = tracker.getTrend(1.5);
+  const trend = tracker.getAdaptiveTrend();
   assert.ok(trend.every((p) => Number.isFinite(p.emaKg)));
 
   // 6. WorkoutUndo restores deleted set to exact exerciseIndex

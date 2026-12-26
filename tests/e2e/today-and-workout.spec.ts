@@ -106,7 +106,8 @@ test("Главная, чистые Инструменты и активная т
   await expect(page.locator(".wprev-body-svg")).toHaveCount(2);
   await expect(page.locator(".wprev-muscle-row").first()).toBeVisible();
   await page.setViewportSize({ width: 320, height: 640 });
-  expect(await overflow(page)).toBeLessThanOrEqual(1);
+  await expect(page.locator(".main-content")).toHaveCSS("margin-left", "0px");
+  await expect.poll(() => overflow(page)).toBeLessThanOrEqual(1);
   expect(await smallTargets(page)).toEqual([]);
   expect((await clipped(page, "main")).wide).toEqual([]);
   const brandBox = await page.locator(".mobile-brand .tyaga-symbol").boundingBox();

@@ -175,6 +175,7 @@ async function catalogStaleWhileRevalidate(request, event) {
 }
 
 const STATIC_ROOT_FILES = new Set([
+  "/theme-init.js",
   "/favicon.svg",
   "/manifest.webmanifest",
   "/apple-touch-icon.png",

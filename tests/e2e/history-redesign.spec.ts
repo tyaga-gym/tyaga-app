@@ -50,7 +50,7 @@ test("История: сводка, рекорды, итоги месяца, п�
   await expect(dialog.locator(".workout-detail-meta")).toContainText("пн, 9 ноября");
   await expect(dialog.getByRole("region", { name: "Сравнение с прошлой тренировкой" })).toContainText("С прошлой «Ноги» · 28 окт.");
   const squat = dialog.locator(".detail-exercise").first();
-  await expect(squat).toContainText("1ПМ ≈ 140 кг");
+  await expect(squat).toContainText("1ПМ ≈ 139 кг");
   await expect(squat.locator(".record-badge")).toHaveText("Рекорд");
   await expect(squat.locator(".detail-set.is-best")).toHaveCount(1);
   await expect(dialog.locator(".detail-sets").first()).toContainText("120 кг × 5");

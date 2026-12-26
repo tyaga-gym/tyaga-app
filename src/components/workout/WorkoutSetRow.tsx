@@ -25,6 +25,7 @@ import {
   type WorkoutExercise,
 } from "@tyaga-app/core/lib/model";
 import { ClearableNumberInput } from "../ClearableNumberInput";
+import { describeRir } from "../../features/workout/gymTelemetry";
 import { cycleSetKind, previousLabel, wrapSafe } from "./workoutViewHelpers";
 
 const setCheckFeedback = {
@@ -359,14 +360,30 @@ export function WorkoutSetRow({
           <button
             type="button"
             className={`set-kind ${set.kind || (set.warmup ? "warmup" : "normal")}`}
-            title="Тип подхода (обычный, разминка, дропсет, мио-повторы)"
-            aria-label={`Подход ${si + 1}: ${set.kind || (set.warmup ? "разминочный" : "рабочий")}. Нажми для переключения`}
+            title={
+              set.kind === "reactivation"
+                ? "Реактивационный подход (после долгой паузы)"
+                : "Тип подхода (обычный, разминка, дропсет, мио-повторы)"
+            }
+            aria-label={`Подход ${si + 1}: ${
+              set.kind === "reactivation"
+                ? "реактивационный"
+                : set.kind || (set.warmup ? "разминочный" : "рабочий")
+            }. Нажми для переключения`}
             onClick={(event) => {
               event.stopPropagation();
               onChangeSet(ei, si, cycleSetKind(set));
             }}
           >
-            {set.kind === "dropset" ? "D" : set.kind === "myorep" ? "M" : set.warmup ? "Р" : kindIndex + 1}
+            {set.kind === "reactivation"
+              ? "Р*"
+              : set.kind === "dropset"
+                ? "D"
+                : set.kind === "myorep"
+                  ? "M"
+                  : set.warmup
+                    ? "Р"
+                    : kindIndex + 1}
           </button>
         )}
         {(!gym || last) && (
@@ -409,6 +426,7 @@ export function WorkoutSetRow({
             }
             if (gym) lastGymMark.current = event.currentTarget;
             onNeeds(null);
+            if (!set.done && !gym) onActivateSet(null);
             const next = onChangeSet(ei, si, { done: !set.done });
             if (!set.done && (gym || gymSetId === set.id)) onSelectGymSet(next?.set.id ?? set.id);
           }}
@@ -493,17 +511,21 @@ export function WorkoutSetRow({
                 {!timed ? (
                   <div className="gym-thumb-rir">
                     <span className="gym-thumb-label">RIR</span>
-                    {[0, 1, 2, 3, 4].map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        className={`gym-thumb-rir-btn${set.rir === r ? " active" : ""}`}
-                        aria-pressed={set.rir === r}
-                        onClick={() => onChangeSet(ei, si, { rir: set.rir === r ? null : r }, true)}
-                      >
-                        {r}
-                      </button>
-                    ))}
+                    {[0, 1, 2, 3, 4].map((r) => {
+                      const tone = describeRir(r)?.tone;
+                      return (
+                        <button
+                          key={r}
+                          type="button"
+                          className={`gym-thumb-rir-btn${set.rir === r ? " active" : ""}`}
+                          data-rir-tone={tone}
+                          aria-pressed={set.rir === r}
+                          onClick={() => onChangeSet(ei, si, { rir: set.rir === r ? null : r }, true)}
+                        >
+                          {r}
+                        </button>
+                      );
+                    })}
                   </div>
                 ) : null}
               </div>

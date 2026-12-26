@@ -14,6 +14,22 @@ import type { Exercise, Muscle, MuscleLoad, Workout } from "@tyaga-app/core/lib/
 const EMPTY_WORKOUTS: Workout[] = [];
 const DEFAULT_OPTIONS = {};
 
+function mapLoadTone(ratio: number): string {
+  const raw = loadColor(ratio);
+  switch (raw) {
+    case "#363c3d":
+      return "var(--surface-3)";
+    case "#657b51":
+      return "color-mix(in oklab, var(--accent) 26%, var(--surface-3))";
+    case "#9dbd68":
+      return "color-mix(in oklab, var(--accent) 52%, var(--surface-3))";
+    case "#cafa64":
+      return "var(--accent)";
+    case "#e3b279":
+      return "var(--over)";
+  }
+}
+
 export default function BodyMap({
   loads,
   selected,
@@ -70,19 +86,19 @@ export default function BodyMap({
     if (!p) return fallback;
     if (exercise) {
       const r = presenter.exerciseRole(p, exercise);
-      if (r === "primary") return "#cafa64";
-      if (r === "assistant") return "#b6a1e8";
-      if (r === "stabilizer") return "#dfb385";
-      return !exercise.muscles.length ? fallback : "#303637";
+      if (r === "primary") return "var(--accent)";
+      if (r === "assistant") return "var(--stabilize)";
+      if (r === "stabilizer") return "var(--over)";
+      return !exercise.muscles.length ? fallback : "var(--surface-3)";
     }
     const act = presenter.activity(p);
     if (act.direct === 0 && act.assisting === 0 && act.stabilizing === 0) {
       const groupHasSubheads = p.zone === "chest" ? hasSubheadActivity.chest : p.zone === "shoulders" ? hasSubheadActivity.shoulders : false;
-      if (!groupHasSubheads && fallback !== "#2c3233" && fallback !== "#363c3d") {
+      if (!groupHasSubheads && fallback !== "var(--surface-3)") {
         return fallback;
       }
     }
-    return act ? loadColor(act.ratio) : "#2c3233";
+    return act ? mapLoadTone(act.ratio) : "var(--surface-3)";
   };
 
   return (
@@ -196,8 +212,8 @@ export default function BodyMap({
 
                 <path
                   d={atlas[view].outline}
-                  fill="#1b2021"
-                  stroke="#374140"
+                  fill="var(--surface-2)"
+                  stroke="var(--line-strong)"
                   strokeWidth="3"
                 />
 
@@ -218,17 +234,17 @@ export default function BodyMap({
                   const clickable = !!part && !compact;
                   const fill = exercise
                     ? role === "primary"
-                      ? "#cafa64"
+                      ? "var(--accent)"
                       : role === "assistant"
-                        ? "#b6a1e8"
+                        ? "var(--stabilize)"
                         : role === "stabilizer"
-                          ? "#dfb385"
-                          : "#303637"
+                          ? "var(--over)"
+                          : "var(--surface-3)"
                     : activity
-                      ? loadColor(activity.ratio)
+                      ? mapLoadTone(activity.ratio)
                       : data.slug === "head"
-                        ? "#434b4c"
-                        : "#2c3233";
+                        ? "var(--line-strong)"
+                        : "var(--surface-3)";
                   const paths = Object.values(data.path).flat();
                   const choose = () => {
                     if (!part) return;
@@ -245,7 +261,7 @@ export default function BodyMap({
                       key={data.slug}
                       className={`atlas-muscle ${active ? "selected" : ""} ${clickable ? "clickable" : ""}`}
                       fill={fill}
-                      stroke={active ? "#f0ffd9" : "#172021"}
+                      stroke={active ? "var(--text)" : "var(--surface)"}
                       strokeWidth={active ? 4.5 : 2.2}
                       role={clickable ? "button" : undefined}
                       tabIndex={clickable ? 0 : undefined}
@@ -341,7 +357,7 @@ export default function BodyMap({
                           <path
                             d="M 252 358 Q 306 355 362 352 Q 418 355 472 358"
                             fill="none"
-                            stroke="#172021"
+                            stroke="var(--surface)"
                             strokeWidth="2.5"
                             strokeLinecap="round"
                             pointerEvents="none"
@@ -349,7 +365,7 @@ export default function BodyMap({
                           <path
                             d="M 255 398 Q 308 400 362 402 Q 416 400 469 398"
                             fill="none"
-                            stroke="#172021"
+                            stroke="var(--surface)"
                             strokeWidth="2.5"
                             strokeLinecap="round"
                             pointerEvents="none"
@@ -441,7 +457,7 @@ export default function BodyMap({
                           <path
                             d="M 244 310 L 236 385"
                             fill="none"
-                            stroke="#172021"
+                            stroke="var(--surface)"
                             strokeWidth="2.2"
                             strokeLinecap="round"
                             pointerEvents="none"
@@ -449,7 +465,7 @@ export default function BodyMap({
                           <path
                             d="M 488 310 L 496 385"
                             fill="none"
-                            stroke="#172021"
+                            stroke="var(--surface)"
                             strokeWidth="2.2"
                             strokeLinecap="round"
                             pointerEvents="none"
@@ -541,7 +557,7 @@ export default function BodyMap({
                           <path
                             d="M 948 318 L 940 385"
                             fill="none"
-                            stroke="#172021"
+                            stroke="var(--surface)"
                             strokeWidth="2.2"
                             strokeLinecap="round"
                             pointerEvents="none"
@@ -549,7 +565,7 @@ export default function BodyMap({
                           <path
                             d="M 1218 318 L 1226 385"
                             fill="none"
-                            stroke="#172021"
+                            stroke="var(--surface)"
                             strokeWidth="2.2"
                             strokeLinecap="round"
                             pointerEvents="none"
@@ -656,15 +672,15 @@ export default function BodyMap({
       <div className="map-legend">
         {(exercise
           ? [
-              ["#cafa64", "Движители"],
-              ["#b6a1e8", "Помощь"],
-              ["#dfb385", "Стабилизация"],
+              ["var(--accent)", "Движители"],
+              ["var(--stabilize)", "Помощь"],
+              ["var(--over)", "Стабилизация"],
             ]
           : [
-              ["#363c3d", "Нет прямой работы"],
-              ["#9dbd68", "Ниже ориентира"],
-              ["#cafa64", "Ориентир"],
-              ["#e3b279", "Выше ориентира"],
+              ["var(--surface-3)", "Нет прямой работы"],
+              ["color-mix(in oklab, var(--accent) 46%, var(--surface-3))", "Ниже ориентира"],
+              ["var(--accent)", "Ориентир"],
+              ["var(--over)", "Выше ориентира"],
             ]
         ).map(([color, label]) => (
           <span key={label}>

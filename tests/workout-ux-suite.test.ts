@@ -190,7 +190,7 @@ test("AnatomyPresenter and BodyMap illuminate custom declaredZones while keeping
     ),
   );
   assert.match(infoHtml, /Отмеченные группы мышц/);
-  assert.match(infoHtml, /#cafa64/);
+  assert.match(infoHtml, /var\(--accent\)/);
 
   const weeklyMapHtml = renderToStaticMarkup(
     createElement(
@@ -204,7 +204,7 @@ test("AnatomyPresenter and BodyMap illuminate custom declaredZones while keeping
       }),
     ),
   );
-  assert.match(weeklyMapHtml, /#657b51/);
+  assert.match(weeklyMapHtml, /color-mix\(in oklab, var\(--accent\) 26%, var\(--surface-3\)\)/);
 });
 
 test("WorkoutGym renders D and M badges and type switcher without breaking existing aria-labels", () => {

@@ -516,14 +516,14 @@
   }
 
   .nut-field input:is(:user-invalid, .user-invalid-fallback) {
-    border-color: #ef4444;
-    background: color-mix(in oklab, #ef4444 9%, var(--bg-soft));
+    border-color: var(--danger);
+    background: color-mix(in oklab, var(--danger) 9%, var(--bg-soft));
   }
 
   .nut-field-error {
     font-size: 0.74rem;
     font-weight: 600;
-    color: #f87171;
+    color: var(--danger);
   }
 
   .nut-form-footer {

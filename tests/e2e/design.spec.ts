@@ -199,7 +199,7 @@ test("dashboard stays readable at phone, tablet and desktop widths", async ({
     expect(
       loaded,
       "кириллические начертания заголовка и интерфейса",
-    ).toEqual(expect.arrayContaining(["Sofia Sans Condensed", "Golos Text"]));
+    ).toEqual(expect.arrayContaining(["Lora Variable", "Golos Text"]));
     await expect(page.locator("html")).toHaveAttribute(
       "data-theme-accent",
       "ember",

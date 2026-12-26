@@ -3,17 +3,17 @@
   .routine-editor-exercises {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 6px;
   }
   .routine-editor-exercise {
     border: 1px solid var(--line);
     border-radius: 12px;
-    padding: 18px;
+    padding: 9px 14px;
     background: var(--surface);
   }
   .routine-editor-exercise h3 {
     font-size: 1rem;
-    margin-top: 5px;
+    margin-top: 2px;
   }
   .routine-editor-head {
     display: flex;
@@ -48,19 +48,19 @@
   .routine-fields {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 10px;
+    gap: 8px;
+    margin-top: 4px;
     align-items: end;
   }
   .routine-more {
-    margin-top: 10px;
+    margin-top: 2px;
   }
   .routine-more .form-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
   .routine-editor-exercise > label {
-    margin-top: 14px;
+    margin-top: 8px;
   }
   @media (max-width: 560px) {
     .routine-more .form-grid {

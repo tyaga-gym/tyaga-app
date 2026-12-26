@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Activity, ChevronDown, Flame, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { Activity, ChevronDown, Clock, ShieldCheck, Sparkles } from "lucide-react";
 import { WorkoutPreview, type PreviewMuscleImpact } from "@tyaga-app/core/domain/WorkoutPreview";
 import { fmt, localDate, type Muscle, type Workout } from "@tyaga-app/core/lib/model";
 import { useLiveClock, useStorageRevision } from "../lib/useNow";
@@ -66,18 +66,12 @@ export default function WorkoutPreviewCard({
               <Activity size={13} aria-hidden="true" />
               Осевая {analysis.axialBeforePct}% → {analysis.axialAfterPct}%
             </span>
-            {analysis.estimatedTonnageKg >= 400 ? (
+            {analysis.estMinutes > 0 ? (
               <span className="wprev-chip">
-                <Zap size={13} aria-hidden="true" />
-                ~{fmt(Math.round(analysis.estimatedTonnageKg / 100) / 10)} т
-                {analysis.tonnageComparison ? ` · ${analysis.tonnageComparison}` : ""}
+                <Clock size={13} aria-hidden="true" />
+                ~{analysis.estMinutes} мин · база {analysis.compoundSharePct}%
               </span>
-            ) : (
-              <span className="wprev-chip">
-                <Flame size={13} aria-hidden="true" />
-                ~{analysis.estKcal} ккал · база {analysis.compoundSharePct}%
-              </span>
-            )}
+            ) : null}
             <span
               className={`wprev-chip${
                 !analysis.hasTargetReadinessData
@@ -96,7 +90,7 @@ export default function WorkoutPreviewCard({
             </span>
           </div>
           <p className="wprev-sub">
-            {analysis.axialTierLabel} · ~{analysis.estKcal} ккал · база {analysis.compoundSharePct}%
+            {analysis.axialTierLabel} · база {analysis.compoundSharePct}%
           </p>
         </div>
       </div>

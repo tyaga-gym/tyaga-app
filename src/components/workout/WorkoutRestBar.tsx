@@ -1,16 +1,26 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { m } from "motion/react";
-import { Pause, Play, X } from "lucide-react";
+import { Clock, Pause, Play, X } from "lucide-react";
 import { audioHaptics } from "../../lib/audioHaptics";
 import { WorkoutRestTimer } from "@tyaga-app/core/domain/WorkoutRestTimer";
+import { restChronographState } from "../../features/workout/gymTelemetry";
 import { formatWorkoutClock } from "./formatWorkoutClock";
 
-/** Изолированный таймер отдыха внизу экрана — тикает только пока идёт отдых. */
+/**
+ * Изолированный таймер отдыха внизу экрана:
+ * - Во время обратного отсчёта рендерит компактный Obsidian dock (`aria-label="Таймер отдыха"`).
+ * - После 00:00 бесшовно переходит в тихий счётчик овертайма (`+01:24`, фазы mild / long / idle_detected),
+ *   чтобы атлет сразу видел реальную паузу и не терял время на болталку.
+ */
 export const WorkoutRestBar = memo(function WorkoutRestBar({
   restUntil,
   pausedRest,
+  restStartedAt,
+  restPlannedSec,
   restSeconds,
   restLabel,
+  nextUpLabel,
+  isNewExercise = false,
   soundEnabled,
   reducedMotion,
   onShift,
@@ -20,8 +30,12 @@ export const WorkoutRestBar = memo(function WorkoutRestBar({
 }: {
   restUntil: number | null;
   pausedRest: number | null;
+  restStartedAt?: number | null;
+  restPlannedSec?: number | null;
   restSeconds: number;
   restLabel?: string | null;
+  nextUpLabel?: string | null;
+  isNewExercise?: boolean;
   soundEnabled: boolean;
   reducedMotion: boolean | null;
   onShift: (seconds: number) => void;
@@ -38,14 +52,8 @@ export const WorkoutRestBar = memo(function WorkoutRestBar({
     announcedTimer.current = null;
     lastTickSecond.current = null;
     if (paused || restUntil === null) return;
-    const deadline = restUntil;
+    const sync = () => setNow(Date.now());
     const id = setInterval(sync, 500);
-    function sync() {
-      const time = Date.now();
-      setNow(time);
-      // Keep the expired deadline in the draft for the notification's +30 action.
-      if (time >= deadline) clearInterval(id);
-    }
     sync();
     const onVis = () => {
       if (document.visibilityState === "visible") sync();
@@ -57,7 +65,15 @@ export const WorkoutRestBar = memo(function WorkoutRestBar({
     };
   }, [paused, restUntil]);
 
-  const remaining = WorkoutRestTimer.remaining({ restUntil, pausedRest }, now);
+  const timerSlice = {
+    restUntil,
+    pausedRest,
+    restStartedAt,
+    restPlannedSec: restPlannedSec ?? restSeconds,
+  };
+  const remaining = WorkoutRestTimer.remaining(timerSlice, now);
+  const overtimeSec = WorkoutRestTimer.overtime(timerSlice, now);
+  const phase = WorkoutRestTimer.phase(timerSlice, now, isNewExercise);
 
   useEffect(() => {
     const audible = soundEnabled && document.visibilityState === "visible";
@@ -74,13 +90,56 @@ export const WorkoutRestBar = memo(function WorkoutRestBar({
     }
   }, [restUntil, paused, remaining, soundEnabled, onAnnounce]);
 
-  if (remaining <= 0) return null;
+  // После 00:00 — бесшовный тихий счётчик овертайма без 1-секундного пропадания
+  if (remaining <= 0) {
+    if (paused || restUntil === null || overtimeSec > 3600) {
+      return null;
+    }
+    const elapsedTotal = WorkoutRestTimer.elapsedSinceStart(timerSlice, now);
+    const phaseLabel =
+      phase === "idle_detected"
+        ? "Похоже на паузу · лишнее уйдёт в простои"
+        : phase === "overtime_long"
+          ? "Долгая пауза сверх плана"
+          : "Сверх плана отдыха";
+    return (
+      <div
+        className={`rest-overtime-pill phase-${phase}`}
+        role="status"
+        aria-live="off"
+        aria-label="Сверх плана отдыха"
+      >
+        <Clock size={14} aria-hidden="true" />
+        <div className="rest-overtime-copy">
+          <span>{phaseLabel}</span>
+          <b>
+            +{formatWorkoutClock(overtimeSec)}
+            {elapsedTotal > overtimeSec ? <small> · всего {formatWorkoutClock(elapsedTotal)}</small> : null}
+          </b>
+        </div>
+        <button
+          type="button"
+          className="rest-overtime-dismiss"
+          aria-label="Скрыть счётчик овертайма"
+          onClick={onSkip}
+        >
+          <X size={15} aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
+
+  const chrono = restChronographState(remaining, restSeconds, paused);
+  const ringRadius = 15;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - chrono.ratio);
 
   return (
     <m.section
       className="rest-bar"
       aria-label="Таймер отдыха"
       data-paused={paused}
+      data-urgency={chrono.urgency}
       initial={reducedMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reducedMotion ? 0 : 0.16, ease: "easeOut" }}
@@ -88,20 +147,34 @@ export const WorkoutRestBar = memo(function WorkoutRestBar({
       <div className="rest-progress">
         <span
           style={{
-            transform: `scaleX(${Math.min(1, remaining / Math.max(restSeconds, remaining, 1))})`,
+            transform: `scaleX(${chrono.ratio})`,
           }}
         />
       </div>
       <div className="rest-body">
-        <div className="rest-copy">
-          <span>
-            {paused
-              ? "Отдых на паузе"
-              : restLabel || "Отдых"}
-          </span>
-          <span className="rest-digits active" aria-live="off">
-            {formatWorkoutClock(remaining)}
-          </span>
+        <div className="rest-dial-wrap">
+          <svg className="rest-dial" viewBox="0 0 38 38" width="38" height="38" aria-hidden="true">
+            <circle className="rest-dial-track" cx="19" cy="19" r={ringRadius} />
+            <circle
+              className="rest-dial-fill"
+              cx="19"
+              cy="19"
+              r={ringRadius}
+              strokeDasharray={ringCircumference}
+              strokeDashoffset={ringOffset}
+            />
+          </svg>
+          <div className="rest-copy">
+            <span>
+              {paused
+                ? "Отдых на паузе"
+                : restLabel || "Отдых"}
+            </span>
+            <span className="rest-digits active" aria-live="off">
+              {formatWorkoutClock(remaining)}
+            </span>
+            {nextUpLabel ? <small className="rest-next-hint">{nextUpLabel}</small> : null}
+          </div>
         </div>
         <button type="button" aria-label="Минус 15 секунд" onClick={() => onShift(-15)}>
           −15

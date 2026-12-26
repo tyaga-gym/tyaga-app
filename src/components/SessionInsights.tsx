@@ -239,8 +239,33 @@ export default function SessionInsights({
       {volume.all.invalidSets > 0 && <p role="status">Исключено повреждённых подходов: {volume.all.invalidSets}. Проверь значения в журнале.</p>}
       {/* R06-REQ05: итог не вытесняет список — мышцы, тренажёры и пояснения про разминку раскрываются по касанию. */}
       <details className="insights-more">
-        <summary>Подробнее: {compact && comparison ? "сравнение, " : ""}мышцы, тренажёры, разминка</summary>
+        <summary>Подробнее: {workout.sessionTiming ? "время, " : ""}{compact && comparison ? "сравнение, " : ""}мышцы, тренажёры, разминка</summary>
         {compact && comparisonCard}
+        {workout.sessionTiming ? (() => {
+          const st = workout.sessionTiming;
+          const activeMin = Math.max(1, Math.round(st.activeWorkoutSec / 60));
+          const workMin = Math.round(st.workSec / 60);
+          const restMin = Math.round(st.restSec / 60);
+          const idleMin = Math.round((st.idlePauseSec + st.tailIdleSec) / 60);
+          const wallMin = Math.max(activeMin, Math.round(st.wallClockSec / 60));
+          return (
+            <section className="detail-timing-strip" aria-label="Разбивка времени тренировки">
+              <p className="detail-timing-line">
+                <b>Активно {activeMin} мин</b>
+                <span> · Работа {workMin} мин</span>
+                <span> · Отдых {restMin} мин</span>
+                {idleMin > 0 ? <span> · Простои {idleMin} мин (Всего {wallMin} мин)</span> : null}
+              </p>
+              <p className="detail-timing-sub">
+                {st.effectiveSetsPerActiveHour > 0 ? `${fmt(st.effectiveSetsPerActiveHour)} подх./акт. час` : null}
+                {st.medianRestAdherenceRatio !== null
+                  ? `${st.effectiveSetsPerActiveHour > 0 ? " · " : ""}Отдых к плану: ${Math.round(st.medianRestAdherenceRatio * 100)}%`
+                  : null}
+                {st.shortRestSharePct >= 35 ? ` · Коротких пауз: ${st.shortRestSharePct}%` : null}
+              </p>
+            </section>
+          );
+        })() : null}
         <div className="session-v2-impact" aria-label="Влияние тренировки на восстановление">
           <div className="session-v2-impact-head">
             <span>

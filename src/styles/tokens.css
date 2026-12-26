@@ -1,78 +1,315 @@
 @layer tokens, base, layout, components, screens, utilities;
 @layer tokens {
   :root {
-    --accent-soft: color-mix(in oklab, var(--accent) 12%, var(--surface));
-    --accent-line: color-mix(in oklab, var(--accent) 38%, var(--line));
-    --accent-dim: color-mix(in oklab, var(--accent) 68%, var(--surface));
-    --accent-subtle: color-mix(in oklab, var(--accent) 12%, transparent);
+    color-scheme: light dark;
+
+    /* Safe areas & layout geometry */
     --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
     --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
-    --tabbar: 58px;
+    --tabbar: 62px;
+    --journal-rail: 236px;
+    --journal-width: 1280px;
     --journal-gutter: clamp(18px, 3vw, 44px);
     --journal-gap: clamp(16px, 1.8vw, 22px);
-    --in-oklab:  ;
-    --bg: #08080a;
-    --bg-elevated: #0e0f12;
-    --journal-top: #0e0f12;
-    --surface: #131418;
-    --surface-2: #1a1b20;
-    --surface-3: #24262d;
-    --text: #f5f4f0;
-    --text-soft: #c8c6be;
-    --muted: #908e86;
-    --faint: #7f7d76;
+    --in-oklab: ;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* Surface ladder: Warm Studio Paper (Light) <-> Warm Obsidian (Dark) */
+    --bg: light-dark(#f6f2ea, #0f0f0d);
+    --bg-elevated: light-dark(#ede8dd, #151513);
+    --journal-top: light-dark(#ede8dd, #151513);
+    --surface: light-dark(#ffffff, #1b1a17);
+    --surface-2: light-dark(#f3efe6, #24231f);
+    --surface-3: light-dark(#e6e0d4, #2f2e29);
     --bg-card: var(--surface);
     --bg-soft: var(--surface-2);
+    --panel: var(--surface);
+    --panel-2: var(--surface-2);
+
+    /* Typography ink hierarchy (WCAG AA >= 4.5:1 across surfaces in both modes) */
+    --text: light-dark(#191815, #f3efe6);
+    --text-soft: light-dark(#444039, #c9c3b6);
+    --muted: light-dark(#5c574f, #9c968a);
+    --faint: light-dark(#6c675e, #8d877c);
     --ink: var(--text);
     --ink-soft: var(--text-soft);
-    --line-soft: rgba(255, 255, 255, 0.055);
-    --line: rgba(255, 255, 255, 0.095);
-    --line-strong: rgba(255, 255, 255, 0.165);
-    --accent: #e2441f;
-    --accent-hover: #f2532e;
-    --on-accent: #ffffff;
-    --success: #34c785;
-    --over: #f0a92e;
-    --warn: #f0a92e;
-    --danger: #f24f63;
-    --stabilize: #4ab8e8;
-    --r-panel: 12px;
-    --r-card: 10px;
-    --r-btn: 8px;
-    --r-field: 7px;
+
+    /* Hairlines & interactive washes */
+    --line-soft: light-dark(rgba(25, 24, 21, 0.065), rgba(243, 239, 230, 0.06));
+    --line: light-dark(rgba(25, 24, 21, 0.105), rgba(243, 239, 230, 0.10));
+    --line-strong: light-dark(rgba(25, 24, 21, 0.18), rgba(243, 239, 230, 0.18));
+    --border: var(--line);
+    --hover-bg: light-dark(rgba(25, 24, 21, 0.038), rgba(243, 239, 230, 0.048));
+    --hover-bg-strong: light-dark(rgba(25, 24, 21, 0.072), rgba(243, 239, 230, 0.088));
+    --scrim: light-dark(rgba(25, 23, 20, 0.42), rgba(5, 5, 4, 0.78));
+    --inset-glint: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.045));
+
+    /* Editorial hero & banner surfaces */
+    --hero-surface: light-dark(#fdfbf7, #171614);
+    --hero-surface-2: light-dark(#f4eee2, #1e1d1a);
+    --hero-scrim: light-dark(rgba(253, 251, 247, 0.94), rgba(23, 22, 20, 0.90));
+    --hero-scrim-mid: light-dark(rgba(253, 251, 247, 0.72), rgba(23, 22, 20, 0.62));
+    --hero-scrim-soft: light-dark(rgba(253, 251, 247, 0.16), rgba(23, 22, 20, 0.12));
+
+    /* Default brand accent (Ember Terracotta, calibrated for light & dark) */
+    --accent: light-dark(#b93d1b, #ea6a47);
+    --accent-hover: light-dark(#9c3113, #f28162);
+    --accent-strong: var(--accent-hover);
+    --on-accent: light-dark(#ffffff, #180c08);
+    --accent-ink: var(--on-accent);
+    --accent-soft: color-mix(in oklab, var(--accent) 10%, var(--surface));
+    --accent-line: color-mix(in oklab, var(--accent) 34%, var(--line));
+    --accent-dim: color-mix(in oklab, var(--accent) 68%, var(--surface));
+    --accent-subtle: color-mix(in oklab, var(--accent) 12%, transparent);
+    --accent-glow: color-mix(in oklab, var(--accent) 26%, transparent);
+
+    /* Semantic telemetry colors (calm mineral/earth tones in light, luminous in dark) */
+    --success: light-dark(#136d47, #34d399);
+    --over: light-dark(#935205, #f2b23b);
+    --warn: light-dark(#935205, #f2b23b);
+    --danger: light-dark(#b82834, #f4626f);
+    --on-danger: light-dark(#ffffff, #1c0507);
+    --stabilize: light-dark(#0f6f9e, #56c2f0);
+
+    /* Shape scale (Oura / Apple / OpenUI precision) */
+    --r-panel: 22px;
+    --r-card: 16px;
+    --r-btn: 12px;
+    --r-field: 13px;
     --r-pill: 999px;
-    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    --shadow-float: inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 16px 40px -12px rgba(0, 0, 0, 0.72);
-    --shadow-accent: 0 6px 20px -8px color-mix(in oklab, var(--accent) 48%, transparent);
-    --surface-grad: linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, rgba(255, 255, 255, 0) 100%);
-    --journal-rail: 226px;
-    --journal-width: 1320px;
+
+    /* Elevation (sculpted dual-ring depth in light, stepped obsidian luminance + specular glint in dark) */
+    --shadow-card: 0 1px 2px light-dark(rgba(25, 24, 21, 0.05), rgba(0, 0, 0, 0.30)),
+      0 8px 24px -14px light-dark(rgba(25, 24, 21, 0.11), rgba(0, 0, 0, 0.48)),
+      inset 0 1px 0 var(--inset-glint);
+    --shadow-card-hover: 0 2px 6px light-dark(rgba(25, 24, 21, 0.07), rgba(0, 0, 0, 0.38)),
+      0 14px 32px -14px light-dark(rgba(25, 24, 21, 0.15), rgba(0, 0, 0, 0.58)),
+      inset 0 1px 0 var(--inset-glint);
+    --shadow-float: 0 24px 58px -18px light-dark(rgba(25, 24, 21, 0.24), rgba(0, 0, 0, 0.80)),
+      inset 0 1px 0 var(--inset-glint);
+    --shadow-accent: 0 8px 22px -8px color-mix(in oklab, var(--accent) 48%, transparent),
+      inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    --accent-grad: linear-gradient(
+      135deg,
+      var(--accent) 0%,
+      color-mix(in oklab, var(--accent) 82%, var(--accent-hover)) 100%
+    );
+    --obsidian-surface: #181714;
+    --obsidian-surface-2: #23211d;
+    --obsidian-ink: #f6f2ea;
+    --obsidian-muted: #b5afa3;
+    --obsidian-line: rgba(246, 242, 234, 0.12);
+    --surface-grad: none;
+  }
+
+  /* Reflect user <meta name="color-scheme"> / data-color-scheme override into CSS */
+  :root[data-color-scheme="dark"],
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  :root[data-color-scheme="light"],
+  :root:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  @supports (background: linear-gradient(in oklab, white, black)) {
+    :root {
+      --in-oklab: in oklab;
+    }
+  }
+
+  /* Mode-calibrated accent palettes on body (preserves root inline-style contract for @tyaga-app/core) */
+  body,
+  :root[data-theme-accent="ember"] body {
+    --accent: light-dark(#b93d1b, #ea6a47);
+    --accent-hover: light-dark(#9c3113, #f28162);
+    --on-accent: light-dark(#ffffff, #180c08);
+  }
+  :root[data-theme-accent="cyan"] body {
+    --accent: light-dark(#0b748f, #38d9f5);
+    --accent-hover: light-dark(#085f75, #6be4f8);
+    --on-accent: light-dark(#ffffff, #051318);
+  }
+  :root[data-theme-accent="emerald"] body {
+    --accent: light-dark(#0c7a56, #34d399);
+    --accent-hover: light-dark(#096345, #5ee0b0);
+    --on-accent: light-dark(#ffffff, #05140e);
+  }
+  :root[data-theme-accent="gold"] body {
+    --accent: light-dark(#9c5c05, #f5b83d);
+    --accent-hover: light-dark(#814b04, #f8ca68);
+    --on-accent: light-dark(#ffffff, #1a1103);
+  }
+  :root[data-theme-accent="violet"] body {
+    --accent: light-dark(#6d3bd9, #a78bfa);
+    --accent-hover: light-dark(#5b2ec2, #c0aafd);
+    --on-accent: light-dark(#ffffff, #120b24);
+  }
+  :root[data-theme-accent="lime"] body {
+    --accent: light-dark(#446a0a, #b9ed4c);
+    --accent-hover: light-dark(#375707, #ccf378);
+    --on-accent: light-dark(#ffffff, #0d1504);
+  }
+
+  body {
+    --accent-strong: var(--accent-hover);
+    --accent-ink: var(--on-accent);
+    --accent-soft: color-mix(in oklab, var(--accent) 10%, var(--surface));
+    --accent-line: color-mix(in oklab, var(--accent) 34%, var(--line));
+    --accent-dim: color-mix(in oklab, var(--accent) 68%, var(--surface));
+    --accent-subtle: color-mix(in oklab, var(--accent) 12%, transparent);
+    --accent-glow: color-mix(in oklab, var(--accent) 26%, transparent);
+    --shadow-accent: 0 6px 20px -8px color-mix(in oklab, var(--accent) 42%, transparent);
+  }
+
+  @media (max-width: 960px) {
+    :root {
+      --journal-gutter: 16px;
+      --journal-gap: 14px;
+      --tabbar: 60px;
+    }
+  }
+
+  /* Legacy WebView / browser fallback when CSS light-dark() is unsupported (e.g. Android WebView < 123) */
+  @supports not (color: light-dark(#fff, #000)) {
+    :root {
+      --bg: #f6f2ea;
+      --bg-elevated: #ede8dd;
+      --journal-top: #ede8dd;
+      --surface: #ffffff;
+      --surface-2: #f3efe6;
+      --surface-3: #e6e0d4;
+      --text: #191815;
+      --text-soft: #444039;
+      --muted: #5c574f;
+      --faint: #6c675e;
+      --line-soft: rgba(25, 24, 21, 0.065);
+      --line: rgba(25, 24, 21, 0.105);
+      --line-strong: rgba(25, 24, 21, 0.18);
+      --hover-bg: rgba(25, 24, 21, 0.038);
+      --hover-bg-strong: rgba(25, 24, 21, 0.072);
+      --scrim: rgba(25, 23, 20, 0.42);
+      --inset-glint: rgba(255, 255, 255, 0.85);
+      --hero-surface: #fdfbf7;
+      --hero-surface-2: #f4eee2;
+      --hero-scrim: rgba(253, 251, 247, 0.94);
+      --hero-scrim-mid: rgba(253, 251, 247, 0.72);
+      --hero-scrim-soft: rgba(253, 251, 247, 0.16);
+      --accent: #b93d1b;
+      --accent-hover: #9c3113;
+      --on-accent: #ffffff;
+      --success: #136d47;
+      --over: #935205;
+      --warn: #935205;
+      --danger: #b82834;
+      --on-danger: #ffffff;
+      --stabilize: #0f6f9e;
+      --shadow-card: 0 1px 2px rgba(25, 24, 21, 0.045), 0 6px 18px -12px rgba(25, 24, 21, 0.08);
+      --shadow-float: 0 22px 54px -18px rgba(25, 24, 21, 0.2);
+    }
+
+    :root[data-color-scheme="dark"] {
+      --bg: #0f0f0d;
+      --bg-elevated: #151513;
+      --journal-top: #151513;
+      --surface: #1b1a17;
+      --surface-2: #24231f;
+      --surface-3: #2f2e29;
+      --text: #f3efe6;
+      --text-soft: #c9c3b6;
+      --muted: #9c968a;
+      --faint: #8d877c;
+      --line-soft: rgba(243, 239, 230, 0.06);
+      --line: rgba(243, 239, 230, 0.1);
+      --line-strong: rgba(243, 239, 230, 0.18);
+      --hover-bg: rgba(243, 239, 230, 0.048);
+      --hover-bg-strong: rgba(243, 239, 230, 0.088);
+      --scrim: rgba(5, 5, 4, 0.78);
+      --inset-glint: rgba(255, 255, 255, 0.045);
+      --hero-surface: #171614;
+      --hero-surface-2: #1e1d1a;
+      --hero-scrim: rgba(23, 22, 20, 0.9);
+      --hero-scrim-mid: rgba(23, 22, 20, 0.62);
+      --hero-scrim-soft: rgba(23, 22, 20, 0.12);
+      --accent: #ea6a47;
+      --accent-hover: #f28162;
+      --on-accent: #180c08;
+      --success: #34d399;
+      --over: #f2b23b;
+      --warn: #f2b23b;
+      --danger: #f4626f;
+      --on-danger: #1c0507;
+      --stabilize: #56c2f0;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24), 0 6px 18px -12px rgba(0, 0, 0, 0.35);
+      --shadow-float: 0 22px 54px -18px rgba(0, 0, 0, 0.74);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-color-scheme="light"]) {
+        --bg: #0f0f0d;
+        --bg-elevated: #151513;
+        --journal-top: #151513;
+        --surface: #1b1a17;
+        --surface-2: #24231f;
+        --surface-3: #2f2e29;
+        --text: #f3efe6;
+        --text-soft: #c9c3b6;
+        --muted: #9c968a;
+        --faint: #8d877c;
+        --line-soft: rgba(243, 239, 230, 0.06);
+        --line: rgba(243, 239, 230, 0.1);
+        --line-strong: rgba(243, 239, 230, 0.18);
+        --hover-bg: rgba(243, 239, 230, 0.048);
+        --hover-bg-strong: rgba(243, 239, 230, 0.088);
+        --scrim: rgba(5, 5, 4, 0.78);
+        --inset-glint: rgba(255, 255, 255, 0.045);
+        --hero-surface: #171614;
+        --hero-surface-2: #1e1d1a;
+        --hero-scrim: rgba(23, 22, 20, 0.9);
+        --hero-scrim-mid: rgba(23, 22, 20, 0.62);
+        --hero-scrim-soft: rgba(23, 22, 20, 0.12);
+        --accent: #ea6a47;
+        --accent-hover: #f28162;
+        --on-accent: #180c08;
+        --success: #34d399;
+        --over: #f2b23b;
+        --warn: #f2b23b;
+        --danger: #f4626f;
+        --on-danger: #1c0507;
+        --stabilize: #56c2f0;
+        --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24), 0 6px 18px -12px rgba(0, 0, 0, 0.35);
+        --shadow-float: 0 22px 54px -18px rgba(0, 0, 0, 0.74);
+      }
+    }
   }
 }
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
   }
-}@keyframes account-spin { to { transform:rotate(360deg); } }
+}
+@keyframes account-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 @keyframes sheet-up {
   from {
-    transform: translateY(40px);
+    transform: translateY(36px);
     opacity: 0;
   }
 }
-
 @keyframes pulse-recording-dot {
   0%, 100% {
     transform: scale(1);
     opacity: 1;
   }
   50% {
-    transform: scale(1.4);
+    transform: scale(1.35);
     opacity: 0.45;
   }
 }
-
 @keyframes stepper-pop {
   from {
     opacity: 0;
@@ -83,40 +320,40 @@
     transform: translateY(0);
   }
 }
-
 @keyframes check-pop {
-  0% { transform: scale(0.8); }
-  60% { transform: scale(1.15); }
+  0% { transform: scale(0.84); }
+  60% { transform: scale(1.12); }
   100% { transform: scale(1); }
 }
-
 @keyframes stats-fade-in {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@keyframes night-dialog-in { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
-@keyframes fade-in { from { opacity: 0; } }
-@keyframes modal-out { to { opacity: 0; transform: translateY(12px) scale(.98); } }
-@keyframes fade-out { to { opacity: 0; } }
-
+@keyframes night-dialog-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+@keyframes modal-out {
+  to { opacity: 0; transform: translateY(12px) scale(0.98); }
+}
+@keyframes fade-out {
+  to { opacity: 0; }
+}
 @keyframes history-rise {
   from { opacity: 0; transform: translateY(6px); }
 }
-
 @keyframes progress-fade-start {
   to { --fade-start: var(--fade-size); }
 }
 @keyframes progress-fade-end {
   from { --fade-end: var(--fade-size); }
 }
-
 @keyframes workout-undo-countdown {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }
 
 @property --fade-start {
@@ -124,7 +361,6 @@
   inherits: false;
   initial-value: 0px;
 }
-
 @property --fade-end {
   syntax: "<length>";
   inherits: false;

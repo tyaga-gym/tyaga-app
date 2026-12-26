@@ -890,7 +890,7 @@ export default function LaidDupModal(props: Props) {
                                     : `по истории ≈ ${LaidDupPlan.kg(estimate)} кг — включить % DUP`
                                   : useTrainingMax
                                     ? `ТМ ${tmPctLabel} ≈ ${LaidDupPlan.kg(targetEst)} кг (1ПМ ${LaidDupPlan.kg(estimate)})`
-                                    : `по истории ≈ ${LaidDupPlan.kg(estimate)} кг (Эпли)`}
+                                    : `по истории ≈ ${LaidDupPlan.kg(estimate)} кг`}
                               </span>
                             </m.button>
                             <small className="laid-estimate-window">

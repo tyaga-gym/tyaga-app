@@ -71,9 +71,9 @@ const TDEE_STATUS_LABEL: Record<string, string> = {
 
 const DIET_BREAK_TEXT: Record<string, string> = {
   mini_cut_max_duration_6w: "Достигнут лимит мини-сушки (6 недель).",
-  metabolic_adaptation_gt_12pct: "Расход TDEE снизился более чем на 12 % от базового.",
+  metabolic_adaptation_gt_12pct: "Расход энергии снизился более чем на 12 % от базового.",
   prolonged_cut_fatigue_or_strength_drop:
-    "Длительная сушка (10+ нед.) с признаками адаптации или усталости.",
+    "На сушке (от 6 нед.) заметно снизились рабочие веса или накопилась усталость.",
 };
 
 interface AdaptiveNutritionPanelProps {
@@ -81,6 +81,12 @@ interface AdaptiveNutritionPanelProps {
   today: string;
   entries: readonly BodyweightEntry[];
   currentWeightKg: number | null;
+  e1rmDropPct?: number;
+  ewmaFatigueHigh?: boolean;
+  dynamicDailyEeeKcal?: number;
+  edemaMaskDates?: readonly string[];
+  autoCreatineStartDate?: string | null;
+  autoCreatineStopDate?: string | null;
 }
 
 export function AdaptiveNutritionPanel({
@@ -88,6 +94,12 @@ export function AdaptiveNutritionPanel({
   today,
   entries,
   currentWeightKg,
+  e1rmDropPct = 0,
+  ewmaFatigueHigh = false,
+  dynamicDailyEeeKcal,
+  edemaMaskDates,
+  autoCreatineStartDate = null,
+  autoCreatineStopDate = null,
 }: AdaptiveNutritionPanelProps) {
   const store = useMemo(() => new NutritionStore(accountId), [accountId]);
   const syncer = useMemo(() => new NutritionSync(accountId), [accountId]);
@@ -239,6 +251,14 @@ export function AdaptiveNutritionPanel({
     [state.phaseStartedDate, today],
   );
 
+  const effectiveCreatineStart = state.creatineStartDate ?? autoCreatineStartDate ?? null;
+  const effectiveCreatineStop = state.creatineStopDate ?? autoCreatineStopDate ?? null;
+  const creatineFromSupplements = !state.creatineStartDate && Boolean(autoCreatineStartDate);
+  const edemaMaskSet = useMemo(
+    () => (edemaMaskDates && edemaMaskDates.length > 0 ? new Set(edemaMaskDates) : undefined),
+    [edemaMaskDates],
+  );
+
   const cycle = useMemo(
     () =>
       engine.runFullCycle({
@@ -248,12 +268,16 @@ export function AdaptiveNutritionPanel({
         goalMode: state.goalMode,
         todayDayType: selectedDay,
         asOfDate: today,
-        creatineStartDate: state.creatineStartDate,
-        creatineStopDate: state.creatineStopDate ?? null,
+        creatineStartDate: effectiveCreatineStart,
+        creatineStopDate: effectiveCreatineStop,
+        edemaMaskDates: edemaMaskSet,
         previousStatus: state.lastEnergyStatus,
         checkInOptions: {
           previousTargetKcal: state.currentTargetKcal,
           weeksInPhase,
+          e1rmDropPct,
+          ewmaFatigueHigh,
+          dynamicDailyEeeKcal,
         },
         enableCarbCycling: state.carbCyclingEnabled,
       }),
@@ -265,11 +289,15 @@ export function AdaptiveNutritionPanel({
       state.goalMode,
       selectedDay,
       today,
-      state.creatineStartDate,
-      state.creatineStopDate,
+      effectiveCreatineStart,
+      effectiveCreatineStop,
+      edemaMaskSet,
       state.lastEnergyStatus,
       state.currentTargetKcal,
       weeksInPhase,
+      e1rmDropPct,
+      ewmaFatigueHigh,
+      dynamicDailyEeeKcal,
       state.carbCyclingEnabled,
     ],
   );
@@ -605,8 +633,9 @@ export function AdaptiveNutritionPanel({
           <div className="nut-banner is-info" role="status">
             <Sparkles size={15} aria-hidden="true" />
             <span>
-              Маска креатина активна: скрыто <b>+{fmt(creatineOffsetKg)} кг</b> внутриклеточной воды
-              (весы {fmt(cycle.tdee.trendWeightKg)} кг → метаб. {fmt(cycle.tdee.metabolicTrendWeightKg)} кг).
+              Маска креатина активна{creatineFromSupplements ? " (из трекера добавок)" : ""}: учтено{" "}
+              <b>+{fmt(creatineOffsetKg)} кг</b> задержки воды (весы {fmt(cycle.tdee.trendWeightKg)} кг → базовый тренд{" "}
+              {fmt(cycle.tdee.metabolicTrendWeightKg)} кг).
             </span>
           </div>
         ) : null}

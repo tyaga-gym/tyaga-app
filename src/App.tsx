@@ -1,4 +1,5 @@
 import { profilePath, profileId } from "./features/navigation/profileRoute";
+import { buildRoutineFromAiDay, resolveExerciseIdsByName } from "./features/ai-coach/resolveAiExercises";
 import {
   Suspense,
   useCallback,
@@ -82,6 +83,7 @@ import { inferEnergyAndBodyweight } from "@tyaga-app/core/domain/SmartCoach";
 import { LiveBroadcastPolicy, LiveStateBuilder } from "@tyaga-app/core/domain/LiveSession";
 import { MuscleCoverage } from "@tyaga-app/core/domain/MuscleCoverage";
 import { PendingWorkouts, type PendingDecision } from "@tyaga-app/core/domain/PendingWorkouts";
+import { SessionTelemetry } from "@tyaga-app/core/domain/SessionTelemetry";
 import PendingConflictModal from "./components/PendingConflictModal";
 import { SupplementsStore, type SupplementsState } from "@tyaga-app/core/domain/Supplements";
 import { TrainingCalendar, calendarWeekday, type ScheduledTraining } from "@tyaga-app/core/domain/TrainingCalendar";
@@ -94,6 +96,7 @@ import TodayDashboard from "./components/TodayDashboard";
 import SessionCard from "./components/SessionCard";
 import TabErrorBoundary from "./components/TabErrorBoundary";
 import {
+  AiCoachScreen,
   AppModals,
   AthletePage,
   ExerciseLibrary,
@@ -302,6 +305,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
   const [saveError, setSaveError] = useState("");
   const [settingsDraft, setSettingsDraft] = useState<Settings>(DEFAULT_SETTINGS);
   const [exerciseDetail, setExerciseDetail] = useState<string | null>(null);
+  const [aiCoachPrompt, setAiCoachPrompt] = useState<string | null>(null);
 
   const load = useCallback(
     async (signal?: AbortSignal, options?: { background?: boolean }) => {
@@ -1080,23 +1084,51 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
       setSaving(false);
       return;
     }
-    const { workout: performed, removed } = new WorkoutSession(draft.workout).withoutUnperformed();
+    const { workout: performedRaw, removed } = new WorkoutSession(draft.workout).withoutUnperformed();
     const isBackdated = BackdatedWorkout.isBackdated(draft, settings.timeZone);
-    const duration = draft.editing || draft.manualDuration
-      ? draft.workout.duration
-      : isBackdated
-        ? Math.max(
-            10,
-            Math.round(
-              performed.exercises.reduce(
-                (sum, ex) =>
-                  sum +
-                  ex.sets.reduce((sSum, s) => sSum + (s.done ? (s.warmup ? 1.5 : 3) : 0), 0),
-                0,
-              ),
-            ),
-          )
-        : Math.max(1, Math.round(elapsedMs(draft) / 60000));
+    let performed = performedRaw;
+    let tailTrimmedNote = "";
+    let duration: number;
+    if (draft.editing || draft.manualDuration) {
+      duration = draft.workout.duration;
+    } else if (isBackdated) {
+      duration = Math.max(
+        10,
+        Math.round(
+          performed.exercises.reduce(
+            (sum, ex) =>
+              sum +
+              ex.sets.reduce((sSum, s) => sSum + (s.done ? (s.warmup ? 1.5 : 3) : 0), 0),
+            0,
+          ),
+        ),
+      );
+    } else {
+      const nowFinishMs = Date.now();
+      const telemetry = SessionTelemetry.computeSessionTiming(performed, {
+        sessionStartedAtMs: draft.startedAt,
+        sessionFinishedAtMs: nowFinishMs,
+        fallbackRestSec: settings.restSeconds,
+        bodyweightTrendKg: weights.massAt(today, account.bodyMassKg) ?? undefined,
+        manualPauses: draft.manualPauses,
+        idleOverrides: draft.idleOverrides,
+      });
+      if (telemetry.summary) {
+        performed = {
+          ...performed,
+          exercises: telemetry.exercises,
+          sessionTiming: telemetry.summary,
+        };
+        const activeMin = Math.max(1, Math.round(telemetry.summary.activeWorkoutSec / 60));
+        const hasIdle = telemetry.summary.idlePauseSec + telemetry.summary.tailIdleSec >= 60;
+        duration = hasIdle ? activeMin : Math.max(1, Math.round(elapsedMs(draft, nowFinishMs) / 60000));
+        if (telemetry.summary.tailIdleSec >= 180) {
+          tailTrimmedNote = ` · финиш скорректирован по последнему подходу (активно ${activeMin} мин)`;
+        }
+      } else {
+        duration = Math.max(1, Math.round(elapsedMs(draft, nowFinishMs) / 60000));
+      }
+    }
     const workout = new WorkoutSession(performed).completedWithDuration(duration);
     const queuedBeforeSave = pending.queue.list().find((item) => item.workout.id === workout.id);
     try {
@@ -1182,11 +1214,10 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
       }
       go("history");
       const savedText = draft.editing ? "Изменения сохранены" : "Тренировка сохранена";
-      setToast(
-        removed
-          ? `${savedText} · убрано ${quantity(removed, "упражнение", "упражнения", "упражнений")} без подходов`
-          : savedText,
-      );
+      const removedNote = removed
+        ? ` · убрано ${quantity(removed, "упражнение", "упражнения", "упражнений")} без подходов`
+        : "";
+      setToast(`${savedText}${removedNote}${tailTrimmedNote}`);
     } catch (e) {
       if (e instanceof ApiError && e.status === 409)
         setConflict({ current: e.data.current ?? null });
@@ -1625,6 +1656,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                       }}
                       onProgressOverview={() => go("progress", "analytics")}
                       onOpenCoach={() => go("progress", "coach")}
+                      onOpenAiCoach={() => go("ai_coach")}
                       onOpenSupplements={() => go("supplements")}
                       onHistory={() => go("history")}
                       onQuickTool={(tool) => setModal(tool)}
@@ -1638,6 +1670,57 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                       state={supplements}
                       today={today}
                       onChange={updateSupplements}
+                    />
+                  </Suspense>
+                ) : null}
+
+                {view === "ai_coach" ? (
+                  <Suspense fallback={<p role="status">Открываем ИИ-коуча…</p>}>
+                    <AiCoachScreen
+                      accountName={account.displayName}
+                      initialPrompt={aiCoachPrompt}
+                      onClearInitialPrompt={() => setAiCoachPrompt(null)}
+                      onOpenProgressSection={(tab) => go("progress", tab)}
+                      onToast={setToast}
+                      onStartSuggestedWorkout={(title, exerciseNames) => {
+                        const matchedIds = resolveExerciseIdsByName(exerciseNames, 8);
+                        start(matchedIds, title);
+                        if (matchedIds.length > 0) {
+                          setToast(`Тренировка «${title}» запущена (${matchedIds.length} упр.)`);
+                        } else {
+                          setToast(`Создана тренировка «${title}» — добавь нужные упражнения`);
+                        }
+                      }}
+                      onSaveRoutineProgram={async (programTitle, days) => {
+                        const built = days
+                          .map((day) => buildRoutineFromAiDay(day))
+                          .filter((item) => item.matchedCount > 0);
+                        if (built.length === 0) {
+                          setToast(`Не удалось сопоставить упражнения для «${programTitle}» с каталогом.`);
+                          return;
+                        }
+                        if (product.routines.length + built.length > 50) {
+                          setToast("Лимит — 50 сохранённых программ. Удали лишние перед добавлением.");
+                          return;
+                        }
+                        let savedCount = 0;
+                        for (const item of built) {
+                          try {
+                            await saveRoutine(item.routine);
+                            savedCount++;
+                          } catch {
+                            /* keep saving remaining days */
+                          }
+                        }
+                        if (savedCount > 0) {
+                          setToast(
+                            `Сохранено в «Программы»: ${programTitle} (${savedCount} ${savedCount === 1 ? "день" : savedCount <= 4 ? "дня" : "дней"})`,
+                          );
+                          go("programs");
+                        } else {
+                          setToast("Не удалось сохранить программу. Проверь подключение.");
+                        }
+                      }}
                     />
                   </Suspense>
                 ) : null}
@@ -1832,6 +1915,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                       bodyMassKg={weights.massAt(today, account.bodyMassKg)}
                       displayed={displayed}
                       routines={product.routines}
+                      supplements={supplements}
                       customExercises={product.customExercises}
                       settings={settings}
                       today={today}
@@ -1844,6 +1928,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                       onMappingChange={setMapping}
                       onOpenMethod={() => setModal("method")}
                       onOpenSettings={openSettings}
+                      onOpenAiCoach={() => go("ai_coach")}
                       onOpenExerciseDetail={setExerciseDetail}
                       onOpenLibraryWithMuscle={(zone, marking) => {
                         setMuscleFilter(zone);
@@ -1929,6 +2014,10 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                           start([], undefined, programWorkout(routine, occurrence));
                         }}
                         onOpenWorkout={setDetail}
+                        onOpenAiCoach={(prompt) => {
+                          setAiCoachPrompt(prompt ?? null);
+                          go("ai_coach");
+                        }}
                         deload={deload}
                         onCancelDeload={() => {
                           deloadStore.cancel();
@@ -1981,6 +2070,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
             setWorkouts={setWorkouts}
             product={product}
             setProduct={setProduct}
+            supplements={supplements}
             settings={settings}
             settingsDraft={settingsDraft}
             setSettingsDraft={setSettingsDraft}

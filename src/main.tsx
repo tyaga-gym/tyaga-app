@@ -3,6 +3,8 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { LazyMotion, MotionConfig } from "motion/react";
 import "@fontsource-variable/jetbrains-mono/wght.css";
+import "@fontsource-variable/lora/wght.css";
+import "./lib/colorScheme";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -54,11 +56,11 @@ if (import.meta.env.PROD && import.meta.env.MODE !== "device" && "serviceWorker"
       "gap:12px",
       "padding:12px 14px",
       "border-radius:16px",
-      "background:var(--surface, #1c241d)",
-      "border:1px solid var(--border, #2c3a2e)",
-      "color:var(--text, #e8f0e9)",
-      "box-shadow:0 12px 32px rgb(0 0 0 / 45%)",
-      "font:500 14px/1.35 system-ui, sans-serif",
+      "background:var(--surface, #ffffff)",
+      "border:1px solid var(--line-strong, rgba(25, 24, 21, 0.18))",
+      "color:var(--text, #191815)",
+      "box-shadow:var(--shadow-float, 0 12px 32px rgb(0 0 0 / 22%))",
+      "font:500 14px/1.35 var(--font-body, system-ui, sans-serif)",
     ].join(";");
     const label = document.createElement("span");
     label.textContent = "Доступно обновление";
@@ -70,12 +72,12 @@ if (import.meta.env.PROD && import.meta.env.MODE !== "device" && "serviceWorker"
       "flex:0 0 auto",
       "min-block-size:44px",
       "padding:0 18px",
-      "border-radius:12px",
+      "border-radius:999px",
       "border:0",
       "cursor:pointer",
-      "background:var(--accent, #cafa64)",
-      "color:var(--accent-ink, #111512)",
-      "font:700 14px system-ui, sans-serif",
+      "background:var(--accent, #c44522)",
+      "color:var(--on-accent, #ffffff)",
+      "font:600 14px var(--font-body, system-ui, sans-serif)",
     ].join(";");
     action.addEventListener("click", () => {
       try {

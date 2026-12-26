@@ -115,3 +115,8 @@ export const AthletePage = lazyChunk(
   () => import("../features/profile/AthletePage"),
   "Профиль не загрузился",
 );
+
+export const AiCoachScreen = lazyChunk(
+  () => import("../features/ai-coach/AiCoachScreen"),
+  "ИИ-коуч не загрузился",
+);

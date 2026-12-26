@@ -1,7 +1,8 @@
 import { ArrowRight, Check, CheckCircle2, ChevronDown, Flame, List, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import type { WorkoutFlow, WorkoutSetPosition } from "@tyaga-app/core/domain/WorkoutFlow";
-import { entryName } from "@tyaga-app/core/lib/model";
+import { entryName, exerciseForEntry } from "@tyaga-app/core/lib/model";
+import { TargetMuscles } from "./MiniBodySilhouette";
 
 type Props = {
   flow: WorkoutFlow;
@@ -21,6 +22,7 @@ const resolvedKind = (set: WorkoutSetPosition["set"]) =>
 
 const setKindBadge = (set: WorkoutSetPosition["set"]) => {
   const kind = resolvedKind(set);
+  if (kind === "reactivation") return "Р*";
   if (kind === "dropset") return "D";
   if (kind === "myorep") return "M";
   return null;
@@ -28,6 +30,7 @@ const setKindBadge = (set: WorkoutSetPosition["set"]) => {
 
 const setKindTitle = (set: WorkoutSetPosition["set"]) => {
   const kind = resolvedKind(set);
+  if (kind === "reactivation") return "Реактивация (Р*)";
   if (kind === "dropset") return "Дропсет (D)";
   if (kind === "myorep") return "Мио-повторы (M)";
   if (kind === "warmup") return "Разминка (Р)";
@@ -37,13 +40,15 @@ const setKindTitle = (set: WorkoutSetPosition["set"]) => {
 const setLabel = ({ set, number, count }: WorkoutSetPosition) => {
   const kind = resolvedKind(set);
   const name =
-    kind === "warmup"
-      ? "Разминка"
-      : kind === "dropset"
-        ? "Дропсет"
-        : kind === "myorep"
-          ? "Мио-повторы"
-          : "Рабочий";
+    kind === "reactivation"
+      ? "Реактивация"
+      : kind === "warmup"
+        ? "Разминка"
+        : kind === "dropset"
+          ? "Дропсет"
+          : kind === "myorep"
+            ? "Мио-повторы"
+            : "Рабочий";
   return `${name} ${number} из ${count}`;
 };
 
@@ -100,7 +105,7 @@ function SetGroup({
   );
 }
 
-/** Focus / Gym Mode stage of the unified Iron Lab v2 Active Workout Cockpit. */
+/** Focus / Gym Mode stage of Tyaga Session Atelier. */
 export default function WorkoutGym({
   flow,
   selected,
@@ -127,6 +132,9 @@ export default function WorkoutGym({
   const canRemove = group.positions.length > 1;
   const groupDoneCount = group.positions.filter(({ set: item }) => item.done).length;
   const groupComplete = group.positions.length > 0 && groupDoneCount === group.positions.length;
+  const groupProgressPct =
+    group.positions.length > 0 ? Math.round((groupDoneCount / group.positions.length) * 100) : 0;
+  const currentExerciseDef = exerciseForEntry(entry);
 
   const selectExercise = (index: number) => {
     const position = flow.forExercise(index);
@@ -164,6 +172,7 @@ export default function WorkoutGym({
             const name = entryName(exercise);
             const count = positions.filter(({ set: item }) => item.done).length;
             const complete = count > 0 && count === positions.length;
+            const pct = positions.length > 0 ? Math.round((count / positions.length) * 100) : 0;
             const description = listId + "-" + index;
             return (
               <li key={exercise.exerciseId + "-" + index}>
@@ -186,6 +195,11 @@ export default function WorkoutGym({
                   <span className="gym-exercise-count" data-done={complete} aria-hidden="true">
                     {count} / {positions.length}
                   </span>
+                  {pct > 0 ? (
+                    <span className="gym-exercise-rail-bar" aria-hidden="true">
+                      <span data-done={complete} style={{ width: `${pct}%` }} />
+                    </span>
+                  ) : null}
                 </button>
               </li>
             );
@@ -194,6 +208,9 @@ export default function WorkoutGym({
       </nav>
 
       <section className="workout-gym-card" data-complete={groupComplete || undefined} aria-label="Текущий подход">
+        <div className="gym-card-progress" aria-hidden="true">
+          <span style={{ width: `${groupProgressPct}%` }} />
+        </div>
         <div className="gym-set-heading" aria-live="polite" aria-atomic="true">
           <div className="gym-set-heading-top">
             <div className="gym-set-title-group">
@@ -202,16 +219,23 @@ export default function WorkoutGym({
               </span>
               <h2>{entryName(entry)}</h2>
             </div>
-            <button
-              type="button"
-              className="gym-remove-exercise"
-              aria-label={`Убрать упражнение: ${entryName(entry)}`}
-              title="Убрать упражнение из тренировки"
-              onClick={() => onRemoveExercise(exerciseIndex)}
-            >
-              <Trash2 size={15} aria-hidden="true" />
-              <span>Убрать</span>
-            </button>
+            <div className="gym-set-heading-aside">
+              {currentExerciseDef ? (
+                <div className="gym-card-silhouette" aria-hidden="true">
+                  <TargetMuscles exercises={[currentExerciseDef]} />
+                </div>
+              ) : null}
+              <button
+                type="button"
+                className="gym-remove-exercise"
+                aria-label={`Убрать упражнение: ${entryName(entry)}`}
+                title="Убрать упражнение из тренировки"
+                onClick={() => onRemoveExercise(exerciseIndex)}
+              >
+                <Trash2 size={15} aria-hidden="true" />
+                <span>Убрать</span>
+              </button>
+            </div>
           </div>
           <div className="gym-active-set" data-warmup={set.warmup} data-kind={resolvedKind(set)}>
             {set.warmup && <Flame size={14} aria-hidden="true" />}
@@ -254,23 +278,26 @@ export default function WorkoutGym({
         {headerExtra?.(current)}
         {editor(current)}
 
-        <div className="gym-next-set" data-state={next?.wrapped ? "skipped" : next ? "next" : set.done ? "complete" : "last"}>
-          {next ? (
-            <>
-              {next.wrapped ? <RotateCcw size={16} aria-hidden="true" /> : <ArrowRight size={16} aria-hidden="true" />}
-              <div className="gym-next-copy">
-                <span>{next.wrapped ? "Пропущенный подход" : "Дальше"}</span>
-                <strong>{entryName(next.position.entry)}</strong>
-              </div>
-              <span className="gym-next-number">{setLabel(next.position)}</span>
-            </>
-          ) : (
-            <>
-              {set.done ? <CheckCircle2 size={17} aria-hidden="true" /> : <ArrowRight size={16} aria-hidden="true" />}
-              <strong>{set.done ? "Все подходы отмечены" : "Последний подход"}</strong>
-            </>
-          )}
-        </div>
+        {next ? (
+          <button
+            type="button"
+            className="gym-next-set is-clickable"
+            data-state={next.wrapped ? "skipped" : "next"}
+            onClick={() => onSelect(next.position.set.id)}
+          >
+            {next.wrapped ? <RotateCcw size={16} aria-hidden="true" /> : <ArrowRight size={16} aria-hidden="true" />}
+            <div className="gym-next-copy">
+              <span>{next.wrapped ? "Пропущенный подход" : "Дальше"}</span>
+              <strong>{entryName(next.position.entry)}</strong>
+            </div>
+            <span className="gym-next-number">{setLabel(next.position)}</span>
+          </button>
+        ) : (
+          <div className="gym-next-set" data-state={set.done ? "complete" : "last"}>
+            {set.done ? <CheckCircle2 size={17} aria-hidden="true" /> : <ArrowRight size={16} aria-hidden="true" />}
+            <strong>{set.done ? "Все подходы отмечены" : "Последний подход"}</strong>
+          </div>
+        )}
 
         <div className="gym-set-actions" role="group" aria-label="Изменить подходы">
           <button

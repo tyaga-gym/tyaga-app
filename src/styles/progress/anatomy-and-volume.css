@@ -234,7 +234,7 @@
   .muscles-tabs button[aria-selected="true"] {
       background: var(--accent);
       border-color: var(--accent);
-      color: var(--on-accent, #ffffff);
+      color: var(--on-accent);
     }
   .anat-screen {
       display: grid;
@@ -300,7 +300,7 @@
       padding: 20px;
       border-radius: 22px;
       background: radial-gradient(420px 220px at 0% 0%, color-mix(in oklab, var(--accent) 15%, transparent), transparent 72%),
-      linear-gradient(160deg var(--in-oklab), var(--bg-elevated, #181c2b), var(--bg-card));
+      linear-gradient(160deg var(--in-oklab), var(--bg-elevated), var(--bg-card));
       border: 1px solid color-mix(in oklab, var(--accent) 26%, var(--line));
     }
   .anat-hero-top {

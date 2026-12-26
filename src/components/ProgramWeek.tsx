@@ -1,9 +1,10 @@
 import { useId, useMemo, useState, type Ref } from "react";
-import { CalendarClock, Check, ChevronLeft, ChevronRight, Ellipsis, Play } from "lucide-react";
+import { CalendarClock, Check, ChevronLeft, ChevronRight, Clock, Ellipsis, Play } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
+import { SessionTelemetry } from "@tyaga-app/core/domain/SessionTelemetry";
 import { TrainingCalendar, type ScheduledTraining } from "@tyaga-app/core/domain/TrainingCalendar";
-import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
+import { DAY_NAMES, TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
 import { addCalendarDays, calendarWeek, dateLabel } from "@tyaga-app/core/lib/calendar";
 import { quantity } from "@tyaga-app/core/lib/quantity";
 import type { Routine, Workout } from "@tyaga-app/core/lib/types";
@@ -62,6 +63,11 @@ export default function ProgramWeek({
       week.offset === nextOffset ? week : { offset: nextOffset, direction: Math.sign(nextOffset - week.offset) },
     );
   }
+
+  const timingProfile = useMemo(
+    () => SessionTelemetry.computeUserTimingProfile(workouts as Workout[]),
+    [workouts],
+  );
 
   const upcomingStart = useMemo(() => {
     const starts = LaidDupPlan.cycles(routines as Routine[])
@@ -167,13 +173,23 @@ export default function ProgramWeek({
               (workout) => workout.date === date && !slots.some(({ done }) => done?.id === workout.id),
             );
             const isRest = !slots.length && !adjustments.length && !recorded.length;
+            const daySets = slots.reduce(
+              (sum, { slot }) => sum + new TrainingProgram(slot.routine).workingSets,
+              0,
+            );
+            const loadPct = daySets > 0 ? Math.min(100, Math.max(16, Math.round((daySets / 22) * 100))) : 0;
 
             return (
               <li
-                className={`program-day${isToday ? " today" : ""}${isRest ? " is-rest" : ""}`}
+                className={`program-day${isToday ? " today" : ""}${isRest ? " is-rest" : ""}${slots.length > 0 && slots.every((s) => s.done) ? " is-completed" : ""}`}
                 data-date={date}
                 key={date}
               >
+                {loadPct > 0 ? (
+                  <span className="program-day-load-track" aria-hidden="true">
+                    <span className="program-day-load-fill" style={{ width: `${loadPct}%` }} />
+                  </span>
+                ) : null}
                 <time className="program-day-label" dateTime={date} aria-current={isToday ? "date" : undefined}>
                   <span>{day}</span>
                   <b>{Number(date.slice(-2))}</b>
@@ -193,6 +209,14 @@ export default function ProgramWeek({
                       laidVersion === "v2"
                         ? "Разгрузка · 75 % ТМ"
                         : "Разгрузка · 55–65 %";
+                    const slotSets = new TrainingProgram(routine).workingSets;
+                    const slotEta =
+                      !done && routine.exercises.length > 0
+                        ? SessionTelemetry.estimateWorkoutDuration(routine.exercises, timingProfile, {
+                            fallbackRestSec: routine.restSeconds,
+                            inDeload: isLaidDeload,
+                          }).expectedMin
+                        : 0;
                     return (
                       <div
                         className={`calendar-slot${done ? "" : " adjustable"}`}
@@ -226,6 +250,17 @@ export default function ProgramWeek({
                                       : quantity(routine.exercises.length, "упражнение", "упражнения", "упражнений")}
                             </span>
                           </small>
+                          {!done && (slotSets > 0 || slotEta > 0) ? (
+                            <span className="day-session-meta">
+                              {slotSets > 0 ? <span>{slotSets} подх.</span> : null}
+                              {slotEta > 0 ? (
+                                <span>
+                                  <Clock size={11} aria-hidden="true" />
+                                  ~{slotEta}м
+                                </span>
+                              ) : null}
+                            </span>
+                          ) : null}
                           {startsToday && (
                             <small className="day-play">
                               <Play size={12} fill="currentColor" aria-hidden="true" />

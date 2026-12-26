@@ -11,7 +11,6 @@ import {
   DeloadEngine,
   DELOAD_PRESETS,
   type DeloadMode,
-  type FatigueAssessment,
 } from "@tyaga-app/core/domain/DeloadEngine";
 import type { Workout } from "@tyaga-app/core/lib/model";
 import { DeloadPlan, type DeloadApplication, type DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
@@ -37,13 +36,41 @@ export function DeloadModal({
   onCancelDeload: () => void;
   onClose: () => void;
 }) {
-  const assessment: FatigueAssessment = useMemo(
-    () => DeloadEngine.assessFatigue(workouts, new Date(), timeZone),
+  const evalV2 = useMemo(
+    () => DeloadEngine.evaluateV2(workouts, { timeZone }),
     [workouts, timeZone]
   );
+  const recommendedMode: DeloadMode | null =
+    evalV2.recommendedMode === "volume_deload" || evalV2.recommendedMode === "local_micro_deload"
+      ? "volume"
+      : evalV2.recommendedMode === "intensity_taper"
+        ? "intensity"
+        : evalV2.recommendedMode === "pivot_recovery"
+          ? "recovery"
+          : null;
+  const loadPct = Math.min(
+    100,
+    Math.round(Math.max(evalV2.axialUtilization, evalV2.localUtilization) * 100)
+  );
+  const statusChipClass =
+    evalV2.status === "deload_recommended" || evalV2.status === "pain_reported"
+      ? "high"
+      : evalV2.status === "productive_overreach"
+        ? "medium"
+        : "low";
+  const statusLabel =
+    evalV2.status === "pain_reported"
+      ? "Сигналы дискомфорта"
+      : evalV2.status === "deload_recommended"
+        ? "Совпали сигналы нагрузки"
+        : evalV2.status === "productive_overreach"
+          ? "Высокий индекс нагрузки"
+          : evalV2.workingSets35d > 0
+            ? "Умеренный записанный объём"
+            : "Нет записанной работы за 35 дн.";
 
   const [selectedMode, setSelectedMode] = useState<DeloadMode>(
-    plan?.mode ?? assessment.recommendedMode ?? "volume"
+    plan?.mode ?? recommendedMode ?? "volume"
   );
   const [testWeight, setTestWeight] = useState(100);
   const [testSets, setTestSets] = useState(4);
@@ -82,45 +109,50 @@ export function DeloadModal({
         <div className="fatigue-hero-top">
           <div className="fatigue-indicator-wrap">
             <div className="fatigue-score-ring">
-              <span className="fatigue-score-val">{assessment.fatigueScore}</span>
-              <span className="fatigue-score-max">/100</span>
+              <span className="fatigue-score-val">{loadPct}</span>
+              <span className="fatigue-score-max">%</span>
             </div>
           </div>
 
           <div className="fatigue-info">
             <div className="fatigue-status-row">
-              <span
-                className={`fatigue-chip ${
-                  assessment.fatigueScore >= 70
-                    ? "high"
-                    : assessment.fatigueScore >= 45
-                      ? "medium"
-                      : "low"
-                }`}
-              >
-                {assessment.statusLabel}
+              <span className={`fatigue-chip ${statusChipClass}`}>
+                {statusLabel}
               </span>
             </div>
-            <p className="fatigue-reason-text">{assessment.reason}</p>
-            {assessment.observedPatternNote ? (
-              <p className="tiny text-accent">{assessment.observedPatternNote}</p>
+            <p className="fatigue-reason-text">{evalV2.summary}</p>
+            {evalV2.e1rmDropExercises.length > 0 || (evalV2.rirDrift !== null && evalV2.rirDrift <= -0.6) ? (
+              <p className="tiny text-accent">
+                Паттерн по журналу:{" "}
+                {[
+                  evalV2.e1rmDropExercises.length > 0
+                    ? `спад e1RM в ${evalV2.e1rmDropExercises.length} упр.`
+                    : null,
+                  evalV2.rirDrift !== null && evalV2.rirDrift <= -0.6
+                    ? `RIR стал тяжелее (${evalV2.rirDrift})`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join("; ")}
+                .
+              </p>
             ) : null}
-            <p className="tiny">Индекс записанного объёма, не измерение усталости или восстановления.</p>
+            <p className="tiny">Индекс нагрузки по записанному объёму за 35 дн., не измерение усталости или восстановления.</p>
           </div>
         </div>
 
         <div className="fatigue-metrics-strip">
           <div className="fatigue-metric-item">
-            <span>Тренировок за 30 дн.</span>
-            <b>{assessment.recentWorkoutsCount}</b>
+            <span>Тренировок за 35 дн.</span>
+            <b>{evalV2.workouts35d}</b>
           </div>
           <div className="fatigue-metric-item">
             <span>Рабочих подходов</span>
-            <b>{assessment.recentSetsCount}</b>
+            <b>{evalV2.workingSets35d}</b>
           </div>
           <div className="fatigue-metric-item">
             <span>Отказных подходов (RIR 0)</span>
-            <b className="text-accent">{assessment.recentFailureSetsCount}</b>
+            <b className="text-accent">{evalV2.failureSets35d}</b>
           </div>
         </div>
       </div>
@@ -133,7 +165,7 @@ export function DeloadModal({
           {(["volume", "intensity", "recovery"] as const).map((m) => {
             const item = DELOAD_PRESETS[m];
             const isSelected = selectedMode === m;
-            const isRecommended = assessment.recommendedMode !== null && assessment.recommendedMode === m;
+            const isRecommended = recommendedMode !== null && recommendedMode === m;
 
             return (
               <div

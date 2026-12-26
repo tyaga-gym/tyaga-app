@@ -67,7 +67,7 @@ test("TrainingVolume.e1rm, StrengthTotal and StrengthForecast share unified vali
   const benchWorkout = makeDoneWorkout("Жим штанги", "2026-11-08", [{ id: "bench", weight: 100, reps: 5 }]);
   const benchEntry = benchWorkout.exercises[0];
 
-  assert.equal(Math.round(TrainingVolume.e1rm(benchEntry.sets[0], benchEntry)! * 10) / 10, 116.7);
+  assert.equal(Math.round(TrainingVolume.e1rm(benchEntry.sets[0], benchEntry)! * 10) / 10, 115.9);
   assert.equal(TrainingVolume.e1rm({ ...benchEntry.sets[0], reps: 15 }, benchEntry), null);
   assert.equal(
     TrainingVolume.e1rm({ ...benchEntry.sets[0], execution: { rom: "shortened_partial" } }, benchEntry),
@@ -94,7 +94,7 @@ test("TrainingVolume.e1rm, StrengthTotal and StrengthForecast share unified vali
     80,
     new Date("2026-11-10T12:00:00Z"),
   );
-  assert.equal(total.lifts.bench.e1rmKg, 116.7);
+  assert.equal(total.lifts.bench.e1rmKg, 115.9);
   assert.equal(total.lifts.squat.e1rmKg, null);
 
   const forecast = new StrengthForecast([benchWorkout, deloadHuge, partialHuge], {
@@ -103,7 +103,7 @@ test("TrainingVolume.e1rm, StrengthTotal and StrengthForecast share unified vali
     bodyMassKg: 80,
     now: new Date("2026-11-10T12:00:00Z"),
   }).build();
-  assert.equal(forecast.lifts.bench.currentE1rm, 116.7);
+  assert.equal(forecast.lifts.bench.currentE1rm, 115.9);
   assert.equal(forecast.lifts.squat.currentE1rm, null);
 });
 

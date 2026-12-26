@@ -1,22 +1,22 @@
 @layer tokens, base, layout, components, screens, utilities;
 @layer screens {
-  /* Iron Lab v2 — Unified Focus / Gym Mode Stage (same machined surface grammar as List Mode) */
+  /* Tyaga Session Atelier — Sculptural One-Exercise Focus / Gym Mode Stage */
 
   .workout-screen .workout-gym-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: 14px;
     align-items: start;
     min-width: 0;
   }
 
-  /* Exercise station navigator */
+  /* Exercise station index rail */
   .workout-screen .gym-exercises {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 10px;
-    border-radius: var(--r-panel);
+    padding: 12px;
+    border-radius: 20px;
     border: 1px solid var(--line);
     background: var(--surface);
     box-shadow: var(--shadow-card);
@@ -27,20 +27,20 @@
     display: none;
     align-items: center;
     justify-content: space-between;
-    padding: 2px 6px 6px;
+    padding: 2px 8px 8px;
     border-bottom: 1px solid var(--line-soft);
   }
 
   .workout-screen .gym-exercises-heading h2 {
     margin: 0;
-    font: 700 0.72rem/1.2 var(--font-mono);
+    font: 580 0.68rem/1.2 var(--font-mono);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
   }
 
   .workout-screen .gym-exercises-heading span {
-    font: 700 0.74rem/1 var(--font-mono);
+    font: 600 0.74rem/1 var(--font-mono);
     font-variant-numeric: tabular-nums;
     color: var(--faint);
   }
@@ -52,14 +52,19 @@
     gap: 6px 10px;
     width: 100%;
     min-height: 44px;
-    padding: 6px 12px;
-    border-radius: var(--r-btn);
-    border: 1px solid var(--line);
-    background: var(--bg-elevated);
+    padding: 4px 8px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
     color: var(--text);
     font-size: 0.88rem;
-    font-weight: 650;
+    font-weight: 580;
     min-width: 0;
+    transition: background-color 140ms ease;
+  }
+
+  .workout-screen .gym-exercises-toggle:hover {
+    background: var(--bg-elevated);
   }
 
   .workout-screen .gym-exercises-toggle > span:nth-child(2) {
@@ -84,7 +89,7 @@
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 4px;
+    gap: 2px;
   }
 
   .workout-screen .gym-exercise-list[data-expanded="false"] {
@@ -98,13 +103,13 @@
     gap: 10px;
     width: 100%;
     min-height: 44px;
-    padding: 7px 10px;
-    border-radius: var(--r-btn);
+    padding: 6px 10px;
+    border-radius: 12px;
     border: 1px solid transparent;
     background: transparent;
     color: var(--text-soft);
     text-align: left;
-    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    transition: background-color 140ms ease, color 140ms ease;
   }
 
   .workout-screen .gym-exercise-button:hover:not(:disabled) {
@@ -114,32 +119,30 @@
 
   .workout-screen .gym-exercise-button[aria-pressed="true"] {
     background: var(--accent-soft);
-    border-color: var(--accent-line);
     color: var(--text);
   }
 
+  .workout-screen .gym-exercise-button[aria-pressed="true"] .gym-exercise-order {
+    color: var(--accent);
+  }
+
   .workout-screen .gym-exercise-order {
-    display: inline-grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    border-radius: var(--r-field);
-    border: 1px solid var(--line);
-    background: var(--bg-elevated);
-    font: 700 0.72rem/1 var(--font-mono);
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    min-width: 1.4rem;
+    font: 600 0.74rem/1 var(--font-mono);
     font-variant-numeric: tabular-nums;
-    color: var(--muted);
+    color: var(--faint);
   }
 
   .workout-screen .gym-exercise-order[data-done="true"] {
-    border-color: color-mix(in oklab, var(--success) 48%, var(--line));
-    background: color-mix(in oklab, var(--success) 14%, var(--bg-elevated));
     color: var(--success);
   }
 
   .workout-screen .gym-exercise-name {
     font-size: 0.86rem;
-    font-weight: 600;
+    font-weight: 560;
     line-height: 1.25;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -147,7 +150,7 @@
   }
 
   .workout-screen .gym-exercise-count {
-    font: 650 0.74rem/1 var(--font-mono);
+    font: 580 0.74rem/1 var(--font-mono);
     font-variant-numeric: tabular-nums;
     color: var(--muted);
     white-space: nowrap;
@@ -157,22 +160,21 @@
     color: var(--success);
   }
 
-  /* Active-set console card */
+  /* Hero Active-Set Focus Stage */
   .workout-screen .workout-gym-card {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    padding: clamp(14px, 2.4vw, 22px);
-    border-radius: var(--r-panel);
-    border: 1px solid var(--line-strong);
+    gap: 16px;
+    padding: clamp(18px, 3vw, 28px);
+    border-radius: 22px;
+    border: 1px solid var(--line);
     background: var(--surface);
     box-shadow: var(--shadow-card);
     min-width: 0;
   }
 
   .workout-screen .workout-gym-card[data-complete="true"] {
-    border-color: color-mix(in oklab, var(--success) 42%, var(--line-strong));
-    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--success) 52%, transparent), var(--shadow-card);
+    border-color: color-mix(in oklab, var(--success) 38%, var(--line));
   }
 
   .workout-screen .gym-set-heading {
@@ -185,34 +187,27 @@
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
   }
 
   .workout-screen .gym-set-title-group {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 10px;
     min-width: 0;
   }
 
   .workout-screen .gym-card-index {
-    display: inline-grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
     flex: none;
-    border-radius: var(--r-btn);
-    border: 1px solid var(--accent-line);
-    background: var(--accent-soft);
-    color: var(--accent);
-    font: 700 0.82rem/1 var(--font-mono);
+    font: 600 0.82rem/1 var(--font-mono);
     font-variant-numeric: tabular-nums;
+    color: var(--accent);
   }
 
   .workout-screen .gym-set-heading h2 {
     margin: 0;
-    font: 800 clamp(1.38rem, 1.15rem + 0.9vw, 1.9rem)/1.05 var(--font-display);
-    letter-spacing: -0.01em;
+    font: 500 clamp(1.45rem, 1.15rem + 1vw, 2rem)/1.1 var(--font-display);
+    letter-spacing: -0.028em;
     color: var(--text);
     overflow-wrap: anywhere;
   }
@@ -225,19 +220,19 @@
     min-width: 44px;
     min-height: 44px;
     padding: 0 12px;
+    margin: -6px -6px 0 0;
     flex: none;
-    border-radius: var(--r-btn);
-    border: 1px solid var(--line);
-    background: var(--bg-elevated);
+    border-radius: var(--r-pill);
+    border: 1px solid transparent;
+    background: transparent;
     color: var(--muted);
     font-size: 0.8rem;
-    font-weight: 600;
-    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+    font-weight: 560;
+    transition: color 140ms ease, background-color 140ms ease;
   }
 
   .workout-screen .gym-remove-exercise:hover {
-    border-color: color-mix(in oklab, var(--danger) 48%, var(--line));
-    background: color-mix(in oklab, var(--danger) 10%, var(--surface));
+    background: color-mix(in oklab, var(--danger) 9%, transparent);
     color: var(--danger);
   }
 
@@ -249,12 +244,12 @@
   }
 
   .workout-screen .gym-active-set-label {
-    font: 700 0.84rem/1.2 var(--font-mono);
-    color: var(--text-soft);
+    font: 600 0.82rem/1.2 var(--font-mono);
+    color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
 
-  .workout-screen .gym-active-set[data-warmup="true"] {
+  .workout-screen .gym-active-set[data-warmup="true"] .gym-active-set-label {
     color: var(--warn);
   }
 
@@ -264,54 +259,54 @@
     gap: 4px;
     padding: 2px 9px;
     border-radius: var(--r-pill);
-    border: 1px solid color-mix(in oklab, var(--success) 48%, var(--line));
-    background: color-mix(in oklab, var(--success) 14%, var(--surface));
+    background: color-mix(in oklab, var(--success) 12%, transparent);
     color: var(--success);
-    font: 700 0.72rem/1.3 var(--font-mono);
+    font: 650 0.72rem/1.3 var(--font-mono);
   }
 
   .workout-screen .gym-kind-switch {
     margin-left: auto;
     min-height: 44px;
     padding: 0 12px;
-    border-radius: var(--r-btn);
+    border-radius: var(--r-pill);
     border: 1px solid var(--line);
-    background: var(--bg-elevated);
+    background: transparent;
     color: var(--text-soft);
-    font: 650 0.76rem/1 var(--font-mono);
-    transition: border-color 140ms ease, color 140ms ease;
+    font: 580 0.76rem/1 var(--font-mono);
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
   }
 
   .workout-screen .gym-kind-switch:hover {
+    background: var(--bg-elevated);
     border-color: var(--line-strong);
     color: var(--text);
   }
 
   .workout-screen .gym-kind-switch[data-kind="warmup"] {
-    border-color: color-mix(in oklab, var(--warn) 45%, var(--line));
+    border-color: color-mix(in oklab, var(--warn) 42%, var(--line));
     color: var(--warn);
   }
 
   .workout-screen .gym-kind-switch[data-kind="dropset"] {
-    border-color: color-mix(in oklab, var(--danger) 45%, var(--line));
+    border-color: color-mix(in oklab, var(--danger) 42%, var(--line));
     color: var(--danger);
   }
 
   .workout-screen .gym-kind-switch[data-kind="myorep"] {
-    border-color: color-mix(in oklab, var(--stabilize) 45%, var(--line));
+    border-color: color-mix(in oklab, var(--stabilize) 42%, var(--line));
     color: var(--stabilize);
   }
 
-  /* Set navigation pills */
+  /* De-boxed Set Navigation Row (hairline bounded, zero recessed container box) */
   .workout-screen .gym-set-nav {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 14px;
-    padding: 8px 10px;
-    border-radius: var(--r-card);
-    border: 1px solid var(--line-soft);
-    background: var(--bg-elevated);
+    gap: 10px 16px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line-soft);
+    background: transparent;
   }
 
   .workout-screen .gym-set-group {
@@ -322,11 +317,11 @@
   }
 
   .workout-screen .gym-set-group-label {
-    font: 600 0.66rem/1.2 var(--font-mono);
-    letter-spacing: 0.06em;
+    font: 550 0.64rem/1.2 var(--font-mono);
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--faint);
-    margin-right: 2px;
+    margin-right: 4px;
   }
 
   .workout-screen .gym-set-pills {
@@ -342,18 +337,18 @@
     gap: 4px;
     min-width: 44px;
     min-height: 44px;
-    padding: 0 10px;
-    border-radius: var(--r-btn);
+    padding: 0 12px;
+    border-radius: var(--r-pill);
     border: 1px solid var(--line);
-    background: var(--surface);
+    background: var(--bg-elevated);
     color: var(--text-soft);
-    font: 700 0.84rem/1 var(--font-mono);
+    font: 620 0.84rem/1 var(--font-mono);
     font-variant-numeric: tabular-nums;
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
 
   .workout-screen .gym-set-pill[data-done="true"] {
-    border-color: color-mix(in oklab, var(--success) 44%, var(--line));
+    border-color: color-mix(in oklab, var(--success) 38%, var(--line));
     background: color-mix(in oklab, var(--success) 10%, var(--surface));
     color: var(--success);
   }
@@ -369,7 +364,7 @@
     opacity: 0.9;
   }
 
-  /* Guidance stack & utilities inside Gym mode */
+  /* Guidance stack & whisper utilities inside Gym mode */
   .workout-screen .gym-guidance-stack {
     display: flex;
     flex-direction: column;
@@ -379,7 +374,8 @@
   .workout-screen .gym-utility-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
+    margin-left: -8px;
   }
 
   .workout-screen .gym-utility-btn {
@@ -388,50 +384,50 @@
     gap: 6px;
     min-height: 44px;
     padding: 0 12px;
-    border-radius: var(--r-btn);
-    border: 1px solid var(--line);
-    background: var(--bg-elevated);
-    color: var(--text-soft);
-    font-size: 0.8rem;
-    font-weight: 600;
-    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    border-radius: var(--r-pill);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.81rem;
+    font-weight: 560;
+    transition: background-color 140ms ease, color 140ms ease;
   }
 
   .workout-screen .gym-utility-btn:hover {
-    background: var(--surface-2);
-    border-color: var(--line-strong);
+    background: var(--bg-elevated);
     color: var(--text);
   }
 
   .workout-screen .gym-utility-btn.is-active,
   .workout-screen .gym-smart-warmup-btn {
-    border-color: var(--accent-line);
     background: var(--accent-soft);
-    color: var(--text);
+    color: var(--accent);
   }
 
   .workout-screen .gym-smart-warmup-btn svg {
     color: var(--warn);
   }
 
-  /* Hero active-set instrument editor */
+  /* Hero Active-Set Instrument Editor */
   .workout-screen .gym-set-editor {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
   }
 
   .workout-screen .gym-set-row {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
   }
 
   .workout-screen .gym-set-row .set-previous {
     align-self: flex-start;
     width: auto;
     padding: 0 12px;
-    border: 1px solid var(--line);
+    margin-left: -4px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line-soft);
     background: var(--bg-elevated);
     color: var(--text-soft);
     font-size: 0.8rem;
@@ -439,36 +435,38 @@
 
   .workout-screen .gym-set-fields {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 12px;
   }
 
   .workout-screen .gym-field-cell {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 6px;
     min-width: 0;
   }
 
   .workout-screen .gym-field-cell > span {
-    font: 600 0.68rem/1.1 var(--font-mono);
-    letter-spacing: 0.06em;
+    font: 580 0.66rem/1.1 var(--font-mono);
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     color: var(--muted);
+    padding-left: 2px;
   }
 
   .workout-screen .gym-field-cell input {
     width: 100%;
-    min-height: 54px;
+    min-height: 60px;
     padding: 10px 8px;
-    border-radius: var(--r-card);
-    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    border: 1px solid transparent;
     background: var(--bg-elevated);
     color: var(--text);
     text-align: center;
-    font: 700 clamp(1.25rem, 1.05rem + 1vw, 1.65rem)/1.1 var(--font-mono);
+    font: 640 clamp(1.38rem, 1.1rem + 1.15vw, 1.85rem)/1.1 var(--font-body);
     font-variant-numeric: tabular-nums;
-    transition: border-color 140ms ease, background-color 140ms ease;
+    letter-spacing: -0.025em;
+    transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
   }
 
   .workout-screen .gym-field-cell input::-webkit-outer-spin-button,
@@ -477,26 +475,32 @@
     margin: 0;
   }
 
+  .workout-screen .gym-field-cell input:hover:not(:disabled) {
+    background: var(--surface-2);
+    border-color: var(--line);
+  }
+
   .workout-screen .gym-field-cell input:focus {
     border-color: var(--accent);
-    background: var(--surface-2);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px var(--accent-soft);
     outline: none;
   }
 
   .workout-screen .gym-field-cell input[aria-invalid="true"] {
     border-color: var(--danger);
-    background: color-mix(in oklab, var(--danger) 10%, var(--bg-elevated));
+    background: color-mix(in oklab, var(--danger) 9%, var(--surface));
   }
 
   .workout-screen .gym-set-check {
     width: 100%;
-    min-height: 52px;
+    min-height: 54px;
     height: auto;
-    padding: 10px 14px;
+    padding: 10px 18px;
     gap: 10px;
-    border-radius: var(--r-card);
+    border-radius: var(--r-pill);
     font-size: 0.96rem;
-    font-weight: 700;
+    font-weight: 640;
     line-height: 1.2;
     white-space: normal;
     text-align: center;
@@ -507,8 +511,8 @@
   .workout-screen .gym-thumb-controls {
     display: grid;
     gap: 8px;
-    padding: 10px;
-    border-radius: var(--r-card);
+    padding: 12px;
+    border-radius: 16px;
     border: 1px solid var(--line-soft);
     background: var(--bg-elevated);
   }
@@ -525,8 +529,8 @@
   }
 
   .workout-screen .gym-thumb-label {
-    font: 600 0.66rem/1.1 var(--font-mono);
-    letter-spacing: 0.05em;
+    font: 580 0.64rem/1.1 var(--font-mono);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--faint);
   }
@@ -535,11 +539,11 @@
     min-height: 44px;
     min-width: 44px;
     padding: 0 4px;
-    border-radius: var(--r-btn);
-    border: 1px solid var(--line);
+    border-radius: 10px;
+    border: 1px solid var(--line-soft);
     background: var(--surface);
     color: var(--text);
-    font: 650 0.8rem/1 var(--font-mono);
+    font: 600 0.8rem/1 var(--font-mono);
     font-variant-numeric: tabular-nums;
     transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
   }
@@ -555,16 +559,15 @@
     color: var(--on-accent);
   }
 
-  /* Next set preview bar */
+  /* De-boxed Next-Set Editorial Strip */
   .workout-screen .gym-next-set {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 10px 12px;
-    border-radius: var(--r-card);
-    border: 1px solid var(--line);
-    background: var(--bg-elevated);
-    font-size: 0.84rem;
+    padding: 12px 2px 0;
+    border-top: 1px solid var(--line-soft);
+    background: transparent;
+    font-size: 0.85rem;
     color: var(--text-soft);
   }
 
@@ -574,8 +577,6 @@
   }
 
   .workout-screen .gym-next-set[data-state="complete"] {
-    border-color: color-mix(in oklab, var(--success) 44%, var(--line));
-    background: color-mix(in oklab, var(--success) 10%, var(--bg-elevated));
     color: var(--success);
   }
 
@@ -585,36 +586,39 @@
 
   .workout-screen .gym-next-copy {
     display: grid;
-    gap: 1px;
+    gap: 2px;
     min-width: 0;
     flex: 1;
   }
 
   .workout-screen .gym-next-copy span {
-    font: 600 0.66rem/1.2 var(--font-mono);
-    letter-spacing: 0.05em;
+    font: 580 0.64rem/1.2 var(--font-mono);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--muted);
+    color: var(--faint);
   }
 
   .workout-screen .gym-next-copy strong {
     color: var(--text);
+    font-weight: 600;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .workout-screen .gym-next-number {
-    font: 650 0.76rem/1.2 var(--font-mono);
+    font: 600 0.76rem/1.2 var(--font-mono);
     color: var(--muted);
     white-space: nowrap;
   }
 
-  /* Add/remove set actions inside gym card */
+  /* Quiet Ghost Set Actions Footer */
   .workout-screen .gym-set-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line-soft);
   }
 
   .workout-screen .gym-set-action {
@@ -626,23 +630,22 @@
     min-height: 44px;
     min-width: 44px;
     padding: 0 12px;
-    border-radius: var(--r-btn);
-    border: 1px solid var(--line);
-    background: var(--bg-elevated);
-    color: var(--text-soft);
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
     font-size: 0.82rem;
-    font-weight: 600;
-    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    font-weight: 560;
+    transition: background-color 140ms ease, color 140ms ease;
   }
 
   .workout-screen .gym-set-action:hover:not(:disabled) {
-    background: var(--surface-2);
-    border-color: var(--line-strong);
+    background: var(--bg-elevated);
     color: var(--text);
   }
 
   .workout-screen .gym-remove-set:hover:not(:disabled) {
-    border-color: color-mix(in oklab, var(--danger) 42%, var(--line));
+    background: color-mix(in oklab, var(--danger) 9%, transparent);
     color: var(--danger);
   }
 
@@ -651,25 +654,26 @@
     height: auto;
     padding: 10px 14px;
     gap: 8px;
-    border-radius: var(--r-card);
-    border: 1px solid var(--line-strong);
-    background: var(--surface);
-    color: var(--text);
-    font-weight: 650;
+    border-radius: 14px;
+    border: 1px dashed var(--line-strong);
+    background: transparent;
+    color: var(--text-soft);
+    font-weight: 580;
     white-space: normal;
     text-align: center;
   }
 
   .workout-screen .gym-add-exercise:hover:not(:disabled) {
-    background: var(--surface-2);
-    border-color: var(--accent-line);
+    background: var(--surface);
+    border-style: solid;
+    color: var(--text);
   }
 
-  /* Desktop 2-column cockpit layout */
+  /* Desktop 2-column atelier layout */
   @container workout (min-width: 50rem) {
     .workout-screen .workout-gym-layout {
-      grid-template-columns: 260px minmax(0, 1fr);
-      gap: 16px;
+      grid-template-columns: 256px minmax(0, 1fr);
+      gap: 18px;
     }
 
     .workout-screen .gym-exercises {
@@ -722,7 +726,7 @@
   /* 200% enlarged-text reflow (at 200% root font-size, 320px = ~9rem, 390px = ~11rem) */
   @container workout (max-width: 14rem) {
     .workout-screen .workout-gym-card {
-      padding: 10px 8px;
+      padding: 12px 10px;
     }
 
     .workout-screen .gym-set-fields {

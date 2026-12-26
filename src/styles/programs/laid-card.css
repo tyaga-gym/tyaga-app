@@ -1683,12 +1683,11 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    background: var(--bg);
     padding: 4px 10px;
     border-radius: 999px;
-    border: 1px solid color-mix(in oklab, var(--accent) 44%, var(--line));
-    background: color-mix(in oklab, var(--accent) 10%, var(--bg));
-    color: var(--text-soft);
+    border: 1px solid var(--accent-line);
+    background: var(--surface-2);
+    color: var(--text);
     font-size: 0.74rem;
     font-weight: 650;
     line-height: 1.35;

@@ -2,13 +2,16 @@
   .progress-tabs {
     margin-bottom: var(--section-gap);
   }
+
   .progress-tabs > button {
     flex-basis: 0;
   }
+
   .progress-overview {
     gap: var(--section-gap);
     container-type: inline-size;
   }
+
   .progress-overview :is(.progress-summary, .weekly-trend, .pulse-strip, .total-card) {
     min-inline-size: 0;
     margin: 0;
@@ -18,13 +21,15 @@
     border-radius: var(--r-panel);
     box-shadow: var(--shadow-card);
   }
+
   .progress-overview :is(.progress-summary, .weekly-trend, .pulse-strip, .total-card) h2 {
     margin: 0;
     font: var(--panel-title);
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+    letter-spacing: -0.015em;
+    text-transform: none;
     color: var(--text);
   }
+
   .progress-summary-head,
   .weekly-trend figcaption {
     display: flex;
@@ -33,12 +38,15 @@
     justify-content: space-between;
     gap: 12px;
   }
+
   .progress-summary-head > div {
     min-width: 0;
   }
+
   .period-short {
     display: none;
   }
+
   .progress-metrics {
     display: grid;
     margin: 20px 0 0;
@@ -47,17 +55,21 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     row-gap: 18px;
   }
+
   .progress-metrics > div {
     padding: 0 1.65cqi;
     border-inline-start: 1px solid var(--line-soft);
   }
+
   .progress-metrics > div:first-child {
     padding-left: 0;
     border: 0;
   }
+
   .progress-metrics > div:last-child {
     padding-right: 0;
   }
+
   .progress-metrics dt {
     display: flex;
     align-items: center;
@@ -67,77 +79,93 @@
     text-transform: uppercase;
     color: var(--muted);
   }
+
   .progress-metrics svg,
   .total-title svg {
     color: var(--faint);
     flex: none;
   }
+
   .progress-metrics dd {
     margin: 7px 0 0;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
+
   .progress-metrics dd:not(.progress-caption) {
     font: var(--figure);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.025em;
     color: var(--text);
   }
+
   .progress-metrics .progress-caption {
     color: var(--muted);
-    font-size: 0.76rem;
+    font-size: 0.78rem;
   }
+
   .progress-summary > .progress-caption {
     margin-top: 18px;
   }
+
   .progress-period-compare {
     margin: 18px 0 -10px;
     border: 0;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--line-soft);
     border-radius: 0;
     background: none;
   }
+
   .progress-period-compare > summary {
-    font-size: 0.84rem;
-    padding: 10px 0;
+    font-size: 0.86rem;
+    padding: 12px 0;
     gap: 8px;
     color: var(--text-soft);
     flex-wrap: nowrap;
   }
+
   .progress-period-compare > summary::before {
     order: 1;
     margin-left: auto;
     margin-right: 5px;
   }
+
   .progress-compare-body {
     padding: 4px 0 12px;
   }
+
   .progress-compare-row > span {
     white-space: normal;
     overflow-wrap: anywhere;
   }
+
   .progress-board,
   .progress-distribution {
     display: grid;
     gap: var(--section-gap);
     min-width: 0;
   }
+
   .progress-distribution {
     grid-template-rows: 1fr auto;
   }
+
   .weekly-trend {
     display: flex;
     flex-direction: column;
   }
+
   .weekly-trend figcaption {
     margin: 0 0 14px;
     gap: 6px;
-    font-size: 0.8rem;
+    font-size: 0.82rem;
   }
+
   .weekly-trend-metrics {
     align-self: flex-start;
     background: var(--bg-elevated);
     max-width: 100%;
   }
+
   .weekly-trend-bars {
     display: flex;
     position: relative;
@@ -147,6 +175,7 @@
     margin: 18px 0 0;
     background: repeating-linear-gradient(to top, var(--line-soft) 0 1px, transparent 1px 33.333%);
   }
+
   .trend-slot {
     flex: 1 1 0;
     min-width: 0;
@@ -155,77 +184,92 @@
     justify-content: center;
     position: relative;
   }
+
   .trend-slot i {
     position: relative;
     display: flex;
     justify-content: center;
     align-items: flex-end;
-    width: 72%;
-    max-width: 40px;
-    min-height: 2px;
-    background: color-mix(in oklab, var(--text-soft) 32%, var(--surface-3));
-    border-radius: 2px 2px 0 0;
+    width: 68%;
+    max-width: 38px;
+    min-height: 3px;
+    background: color-mix(in oklab, var(--text-soft) 24%, var(--surface-3));
+    border-radius: 6px 6px 2px 2px;
     font-style: normal;
   }
+
   .is-dense .trend-slot i {
     width: 100%;
-    border-radius: 0;
+    border-radius: 2px 2px 0 0;
   }
+
   .trend-slot i.empty {
     background: var(--surface-3);
   }
+
   .trend-slot:hover i {
     background: var(--text-soft);
   }
+
   .trend-slot.is-selected i {
     background: var(--accent);
   }
+
   .trend-slot.is-selected > span {
     color: var(--text);
-    font-weight: 650;
+    font-weight: 620;
   }
+
   .weekly-trend-bars.is-detailed {
     margin: 42px 0 26px;
     flex-basis: 104px;
   }
+
   .is-detailed .trend-slot i {
-    width: 54%;
-    border-radius: 3px 3px 0 0;
+    width: 52%;
+    border-radius: 7px 7px 2px 2px;
   }
+
   .trend-slot b,
   .trend-slot span {
     position: absolute;
     white-space: nowrap;
-    font: 500 0.71rem/1.3 var(--font-mono);
+    font: 500 0.72rem/1.3 var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+
   .trend-slot b {
     bottom: calc(100% + 6px);
     color: var(--text);
     font-size: 0.78rem;
-    font-weight: 650;
+    font-weight: 640;
   }
+
   .trend-slot span {
     top: calc(100% + 8px);
-    color: var(--faint);
+    color: var(--muted);
   }
+
   .weekly-trend-detail {
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--line-soft);
     margin-top: 14px;
     padding-top: 14px;
     align-items: center;
     gap: 8px 14px;
   }
+
   .weekly-trend-detail select {
     font: var(--label);
     padding-inline: 10px 24px;
     border-radius: var(--r-field);
   }
+
   .weekly-trend-detail output {
     color: var(--text-soft);
     padding: 0;
-    font-size: 0.8rem;
+    font-size: 0.82rem;
   }
+
   .progress-overview .pulse-strip {
     display: flex;
     flex-wrap: wrap;
@@ -233,187 +277,233 @@
     justify-content: space-between;
     gap: 14px;
   }
+
   .pulse-days {
     flex: 1 1 248px;
     max-inline-size: none;
   }
+
   .pulse-day-bar {
     background: var(--accent);
-    border-radius: 2px;
+    border-radius: 5px;
   }
+
   .total-card {
     container-type: inline-size;
   }
+
   .total-title {
     display: flex;
     gap: 9px;
     align-items: center;
   }
+
   .total-number,
   .total-lift-tile strong {
-    font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    font-family: var(--font-numeric);
+    letter-spacing: -0.025em;
     font-variant-numeric: tabular-nums;
   }
+
   .total-value-row {
     margin-top: 6px;
   }
+
   .total-lifts-grid {
     gap: 8px;
   }
+
   .total-card-head {
     align-items: center;
   }
+
   .total-sim-toggle {
     order: 1;
   }
+
   .progress-analysis-accordion {
-    gap: 8px;
+    gap: 10px;
   }
+
   .progress-analysis-accordion > details > summary {
     min-height: 54px;
   }
+
   @container (min-width: 880px) {
     .progress-board:has(.progress-distribution) {
       grid-template-columns: minmax(0, 1.5fr) minmax(340px, 1fr);
       align-items: start;
     }
+
     .progress-distribution {
       align-self: stretch;
     }
   }
+
   @container (max-width: 620px) {
     .total-lifts-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+
     .total-sim-grid {
       grid-template-columns: minmax(0, 1fr);
     }
+
     .total-sim-toggle {
       width: 100%;
       justify-content: center;
     }
+
     .total-hero {
       gap: 7px;
     }
   }
+
   @container (max-width: 810px) {
     .progress-period {
       width: 100%;
     }
+
     .progress-metrics {
       grid-template-columns: 1fr 1fr;
     }
+
     .progress-metrics > div {
       padding: 0 0 0 14px;
       min-width: 0;
     }
+
     .progress-metrics > div:nth-child(odd) {
       border: 0;
       padding: 0 10px 0 0;
     }
   }
+
   @container (max-width: 510px) {
     .period-full {
       display: none;
     }
+
     .period-short {
       display: inline;
     }
+
     .progress-period.compact > button {
       padding: 4px 1px;
       font-size: min(0.74rem, 3.55cqi);
       line-height: 1.15;
     }
+
     .progress-period,
     .weekly-trend-metrics {
       width: 100%;
       gap: 0;
       padding: 2px;
     }
+
     .progress-period .period-short {
       word-spacing: -0.08em;
       white-space: nowrap;
     }
+
     .progress-period-compare > summary {
       font-size: 0.79rem;
     }
+
     .progress-metrics {
       margin-top: 16px;
       row-gap: 14px;
     }
+
     .progress-metrics dt {
       font-size: 0.68rem;
       gap: 5px;
     }
+
     .progress-metrics dd {
       margin-top: 4px;
     }
+
     .progress-metrics .progress-caption {
       font-size: 0.74rem;
     }
+
     .progress-compare-row.is-head {
       text-transform: none;
       letter-spacing: 0;
       font-size: 0.72rem;
     }
+
     .weekly-trend-metrics > button {
       font-size: 0.78rem;
       padding-inline: 3px;
     }
+
     .weekly-trend-detail label {
       width: 100%;
     }
+
     .trend-slot b,
     .trend-slot span {
       font-size: 0.68rem;
     }
+
     .progress-overview .pulse-strip {
       gap: 12px;
     }
   }
+
   @container (max-width: 390px) {
     .progress-metrics dt svg {
       display: none;
     }
   }
+
   @container (max-width: 324px) {
     .progress-period.compact > button {
       font-size: 0.77rem;
     }
+
     .progress-period.compact {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
     }
+
     .progress-compare-row {
       font-size: 0.71rem;
       gap: 3px;
     }
+
     .weekly-trend-metrics > button {
       font-size: 0.71rem;
     }
+
     .trend-slot b,
     .trend-slot span {
       font-size: 0.64rem;
     }
   }
+
   @media (max-width: 640px) {
     .progress-tabs {
-      padding: 2px;
+      padding: 3px;
       gap: 0;
     }
+
     .progress-tabs > button {
       padding-inline: 3px;
       flex: 1 1 auto;
       font-size: clamp(0.72rem, 3.2vw, 0.824rem);
     }
   }
+
   @media (prefers-reduced-motion: no-preference) {
     @keyframes grow-column {
       from {
         transform: scaleY(0);
       }
     }
+
     .trend-slot i,
     .pulse-day-bar {
       transform-origin: bottom;
@@ -421,9 +511,8 @@
       transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease;
     }
   }
-}
 
-@layer product {
+  /* Journal Calendar Heatmap */
   .training-calendar {
     display: grid;
     padding: var(--panel-pad);
@@ -433,6 +522,7 @@
     background: var(--surface);
     box-shadow: var(--shadow-card);
   }
+
   .training-calendar header,
   .training-window {
     display: flex;
@@ -440,17 +530,20 @@
     justify-content: space-between;
     gap: 10px;
   }
+
   .training-calendar header {
     grid-column: 1 / -1;
     flex-wrap: wrap;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--line-soft);
   }
+
   .training-calendar h2 {
     font: var(--panel-title);
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+    letter-spacing: -0.015em;
+    text-transform: none;
   }
+
   .training-window {
     font: var(--label);
     letter-spacing: 0.06em;
@@ -458,10 +551,12 @@
     color: var(--muted);
     text-align: center;
   }
+
   .training-window button {
     flex-shrink: 0;
-    border-radius: var(--r-btn);
+    border-radius: var(--r-pill);
   }
+
   .training-calendar .heatmap-grid {
     display: grid;
     grid-auto-flow: row;
@@ -470,13 +565,14 @@
     padding: 0;
     overflow: visible;
     grid-template-columns: repeat(7, minmax(44px, 1fr));
-    gap: 4px;
+    gap: 5px;
     text-align: center;
     font: 500 0.68rem/1.2 var(--font-mono);
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--faint);
+    color: var(--muted);
   }
+
   .training-calendar .heat-cell {
     display: grid;
     position: relative;
@@ -486,15 +582,17 @@
     min-height: 44px;
     align-content: center;
     background: var(--bg-elevated);
-    border: 1px solid var(--line-soft);
-    border-radius: var(--r-field);
-    font-weight: 600;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    font-weight: 560;
     color: var(--text-soft);
     font-variant-numeric: tabular-nums;
   }
+
   .training-calendar .heat-cell small {
     display: none;
   }
+
   .training-calendar .heat-cell i {
     position: absolute;
     inset: 0;
@@ -502,35 +600,43 @@
     background: var(--accent);
     z-index: -1;
   }
+
   .training-calendar .heat-cell:has(i) {
-    color: var(--text);
+    color: var(--on-accent);
+    font-weight: 650;
   }
+
   .training-calendar .heat-cell[aria-current] {
     border-color: var(--accent);
   }
+
   .training-calendar .heat-cell:disabled {
     opacity: 0.35;
   }
+
   .training-calendar .heat-cell:hover:not(:focus-visible) {
     transform: none;
     outline: none;
   }
+
   .training-calendar .heat-cell:not(:disabled):hover {
     border-color: var(--line-strong);
     transform: none;
   }
+
   .training-calendar .heat-cell[aria-pressed="true"] {
     color: var(--on-accent);
     background: var(--accent);
     border-color: var(--text);
   }
+
   .training-calendar .heatmap-detail-card {
     display: grid;
     gap: 6px;
     margin: 0;
     padding: 18px;
     border: 0;
-    border-left: 1px solid var(--line);
+    border-inline-start: 1px solid var(--line-soft);
     border-radius: 0;
     align-content: center;
     background: transparent;
@@ -538,61 +644,75 @@
     color: var(--text-soft);
     font-size: 0.9rem;
   }
+
   .training-calendar time {
     font: var(--label);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
   }
+
   .training-calendar strong {
     display: block;
-    font: var(--panel-title);
+    font: 500 1.3rem/1.2 var(--font-display);
     color: var(--text);
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
+
   .training-calendar p {
     margin: 4px 0 0;
   }
+
   @container (min-width: 700px) {
     .training-calendar {
       grid-template-columns: 1.65fr 1fr;
     }
   }
+
   @container (max-width: 450px) {
     .training-calendar .training-window {
       width: 100%;
     }
+
     .training-calendar .heatmap-detail-card {
-      border-left: 0;
-      border-top: 1px solid var(--line);
+      border-inline-start: 0;
+      border-top: 1px solid var(--line-soft);
       padding: 14px 4px 2px;
     }
   }
+
   @container (max-width: 370px) {
     .training-calendar {
       padding-inline: 8px;
     }
+
     .training-calendar .heatmap-grid {
       gap: 2px;
     }
+
     .training-calendar header {
       padding-inline: 6px;
     }
   }
+
   @container (max-width: 339px) {
     .training-calendar .heatmap-grid {
       grid-template-columns: repeat(6, minmax(44px, 1fr));
       gap: 0;
     }
+
     .training-calendar .heat-cell small {
       display: block;
     }
+
     .training-calendar .heatmap-grid > span {
       display: none;
     }
+
     .training-calendar .heat-cell {
       border-color: var(--surface);
     }
+
     .training-calendar .heat-cell[aria-pressed="true"] {
       border-color: var(--text);
     }

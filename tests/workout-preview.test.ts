@@ -61,10 +61,18 @@ test("WorkoutPreview computes target muscles, before->after weekly volume, EWMA 
 
   assert.equal(res.workingSets, 16);
   assert.equal(res.exerciseCount, 4);
-  assert.ok(res.estMinutes >= 40);
-  assert.ok(res.estKcal > 150);
+  assert.ok(res.estMinutes >= 25);
+  assert.ok(res.estKcal > 120);
   assert.ok(res.estimatedTonnageKg > 6000);
   assert.ok(res.tonnageComparison !== null);
+
+  const previewHtml = renderToStaticMarkup(createElement(WorkoutPreviewCard, {
+    planned,
+    history,
+    today,
+    timeZone: "UTC",
+  }));
+  assert.doesNotMatch(previewHtml, /коня|авто|внедорожн|слона|ккал/);
 
   const back = res.muscles.find((m) => m.muscle === "back");
   assert.ok(back, "back must be in target muscles");

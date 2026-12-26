@@ -1,0 +1,641 @@
+@layer product {
+  /* =========================================================================
+   * TYAGA WORKOUT GYM MODE — Flagship Atelier Upgrade
+   * Obsidian Live Command Ribbon · Sculptural Focus Stage · Live e1RM/Plates ·
+   * Tactile Color-Coded RIR Keycaps · Chronograph Rest Ring · List Card Polish
+   * Preserves: transparent .workout-bar, stable .set-row focus height,
+   * >= 44px touch targets, 200% zoom reflow, 320px zero-overflow.
+   * ========================================================================= */
+
+  @supports (corner-shape: squircle) {
+    .workout-screen .workout-command-strip,
+    .workout-screen .workout-gym-card,
+    .workout-screen .gym-exercises,
+    .workout-screen .exercise-card,
+    .workout-screen .rest-bar {
+      corner-shape: squircle;
+    }
+  }
+
+  /* ── 1. Polarity-Inverted Obsidian Live Command Ribbon ─────────────────── */
+  .workout-screen .workout-command-strip {
+    border: 1px solid var(--obsidian-line);
+    background-color: var(--obsidian-surface);
+    background-image:
+      radial-gradient(
+        ellipse 60% 140% at 96% 0%,
+        color-mix(in oklab, var(--accent) 28%, transparent),
+        transparent 62%
+      ),
+      linear-gradient(135deg, var(--obsidian-surface-2) 0%, var(--obsidian-surface) 100%);
+    color: var(--obsidian-ink);
+    box-shadow:
+      0 14px 32px -18px rgba(15, 14, 12, 0.58),
+      0 2px 6px rgba(15, 14, 12, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .workout-screen .workout-command-strip[data-complete="true"] {
+    border-color: color-mix(in oklab, var(--success) 56%, var(--obsidian-line));
+    background-image:
+      radial-gradient(
+        ellipse 62% 140% at 96% 0%,
+        color-mix(in oklab, var(--success) 30%, transparent),
+        transparent 62%
+      ),
+      linear-gradient(135deg, var(--obsidian-surface-2) 0%, var(--obsidian-surface) 100%);
+  }
+
+  .workout-screen .workout-command-strip .live-clock-badge {
+    color: #ffffff;
+    border-right-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .workout-screen .workout-command-strip .live-clock-badge.is-interactive:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .workout-screen .workout-command-strip .hud-tonnage-inline {
+    border-left-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .workout-screen .workout-command-strip .live-clock-badge b,
+  .workout-screen .workout-command-strip .hud-metric b {
+    color: #ffffff;
+  }
+
+  .workout-screen .workout-command-strip .hud-metric b small {
+    color: rgba(247, 244, 238, 0.62);
+  }
+
+  .workout-screen .workout-command-strip .hud-label {
+    color: rgba(247, 244, 238, 0.6);
+  }
+
+  .workout-screen .workout-command-strip .clock-action-icon {
+    color: rgba(247, 244, 238, 0.62);
+  }
+
+  .workout-screen .workout-command-strip .live-clock-badge.is-interactive:hover .clock-action-icon {
+    color: #ffffff;
+  }
+
+  .workout-screen .workout-command-strip .finish-button {
+    background-image: var(--accent-grad);
+    border-color: transparent;
+    color: var(--on-accent);
+  }
+
+  .workout-screen .workout-command-strip[data-complete="true"] .finish-button:not(:disabled) {
+    background-image: linear-gradient(
+      135deg,
+      var(--success) 0%,
+      color-mix(in oklab, var(--success) 82%, #15803d) 100%
+    );
+    box-shadow: 0 10px 24px -10px color-mix(in oklab, var(--success) 64%, transparent);
+  }
+
+  .workout-screen .workout-command-strip .finish-button:disabled {
+    background-image: none;
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(247, 244, 238, 0.5);
+  }
+
+  .workout-screen .workout-command-strip .gym-mode-toggle {
+    border-color: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f7f4ee;
+    box-shadow: none;
+  }
+
+  .workout-screen .workout-command-strip .gym-mode-toggle:hover:not(:disabled) {
+    border-color: rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+  }
+
+  .workout-screen .workout-command-strip .gym-mode-toggle svg {
+    color: color-mix(in oklab, var(--accent) 76%, #ffffff);
+  }
+
+  .workout-screen .workout-session-progress {
+    height: 3px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .workout-screen .workout-session-progress-fill {
+    background: linear-gradient(
+      90deg,
+      var(--accent) 0%,
+      color-mix(in oklab, var(--accent) 72%, var(--warn)) 100%
+    );
+  }
+
+  .workout-screen .workout-command-strip[data-complete="true"] .workout-session-progress-fill {
+    background: linear-gradient(
+      90deg,
+      var(--success) 0%,
+      color-mix(in oklab, var(--success) 74%, #4ade80) 100%
+    );
+  }
+
+  /* Inviting Focus Mode trigger pill in List Mode */
+  .workout-screen .workout-mode-row .gym-mode-toggle {
+    border-color: var(--accent-line);
+    background: linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--accent) 13%, var(--surface)) 0%,
+      color-mix(in oklab, var(--accent) 5%, var(--surface)) 100%
+    );
+    color: var(--text);
+    font-weight: 620;
+  }
+
+  .workout-screen .workout-mode-row .gym-mode-toggle:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 18%, var(--surface));
+  }
+
+  /* ── 2. Sculptural Focus / Gym Mode Stage ──────────────────────────────── */
+  .workout-screen .workout-gym-card {
+    position: relative;
+    overflow: clip;
+    border-radius: 24px;
+    border-color: color-mix(in oklab, var(--accent) 16%, var(--line));
+    background:
+      radial-gradient(
+        ellipse 66% 60% at 100% 0%,
+        color-mix(in oklab, var(--accent) 9%, transparent),
+        transparent 66%
+      ),
+      var(--surface);
+    box-shadow:
+      0 2px 4px light-dark(rgba(25, 24, 21, 0.04), rgba(0, 0, 0, 0.32)),
+      0 18px 38px -24px light-dark(rgba(25, 24, 21, 0.16), rgba(0, 0, 0, 0.62)),
+      inset 0 1px 0 var(--inset-glint);
+  }
+
+  .workout-screen .workout-gym-card[data-complete="true"] {
+    border-color: color-mix(in oklab, var(--success) 42%, var(--line));
+    background:
+      radial-gradient(
+        ellipse 66% 60% at 100% 0%,
+        color-mix(in oklab, var(--success) 10%, transparent),
+        transparent 66%
+      ),
+      var(--surface);
+  }
+
+  .workout-screen .gym-card-progress {
+    position: absolute;
+    inset: 0 0 auto 0;
+    block-size: 3.5px;
+    background: var(--line-soft);
+    pointer-events: none;
+  }
+
+  .workout-screen .gym-card-progress > span {
+    display: block;
+    block-size: 100%;
+    background: linear-gradient(
+      90deg,
+      var(--accent) 0%,
+      color-mix(in oklab, var(--accent) 70%, var(--warn)) 100%
+    );
+    transition: width 220ms var(--ease-out);
+  }
+
+  .workout-screen .workout-gym-card[data-complete="true"] .gym-card-progress > span {
+    background: var(--success);
+  }
+
+  .workout-screen .gym-card-index {
+    padding: 4px 8px;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    color: var(--accent);
+    font: 700 0.76rem/1 var(--font-mono);
+  }
+
+  .workout-screen .gym-set-heading-aside {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .workout-screen .gym-card-silhouette .wprev-silhouettes {
+    display: flex;
+    gap: 3px;
+  }
+
+  .workout-screen .gym-card-silhouette .wprev-body-svg {
+    inline-size: 30px;
+    block-size: auto;
+  }
+
+  @container workout (max-width: 24rem) {
+    .workout-screen .gym-card-silhouette {
+      display: none;
+    }
+  }
+
+  /* Live e1RM / RIR / Volume / Plates Telemetry Strip in Gym Mode */
+  .workout-screen .gym-live-telemetry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .workout-screen .gym-telemetry-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line-soft);
+    background: var(--bg-elevated);
+    color: var(--text-soft);
+    font: 600 0.74rem/1.15 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .workout-screen .gym-telemetry-chip svg {
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .workout-screen .gym-telemetry-chip.is-e1rm {
+    border-color: var(--accent-line);
+    background: color-mix(in oklab, var(--accent) 10%, var(--bg-elevated));
+    color: var(--accent);
+  }
+
+  .workout-screen .gym-telemetry-chip.is-e1rm svg {
+    color: var(--accent);
+  }
+
+  .workout-screen .gym-telemetry-chip.is-rir.is-tone-max {
+    border-color: color-mix(in oklab, var(--danger) 42%, var(--line));
+    background: color-mix(in oklab, var(--danger) 11%, var(--surface));
+    color: var(--danger);
+  }
+
+  .workout-screen .gym-telemetry-chip.is-rir.is-tone-hard {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .workout-screen .gym-telemetry-chip.is-rir.is-tone-target {
+    border-color: color-mix(in oklab, var(--warn) 44%, var(--line));
+    background: color-mix(in oklab, var(--warn) 12%, var(--surface));
+    color: var(--warn);
+  }
+
+  .workout-screen .gym-telemetry-chip.is-rir.is-tone-reserve,
+  .workout-screen .gym-telemetry-chip.is-rir.is-tone-easy {
+    border-color: color-mix(in oklab, var(--success) 40%, var(--line));
+    background: color-mix(in oklab, var(--success) 11%, var(--surface));
+    color: var(--success);
+  }
+
+  .workout-screen .gym-telemetry-chip.is-rir svg {
+    color: currentColor;
+  }
+
+  .workout-screen .gym-telemetry-plate-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    padding: 0 12px;
+    border-radius: var(--r-pill);
+    border: 1px dashed var(--line-strong);
+    background: var(--bg-elevated);
+    color: var(--text);
+    font: 600 0.74rem/1.15 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+  }
+
+  .workout-screen .gym-telemetry-plate-btn svg {
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .workout-screen .gym-telemetry-plate-btn:hover {
+    border-style: solid;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* Tactile Set Selector Pills */
+  .workout-screen .gym-set-pill {
+    min-height: 46px;
+    min-width: 46px;
+    border-radius: 14px;
+    font-weight: 660;
+    box-shadow: 0 1px 0 var(--line-soft);
+  }
+
+  .workout-screen .gym-set-pill[aria-pressed="true"] {
+    background-image: var(--accent-grad);
+    border-color: transparent;
+    box-shadow: var(--shadow-accent);
+  }
+
+  /* Oversized One-Handed Instrument Wells */
+  .workout-screen .gym-field-cell input {
+    min-height: 68px;
+    border-radius: 16px;
+    border: 1px solid var(--line-soft);
+    background: var(--bg-elevated);
+    font: 660 clamp(1.52rem, 1.24rem + 1.2vw, 2.08rem)/1.08 var(--font-numeric);
+    box-shadow: inset 0 2px 4px light-dark(rgba(25, 24, 21, 0.03), rgba(0, 0, 0, 0.24));
+  }
+
+  .workout-screen .gym-set-check {
+    min-height: 58px;
+    font-size: 1rem;
+    font-weight: 660;
+    letter-spacing: -0.01em;
+  }
+
+  .workout-screen .gym-set-check[aria-pressed="true"] {
+    border-color: color-mix(in oklab, var(--success) 44%, var(--line));
+    background: color-mix(in oklab, var(--success) 13%, var(--surface));
+    color: var(--success);
+  }
+
+  /* One-Handed Tactile Keycap Console + Color-Coded RIR */
+  .workout-screen .gym-thumb-controls {
+    padding: 13px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: var(--bg-elevated);
+  }
+
+  .workout-screen :is(.gym-thumb-btn, .gym-thumb-rir-btn, .stepper-btn, .rir-quick-btn) {
+    box-shadow: 0 1.5px 0 var(--line);
+  }
+
+  .workout-screen :is(.gym-thumb-btn, .gym-thumb-rir-btn, .stepper-btn, .rir-quick-btn):active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: none;
+  }
+
+  /* Color-Coded RIR Keycaps (List + Gym modes) */
+  .workout-screen :is(.gym-thumb-rir-btn, .rir-quick-btn)[data-rir-tone="max"] {
+    border-color: color-mix(in oklab, var(--danger) 30%, var(--line));
+  }
+  .workout-screen :is(.gym-thumb-rir-btn, .rir-quick-btn)[data-rir-tone="max"].active {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #ffffff;
+  }
+
+  .workout-screen :is(.gym-thumb-rir-btn, .rir-quick-btn)[data-rir-tone="hard"] {
+    border-color: color-mix(in oklab, var(--accent) 32%, var(--line));
+  }
+  .workout-screen :is(.gym-thumb-rir-btn, .rir-quick-btn)[data-rir-tone="hard"].active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .workout-screen :is(.gym-thumb-rir-btn, .rir-quick-btn)[data-rir-tone="target"] {
+    border-color: color-mix(in oklab, var(--warn) 36%, var(--line));
+  }
+  .workout-screen :is(.gym-thumb-rir-btn, .rir-quick-btn)[data-rir-tone="target"].active {
+    background: var(--warn);
+    border-color: var(--warn);
+    color: #1a1916;
+  }
+
+  .workout-screen :is(.gym-thumb-rir-btn, .rir-quick-btn)[data-rir-tone="reserve"],
+  .workout-screen :is(.gym-thumb-rir-btn, .rir-quick-btn)[data-rir-tone="easy"] {
+    border-color: color-mix(in oklab, var(--success) 34%, var(--line));
+  }
+  .workout-screen :is(.gym-thumb-rir-btn, .rir-quick-btn)[data-rir-tone="reserve"].active,
+  .workout-screen :is(.gym-thumb-rir-btn, .rir-quick-btn)[data-rir-tone="easy"].active {
+    background: var(--success);
+    border-color: var(--success);
+    color: #ffffff;
+  }
+
+  /* Interactive Next-Set Card */
+  .workout-screen .gym-next-set.is-clickable {
+    inline-size: 100%;
+    min-block-size: 50px;
+    padding: 10px 14px;
+    border-radius: 15px;
+    border: 1px solid var(--line-soft);
+    background: var(--bg-elevated);
+    text-align: start;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .workout-screen .gym-next-set.is-clickable:hover {
+    border-color: var(--accent-line);
+    background: color-mix(in oklab, var(--accent) 7%, var(--bg-elevated));
+  }
+
+  /* Desktop Exercise Station Rail Progress Bar */
+  .workout-screen .gym-exercise-button {
+    position: relative;
+    overflow: clip;
+  }
+
+  .workout-screen .gym-exercise-rail-bar {
+    position: absolute;
+    inset: auto 10px 3px 10px;
+    block-size: 2px;
+    border-radius: var(--r-pill);
+    background: color-mix(in oklab, var(--line) 60%, transparent);
+    pointer-events: none;
+  }
+
+  .workout-screen .gym-exercise-rail-bar > span {
+    display: block;
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+  }
+
+  .workout-screen .gym-exercise-rail-bar > span[data-done="true"] {
+    background: var(--success);
+  }
+
+  /* ── 3. Chronograph Rest Timer Instrument Dock ─────────────────────────── */
+  .rest-bar {
+    background-image:
+      radial-gradient(
+        ellipse 60% 130% at 0% 50%,
+        color-mix(in oklab, var(--accent) 22%, transparent),
+        transparent 62%
+      ),
+      linear-gradient(135deg, var(--obsidian-surface-2, #24231f) 0%, var(--obsidian-surface, #1a1916) 100%);
+    box-shadow:
+      0 22px 46px -14px rgba(0, 0, 0, 0.5),
+      0 4px 14px -4px rgba(0, 0, 0, 0.25),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .rest-bar[data-urgency="soon"] {
+    border-color: color-mix(in oklab, #f2b23b 48%, rgba(255, 255, 255, 0.14));
+  }
+
+  .rest-bar[data-urgency="urgent"] {
+    border-color: color-mix(in oklab, var(--accent) 74%, rgba(255, 255, 255, 0.2));
+    background-image:
+      radial-gradient(
+        ellipse 65% 140% at 0% 50%,
+        color-mix(in oklab, var(--accent) 36%, transparent),
+        transparent 62%
+      ),
+      linear-gradient(135deg, var(--obsidian-surface-2, #24231f) 0%, var(--obsidian-surface, #1a1916) 100%);
+  }
+
+  .rest-dial-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-inline-size: 0;
+  }
+
+  .rest-dial {
+    flex: none;
+    transform: rotate(-90deg);
+  }
+
+  .rest-dial-track {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.14);
+    stroke-width: 3.2;
+  }
+
+  .rest-dial-fill {
+    fill: none;
+    stroke: var(--dock-accent);
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 280ms linear, stroke 180ms ease;
+  }
+
+  .rest-bar[data-paused="true"] .rest-dial-fill,
+  .rest-bar[data-urgency="soon"] .rest-dial-fill {
+    stroke: #f2b23b;
+  }
+
+  .rest-bar[data-urgency="urgent"] .rest-dial-fill {
+    stroke: #ff7a59;
+  }
+
+  .rest-bar[data-urgency="urgent"] .rest-digits {
+    color: #ffd3c4;
+  }
+
+  .rest-next-hint {
+    font: 500 0.7rem/1.2 var(--font-body);
+    color: rgba(246, 242, 234, 0.64);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 380px) {
+    .rest-dial {
+      display: none;
+    }
+
+    .rest-dial-wrap {
+      gap: 0;
+    }
+
+    .rest-bar .rest-digits {
+      font-size: 1.08rem;
+    }
+
+    .rest-next-hint {
+      display: none;
+    }
+  }
+
+  /* ── 4. Flagship List Mode Exercise Cards & Set Polish ─────────────────── */
+  .workout-screen .exercise-card {
+    border-radius: 22px;
+    box-shadow:
+      0 1px 2px light-dark(rgba(25, 24, 21, 0.04), rgba(0, 0, 0, 0.28)),
+      0 10px 26px -18px light-dark(rgba(25, 24, 21, 0.12), rgba(0, 0, 0, 0.55));
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .workout-screen .exercise-card:has(.row-active) {
+    border-color: color-mix(in oklab, var(--accent) 44%, var(--line));
+    box-shadow:
+      0 2px 4px light-dark(rgba(25, 24, 21, 0.05), rgba(0, 0, 0, 0.34)),
+      0 16px 34px -22px color-mix(in oklab, var(--accent) 26%, transparent);
+  }
+
+  .workout-screen .exercise-card-progress {
+    position: absolute;
+    inset: 0 18px auto 18px;
+    block-size: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--line-soft);
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .workout-screen .exercise-card-progress > span {
+    display: block;
+    block-size: 100%;
+    background: linear-gradient(
+      90deg,
+      var(--accent) 0%,
+      color-mix(in oklab, var(--accent) 68%, var(--warn)) 100%
+    );
+    transition: width 220ms var(--ease-out);
+  }
+
+  .workout-screen .exercise-card.exercise-completed .exercise-card-progress > span {
+    background: var(--success);
+  }
+
+  .workout-screen .set-row.done {
+    background: color-mix(in oklab, var(--success) 7.5%, transparent);
+  }
+
+  .workout-screen .set-check[aria-pressed="true"],
+  .workout-screen .set-row.done .set-check {
+    background: var(--success);
+    border-color: var(--success);
+    color: #ffffff;
+    box-shadow: 0 6px 14px -8px color-mix(in oklab, var(--success) 68%, transparent);
+  }
+
+  .workout-screen .set-quick-controls-dock {
+    border-color: var(--line);
+    box-shadow: inset 0 1px 0 var(--inset-glint);
+  }
+
+  @container workout (max-width: 14rem) {
+    .workout-screen .gym-field-cell input {
+      min-height: 54px;
+      font-size: 1.25rem;
+    }
+
+    .workout-screen .gym-telemetry-plate-btn {
+      max-inline-size: 100%;
+      block-size: auto;
+      padding-block: 8px;
+      white-space: normal;
+      text-align: center;
+    }
+  }
+}

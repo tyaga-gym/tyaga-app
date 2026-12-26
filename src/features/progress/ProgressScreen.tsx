@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Info,
   Settings2,
+  Sparkles,
 } from "lucide-react";
 import {
   addCalendarDays,
@@ -19,6 +20,7 @@ import {
 } from "@tyaga-app/core/lib/model";
 import { MuscleCoverage } from "@tyaga-app/core/domain/MuscleCoverage";
 import type { DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
+import type { SupplementsState } from "@tyaga-app/core/domain/Supplements";
 import { calendarWeek, dateLabel } from "@tyaga-app/core/lib/calendar";
 import { quantity } from "@tyaga-app/core/lib/quantity";
 import { AnatomyExplorer } from "../../components/chunks";
@@ -45,6 +47,7 @@ export interface ProgressScreenProps {
   bodyMassKg: number | null;
   displayed: Workout[];
   routines: Routine[];
+  supplements?: SupplementsState;
   customExercises: Exercise[];
   settings: Settings;
   today: string;
@@ -57,6 +60,7 @@ export interface ProgressScreenProps {
   onMappingChange: (mapping: "recorded" | "current") => void;
   onOpenMethod: () => void;
   onOpenSettings: () => void;
+  onOpenAiCoach?: () => void;
   onOpenExerciseDetail: (id: string) => void;
   onOpenLibraryWithMuscle: (zone: Muscle | "all", startMarking?: boolean) => void;
 }
@@ -66,6 +70,7 @@ export default function ProgressScreen({
   bodyMassKg,
   displayed,
   routines,
+  supplements,
   customExercises,
   settings,
   today,
@@ -78,6 +83,7 @@ export default function ProgressScreen({
   onMappingChange,
   onOpenMethod,
   onOpenSettings,
+  onOpenAiCoach,
   onOpenExerciseDetail,
   onOpenLibraryWithMuscle,
 }: ProgressScreenProps) {
@@ -142,6 +148,16 @@ export default function ProgressScreen({
       <header className="screen-head progress-screen-head">
         <h1>Прогресс</h1>
         <div className="screen-actions">
+          {onOpenAiCoach ? (
+            <button
+              type="button"
+              className="button secondary progress-ai-btn"
+              onClick={onOpenAiCoach}
+            >
+              <Sparkles size={16} aria-hidden="true" />
+              <span>ИИ-коуч</span>
+            </button>
+          ) : null}
           <button
             className="icon-button"
             aria-label="Как считаем"
@@ -288,13 +304,22 @@ export default function ProgressScreen({
         </div>
       ) : null}
       {progressTab === "bodyweight" && (
-        <BodyweightModal key={accountId} accountId={accountId} timeZone={settings.timeZone} today={today} />
+        <BodyweightModal
+          key={accountId}
+          accountId={accountId}
+          timeZone={settings.timeZone}
+          today={today}
+          workouts={displayed}
+          routines={routines}
+          supplements={supplements}
+        />
       )}
       {progressTab === "analytics" || progressTab === "coach" ? (
         <ProgressOverview
           accountId={accountId}
           workouts={displayed}
           routines={routines}
+          supplements={supplements}
           today={today}
           settings={settings}
           bodyMassKg={bodyMassKg}
@@ -308,6 +333,7 @@ export default function ProgressScreen({
             <SmartCoachPanel
               workouts={displayed}
               routines={routines}
+              supplements={supplements}
               today={today}
               timeZone={settings.timeZone}
               accountId={accountId}

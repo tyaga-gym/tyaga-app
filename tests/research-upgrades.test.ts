@@ -209,10 +209,14 @@ test("Wave 2: DeloadEngine detects multi-session e1RM dips and negative RIR drif
       ["bench", 92.5, 5, 1, 3],
     ]),
   ];
-  const assessment = DeloadEngine.assessFatigue([...prior, ...recent], new Date("2026-11-16T12:00:00Z"), "UTC");
-  assert.equal(assessment.performanceDips, 2);
+  const assessment = DeloadEngine.evaluateV2([...prior, ...recent], {
+    now: new Date("2026-11-16T12:00:00Z"),
+    today: "2026-11-16",
+    timeZone: "UTC",
+  });
+  assert.equal(assessment.e1rmDropExercises.length, 2);
   assert.ok(assessment.rirDrift !== null && assessment.rirDrift! <= -1.5);
-  assert.match(assessment.observedPatternNote ?? "", /Паттерн совместим с накопленной усталостью/);
+  assert.ok(assessment.triggeredSignals.includes("S1_e1rm_drop"));
 });
 
 // ───────────── Wave 3: Idempotent opId Outbox Queue ─────────────

@@ -108,6 +108,7 @@ test("Intra-session Stop-Set marks dropped future set with droppedBy='stop_set' 
 
   await expect(page.locator(".set-dropped-stop-set")).toContainText("снят (Stop-Set)");
   await page.setViewportSize({ width: 320, height: 640 });
+  await expect(page.locator(".main-content")).toHaveCSS("margin-left", "0px");
   const stopSetBaseOverflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(stopSetBaseOverflow).toBeLessThanOrEqual(1);
   await page.evaluate(() => {

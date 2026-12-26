@@ -149,7 +149,7 @@ export function LaidDupSchedule({
             })}
           </ul>
           <p className="tiny laid-window">
-            «История» — лучшая оценка 1ПМ (Эпли) {LaidDupPlan.windowText(LaidDupPlan.ESTIMATE_DAYS)}.{" "}
+            «История» — лучшая оценка 1ПМ {LaidDupPlan.windowText(LaidDupPlan.ESTIMATE_DAYS)}.{" "}
             {classic ? LaidDupPlan.NOTICE : "Это ориентир, а не измеренный максимум и не назначение веса."}
             {classic && first.light ? " Облегчённый режим: вместо синглов — тройки, вместо двоек тяги — 4 × 4." : ""}
           </p>

@@ -405,23 +405,23 @@ export default function MuscleVolumePanel({
       {/* Компактная легенда ориентиров */}
       <div className="mv-legend-bar" aria-label="Обозначения зон объёма">
         <span className="mv-legend-item">
-          <i className="mv-legend-dot" style={{ background: "#94a3b8" }} />
+          <i className="mv-legend-dot" style={{ background: "var(--muted)" }} />
           Ниже MV — риск отката
         </span>
         <span className="mv-legend-item">
-          <i className="mv-legend-dot" style={{ background: "#38bdf8" }} />
+          <i className="mv-legend-dot" style={{ background: "var(--stabilize)" }} />
           MV — поддержка массы
         </span>
         <span className="mv-legend-item">
-          <i className="mv-legend-dot" style={{ background: "#4ade80" }} />
+          <i className="mv-legend-dot" style={{ background: "var(--success)" }} />
           MEV–MAV — набор массы
         </span>
         <span className="mv-legend-item">
-          <i className="mv-legend-dot" style={{ background: "#f59e0b" }} />
+          <i className="mv-legend-dot" style={{ background: "var(--over)" }} />
           К MRV — высокий объём
         </span>
         <span className="mv-legend-item">
-          <i className="mv-legend-dot" style={{ background: "#ef4444" }} />
+          <i className="mv-legend-dot" style={{ background: "var(--danger)" }} />
           &gt; MRV — риск перетренировки
         </span>
         <span className="mv-legend-item">

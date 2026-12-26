@@ -227,7 +227,8 @@ test("Друзья без ИИ-слопа: заявки, Вместе, поде�
   // Мобилка 320px без переполнения и мелких кнопок
   await page.getByRole("tab", { name: /Друзья/ }).click();
   await page.setViewportSize({ width: 320, height: 640 });
-  expect(await overflow(page)).toBeLessThanOrEqual(1);
+  await expect(page.locator(".main-content")).toHaveCSS("margin-left", "0px");
+  await expect.poll(() => overflow(page)).toBeLessThanOrEqual(1);
   expect(await smallTargets(page)).toEqual([]);
   expect((await clipped(page, "main")).wide).toEqual([]);
   if (process.env.SHOTS) {

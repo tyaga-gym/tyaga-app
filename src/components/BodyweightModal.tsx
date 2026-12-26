@@ -29,13 +29,16 @@ import {
   type BodyweightEntry,
 } from "@tyaga-app/core/domain/BodyweightTracker";
 import { NutritionStore } from "@tyaga-app/core/domain/AdaptiveNutritionEngine";
+import type { SupplementsState } from "@tyaga-app/core/domain/Supplements";
 import { addCalendarDays, browserTimeZone, localDate } from "@tyaga-app/core/lib/calendar";
-import { dateLabel, fmt } from "@tyaga-app/core/lib/model";
+import { dateLabel, fmt, type Routine, type Workout } from "@tyaga-app/core/lib/model";
 import { saveFile } from "../lib/saveFile";
 import { cloudState, syncCloud } from "../device/cloudSync";
+import { useUnifiedAthleteState } from "../hooks/useUnifiedAthleteState";
 import ProgressChart from "./ProgressChart";
 import { AdaptiveNutritionPanel } from "./AdaptiveNutritionPanel";
 import { BodyMeasurementsCard } from "./BodyMeasurementsCard";
+import { BodyweightStrengthCard } from "./BodyweightStrengthCard";
 import "../styles/progress.css";
 import { DateText } from "@tyaga-app/core/domain/DateText";
 
@@ -44,10 +47,16 @@ export function BodyweightModal({
   accountId,
   timeZone = browserTimeZone(),
   today: todayProp,
+  workouts,
+  routines,
+  supplements,
 }: {
   accountId: string;
   timeZone?: string;
   today?: string;
+  workouts?: Workout[];
+  routines?: Routine[];
+  supplements?: SupplementsState;
   onClose?: () => void;
 }) {
   const journal = useBodyweight();
@@ -120,12 +129,33 @@ export function BodyweightModal({
     void entries;
     return tracker.getWeeklyRate();
   }, [entries, tracker]);
+  const athleteState = useUnifiedAthleteState({
+    workouts: workouts ?? [],
+    routines: routines ?? [],
+    today,
+    timeZone,
+    accountId,
+    bodyweightEntries: entries,
+    supplements,
+    enabled: Boolean(workouts?.length),
+  });
+
   const trend = useMemo(() => {
     void entries;
     void nutritionRev;
     const nut = new NutritionStore(accountId).readRaw(today);
-    return tracker.getAdaptiveTrend(nut?.creatineStartDate, nut?.creatineStopDate);
-  }, [entries, tracker, accountId, today, nutritionRev]);
+    const crStart =
+      nut?.creatineStartDate ??
+      (athleteState?.confounders.creatineSource === "supplements"
+        ? athleteState.confounders.creatineStartDate
+        : null);
+    const crStop =
+      nut?.creatineStopDate ??
+      (athleteState?.confounders.creatineSource === "supplements"
+        ? athleteState.confounders.creatineStopDate
+        : null);
+    return tracker.getAdaptiveTrend(crStart, crStop);
+  }, [entries, tracker, accountId, today, nutritionRev, athleteState]);
   const points = trend
     .filter((p) => !period || p.date >= addCalendarDays(today, -period + 1))
     .map((p) => ({
@@ -526,11 +556,37 @@ export function BodyweightModal({
         </article>
       </section>
 
+      {athleteState ? <BodyweightStrengthCard state={athleteState} /> : null}
+
       <AdaptiveNutritionPanel
         accountId={accountId}
         today={today}
         entries={entries}
         currentWeightKg={stats?.currentKg ?? null}
+        e1rmDropPct={
+          athleteState &&
+          athleteState.energy.coupling.shortTerm.anchorE1rmDeltaPct !== null &&
+          athleteState.energy.coupling.shortTerm.anchorE1rmDeltaPct < 0
+            ? -athleteState.energy.coupling.shortTerm.anchorE1rmDeltaPct / 100
+            : 0
+        }
+        ewmaFatigueHigh={Boolean(
+          athleteState &&
+            (athleteState.fatigue.axialEwmaRatio >= 0.85 ||
+              athleteState.fatigue.localEwmaRatio >= 0.85),
+        )}
+        dynamicDailyEeeKcal={athleteState?.energy.avgDailyEee7dKcal}
+        edemaMaskDates={athleteState?.confounders.edemaMaskDates}
+        autoCreatineStartDate={
+          athleteState?.confounders.creatineSource === "supplements"
+            ? athleteState.confounders.creatineStartDate
+            : null
+        }
+        autoCreatineStopDate={
+          athleteState?.confounders.creatineSource === "supplements"
+            ? athleteState.confounders.creatineStopDate
+            : null
+        }
       />
 
       {/* История взвешиваний */}
