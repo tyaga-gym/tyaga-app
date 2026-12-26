@@ -3,7 +3,7 @@ import { DraftTabs, type TabAction, type TabRole } from "./draftTabs";
 import { draftRecord, matchesDraft, matchesDraftRecord, parseDraft, persistDraft, removeDraftRecord, type Draft, type DraftRecord, type PersistenceStatus } from "@tyaga-app/core/lib/draft";
 
 // Действует на загрузку документа: «Дублировать вкладку» копирует sessionStorage (QA-R11-02).
-const TAB_ID = crypto.randomUUID().slice(0, 8) + Date.now().toString(36);
+const TAB_ID = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 const HANDOFF_FAILED = "Не удалось передать тренировку в это окно. Проверь хранилище и попробуй снова.";
 
 type Options = {
@@ -96,6 +96,7 @@ export function useDraftTabs(options: Options) {
       lastClaim.current = claim;
     }
     setPersistence(status);
+    return status === "saved" ? stamped : undefined;
   }, [apply, context, draftKey]);
 
   useEffect(() => {
@@ -152,6 +153,30 @@ export function useDraftTabs(options: Options) {
     } else apply(DraftTabs.beforeEdit({ ...ctx, mine: ctx.mine }, raw));
     return roleRef.current === "owner" && draftRef.current !== null;
   }, [apply, context, draftKey]);
+
+  // A rendered action belongs to exactly one immutable draft snapshot. replaceDraft advances
+  // the ref immediately, so a replay cannot undo a just-committed set before React renders.
+  const commitDraft = useCallback((expected: Draft | null, next: Draft): "saved" | "stale" | "failed" => {
+    if (!mounted.current || roleRef.current !== "owner" || draftRef.current !== expected) return "stale";
+    if (expected && !DraftTabs.sameDraft(next, expected)) return "stale";
+    const raw = readRaw(draftKey);
+    // Installation from a file is create-only: even an unreadable existing key is not empty.
+    if (!expected && (raw !== null || observed.current)) return "stale";
+    const stamped = writeCurrent(next, raw);
+    if (!stamped) return draftRef.current === expected ? "failed" : "stale";
+    synced.current = stamped;
+    replaceDraft(stamped);
+    return "saved";
+  }, [draftKey, writeCurrent, replaceDraft]);
+
+  const installRestored = useCallback((restored: Draft) => commitDraft(null, restored) === "saved", [commitDraft]);
+
+  /** The native outbox is acknowledged only after this owner has durably saved the changes. */
+  const commitExternal = useCallback((change: (current: Draft) => Draft): boolean => {
+    if (!canEdit(true)) return false;
+    const mine = draftRef.current;
+    return !!mine && commitDraft(mine, change(mine)) === "saved";
+  }, [canEdit, commitDraft]);
 
   /** Следим за тем же сеансом владения через await, даже если окно успело снова забрать черновик. */
   const guardEdit = useCallback((): (() => boolean) | null => {
@@ -267,7 +292,7 @@ export function useDraftTabs(options: Options) {
   const dismissNote = useCallback(() => setOpenNote(false), []);
   const follower = role === "follower" && !!draft && !probing;
   const banner: "follower" | "open" | null = follower ? "follower" : draft && openNote ? "open" : null;
-  return { role, canEdit, guardEdit, closeDraft, follower, banner, persistence, openHere, dismissNote, takeStored, tab: TAB_ID };
+  return { role, canEdit, guardEdit, commitDraft, commitExternal, installRestored, closeDraft, follower, banner, persistence, openHere, dismissNote, takeStored, tab: TAB_ID };
 }
 
 function readRaw(key: string): string | null | undefined {

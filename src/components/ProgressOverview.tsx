@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ProgressOverview as Overview, OVERVIEW_PERIODS, type OverviewPeriod } from "@tyaga-app/core/domain/ProgressOverview";
 import { browserTimeZone } from "@tyaga-app/core/lib/calendar";
+import type { BodyweightEntry } from "@tyaga-app/core/domain/BodyweightTracker";
+import type { WeakLinkSource } from "@tyaga-app/core/domain/WeakLinkAnalyzer";
 import { StrengthTotal } from "@tyaga-app/core/domain/StrengthTotal";
 import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
 import { DateText } from "@tyaga-app/core/domain/DateText";
 import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
-import { CalendarDays, Dumbbell, Layers3, TrendingUp } from "lucide-react";
-import { JournalMarker } from "./JournalMarker";
-import TrainingCalendarCard from "./TrainingCalendarCard";
+import { SeriesGoalsOverview } from "../features/progress/SeriesGoalCard";
+import { ProgressCalendar } from "../features/progress/ProgressCalendar";
+import { PersonalTrends } from "../features/progress/PersonalTrends";
+import { ExerciseChanges } from "../features/progress/ExerciseChanges";
 import WeeklyTrendChart from "./WeeklyTrendChart";
+import { Conditions, WeekInReview } from "./WeekInReview";
 import StrengthTotalCard from "./StrengthTotalCard";
 import StrengthForecastCard from "./StrengthForecastCard";
 import WeakLinkRadarCard from "./WeakLinkRadarCard";
 import HypertrophyAuditCard from "./HypertrophyAuditCard";
 import { quantity } from "@tyaga-app/core/lib/quantity";
-import type { Workout, Settings, Routine } from "@tyaga-app/core/lib/model";
+import { fmt, type Workout, type Settings, type Routine } from "@tyaga-app/core/lib/model";
 
 function AnalysisSection({
   title,
@@ -57,38 +61,63 @@ function AnalysisSection({
   );
 }
 
-const compactPeriod: Record<OverviewPeriod, string> = {
-  "4w": "4 нед",
-  "8w": "8 нед",
-  "12w": "12 нед",
-  "6m": "6 мес",
-  year: "Год",
-  all: "Всё",
-};
+function PeriodMuscles({ current, timeZone, now }: { current: Workout[]; timeZone: string; now: Date }) {
+  const { groups, unmarkedSets } = useMemo(
+    () => Overview.muscleVolume(current, timeZone, now), [current, timeZone, now],
+  );
+  return (
+    <div className="overview-muscles">
+      {groups.length ? (
+        <>
+          <p className="progress-caption">
+            Прямой подход даёт 1, косвенный — 0,5. Стабилизация не входит в объём.
+            Один подход может задействовать несколько групп.
+          </p>
+          <dl>
+            {groups.map(({ muscle, muscleName, actualSets, directSets, indirectSets }) => (
+              <div key={muscle}>
+                <dt>{muscleName}</dt>
+                <dd><strong>{fmt(actualSets)} экв. подх.</strong></dd>
+                <dd className="progress-caption">Прямых: {directSets} · косвенных: {indirectSets}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="progress-caption">Здесь — весь выбранный период. Во вкладке «Мышцы» цели учитывают только прямые подходы за календарную неделю.</p>
+        </>
+      ) : <p className="progress-caption">Нет подходов с разметкой мышц за этот период.</p>}
+      {unmarkedSets > 0 && <p className="progress-caption">Без разметки мышц: {quantity(unmarkedSets, "подход", "подхода", "подходов")}. В сводке они учтены.</p>}
+    </div>
+  );
+}
 
 const percent = (value: number) => (value > 0 ? "+" : "") + value + "%";
-const signedInt = (value: number) => (value > 0 ? `+${value}` : `${value}`);
 
 export default function ProgressOverview({
+  demo,
   accountId,
   workouts,
   routines,
   today,
   settings,
   bodyMassKg,
+  weighIns,
   onStrength,
   onOpenExerciseDetail,
+  onOpenWorkoutSource,
   openAnalysis,
   coach,
 }: {
+  demo?: boolean;
   accountId: string;
   workouts: Workout[];
   routines: Routine[];
   today: string;
   settings: Settings;
   bodyMassKg: number | null;
+  weighIns?: readonly BodyweightEntry[];
   onStrength: (key: string) => void;
   onOpenExerciseDetail: (exerciseId: string) => void;
+  onOpenWorkoutSource: (source: WeakLinkSource) => void;
   openAnalysis: boolean;
   coach: ReactNode;
 }) {
@@ -101,157 +130,28 @@ export default function ProgressOverview({
     const data = Overview.calculate(workouts, days, zone, now, today);
     const buckets = data.workouts ? Overview.weekly(data.current, data.start, data.end, zone, now) : [];
     const pulse = StrengthTotal.weekdayPulse(data.current, zone, now);
-    return { data, buckets, pulse };
+    return { data, buckets, pulse, now };
   }, [period, workouts, zone, today]);
   const { data, buckets, pulse } = summary;
+  const reportProps = { workouts, timeZone: zone, now: summary.now, accountId: demo ? undefined : accountId, onStrength };
   const total = useMemo(() => StrengthTotal.fromWorkouts(workouts, zone, bodyMassKg), [workouts, zone, bodyMassKg]);
   const selectedPeriod = OVERVIEW_PERIODS.find((p) => p.id === period)!;
   const periodLabel = period === "all" ? "За всё время" : "За " + selectedPeriod.label.toLowerCase();
 
   return (
-    <div className="progress-overview tel-panel journal-in">
-      <section className="progress-summary" aria-label="Сводка прогресса">
-        <header className="progress-summary-head">
-          <div>
-            <h2>Сводка за период</h2>
-            <p className="overview-period progress-caption">
-              {periodLabel}: <time dateTime={data.start}>{DateText.day(data.start)}</time> —{" "}
-              <time dateTime={data.end}>{DateText.day(data.end)}</time>
-            </p>
-          </div>
-          <div className="journal-switch compact progress-period" role="group" aria-label="Период прогресса">
-            {OVERVIEW_PERIODS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                aria-label={p.label}
-                aria-pressed={p.id === period}
-                onClick={() => setPeriod(p.id)}
-              >
-                {p.id === period && <JournalMarker id="progress-period" />}
-                <span className="period-full">{p.label}</span>
-                <span className="period-short">{compactPeriod[p.id]}</span>
-              </button>
-            ))}
-          </div>
-        </header>
-
-        {data.workouts ? (
-          <dl key={period} className="progress-metrics journal-in">
-            <div>
-              <dt>
-                <CalendarDays size={16} aria-hidden="true" />
-                Тренировки
-              </dt>
-              <dd>{data.workouts}</dd>
-              <dd className="progress-caption">
-                Активных недель: {data.activeWeeks} из {data.totalWeeks}
-              </dd>
-            </div>
-            <div>
-              <dt>
-                <Layers3 size={16} aria-hidden="true" />
-                Рабочие подходы
-              </dt>
-              <dd>{data.sets}</dd>
-              <dd className="progress-caption">
-                {data.workloadChange !== null && period !== "all"
-                  ? `${percent(data.workloadChange)} к прошлому периоду`
-                  : `В среднем ${(data.sets / data.workouts).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} за тренировку`}
-              </dd>
-            </div>
-            <div>
-              <dt>
-                <Dumbbell size={16} aria-hidden="true" />
-                Тоннаж
-              </dt>
-              <dd>{data.volumeKg < 1000 ? VolumeLabel.kilograms(data.volumeKg) : VolumeLabel.short(data.volumeKg)}</dd>
-              <dd className="progress-caption">
-                {data.volumeKg >= 1000 && (
-                  <>{VolumeLabel.kilograms(data.volumeKg)} · </>
-                )}
-                {VolumeLabel.overviewCaption(data.volumeKg, data.volumeUnknown)}
-              </dd>
-            </div>
-            <div>
-              <dt>
-                <TrendingUp size={16} aria-hidden="true" />
-                {period === "all" ? "Дни тренировок" : "Изменение 1ПМ"}
-              </dt>
-              {period === "all" ? (
-                <>
-                  <dd>{new Set(data.current.map((workout) => workout.date)).size}</dd>
-                  <dd className="progress-caption">За весь журнал</dd>
-                </>
-              ) : (
-                <>
-                  <dd>{data.strengthChange === null ? "—" : percent(data.strengthChange)}</dd>
-                  <dd className="progress-caption">
-                    {data.comparedLifts
-                      ? "К прошлому периоду · " + quantity(data.comparedLifts, "упражнение", "упражнения", "упражнений")
-                      : "Нет сопоставимых записей"}
-                  </dd>
-                </>
-              )}
-            </div>
-          </dl>
-        ) : (
-          <p className="progress-caption">За этот период нет рабочих подходов.</p>
-        )}
-        {period !== "all" && (data.workouts > 0 || data.previousWorkouts > 0) ? (
-          <details
-            className="progress-disclosure progress-period-compare"
-            open={compareOpen}
-            onToggle={(event) => setCompareOpen(event.currentTarget.open)}
-          >
-            <summary>Сравнить с прошлым периодом</summary>
-            {compareOpen ? (
-              <div className="progress-compare-body journal-in">
-                <p className="progress-caption">
-                  Текущий: {DateText.day(data.start)} — {DateText.day(data.end)} · Прошлый:{" "}
-                  {DateText.day(data.previousStart)} — {DateText.day(data.previousEnd)}
-                </p>
-                <div className="progress-compare-table" role="table" aria-label="Сравнение периодов">
-                  <div className="progress-compare-row is-head" role="row">
-                    <span role="columnheader">Показатель</span>
-                    <span role="columnheader">Текущий</span>
-                    <span role="columnheader">Прошлый</span>
-                    <span role="columnheader">Дельта</span>
-                  </div>
-                  <div className="progress-compare-row" role="row">
-                    <span role="rowheader">Тренировки</span>
-                    <span role="cell">{data.workouts}</span>
-                    <span role="cell">{data.previousWorkouts}</span>
-                    <span role="cell">{signedInt(data.workouts - data.previousWorkouts)}</span>
-                  </div>
-                  <div className="progress-compare-row" role="row">
-                    <span role="rowheader">Подходы</span>
-                    <span role="cell">{data.sets}</span>
-                    <span role="cell">{data.previousSets}</span>
-                    <span role="cell">{data.workloadChange !== null ? percent(data.workloadChange) : "—"}</span>
-                  </div>
-                  <div className="progress-compare-row" role="row">
-                    <span role="rowheader">Тоннаж</span>
-                    <span role="cell">{VolumeLabel.kilograms(data.volumeKg)}</span>
-                    <span role="cell">{VolumeLabel.kilograms(data.previousVolumeKg)}</span>
-                    <span role="cell">{data.volumeChange !== null ? percent(data.volumeChange) : "—"}</span>
-                  </div>
-                  <div className="progress-compare-row" role="row">
-                    <span role="rowheader">1ПМ</span>
-                    <span role="cell">{data.comparedLifts ? `${data.comparedLifts} упр.` : "—"}</span>
-                    <span role="cell">—</span>
-                    <span role="cell">{data.strengthChange !== null ? percent(data.strengthChange) : "—"}</span>
-                  </div>
-                </div>
-              </div>
-            ) : null}
-          </details>
-        ) : null}
+    <div className="progress-overview tel-panel">
+      {!demo && <SeriesGoalsOverview accountId={accountId} workouts={workouts} timeZone={zone} today={today} onStrength={onStrength} />}
+      <section className="progress-analysis-accordion progress-insights" aria-label="Календарь и анализ прогресса">
+        <AnalysisSection title="Календарь прогресса" hint="Недели, месяцы и регулярность">
+          <ProgressCalendar workouts={workouts} today={today} timeZone={zone} onOpen={onOpenWorkoutSource} />
+        </AnalysisSection>
+        <AnalysisSection title="Недельный отчёт" hint="Прошлая полная неделя · сравнение и плато">
+          <WeekInReview {...reportProps} today={today} />
+        </AnalysisSection>
       </section>
-
-      <div className="progress-board">
+      <div className="progress-overview-main">
         {buckets.length > 0 && (
-          <div className="progress-distribution">
+          <section className="progress-activity" aria-label="Динамика нагрузки">
             <WeeklyTrendChart buckets={buckets} />
             <section className="pulse-strip" aria-label="Дни тренировок">
               <h2>По дням недели</h2>
@@ -264,10 +164,7 @@ export default function ProgressOverview({
                       <dd>
                         {count}
                         <span className="pulse-day-track" aria-hidden="true">
-                          <span
-                            className="pulse-day-bar"
-                            style={{ height: `${count ? (count / pulse.max) * 100 : 0}%` }}
-                          />
+                          <span className="pulse-day-bar" style={{ height: `${count ? (count / pulse.max) * 100 : 0}%` }} />
                         </span>
                       </dd>
                     </div>
@@ -275,24 +172,132 @@ export default function ProgressOverview({
                 })}
               </dl>
             </section>
-          </div>
+          </section>
         )}
-        <StrengthTotalCard summary={total} bodyMassKg={bodyMassKg} onOpenLift={onStrength} />
+
+        <div className="overview-strength-history">
+          <h2>Сила за всё время</h2>
+          <p className="progress-caption">В каждом движении 1ПМ — оценка максимума на один повтор. Под оценкой — вес × повторы и дата из журнала.</p>
+          <StrengthTotalCard summary={total} bodyMassKg={bodyMassKg} onOpenLift={onStrength} />
+        </div>
       </div>
 
-      <TrainingCalendarCard workouts={workouts} today={today} timeZone={zone} />
+      <section className="progress-analysis-accordion progress-insights" aria-label="Разбор динамики">
+        <AnalysisSection title="Где замедлился прогресс" hint="Упражнения и группы мышц">
+          <PersonalTrends workouts={workouts} today={today} timeZone={zone} onStrength={onStrength} onOpen={onOpenWorkoutSource} />
+        </AnalysisSection>
+      </section>
+
+      <section className="tel-card progress-summary" aria-label="Сводка прогресса">
+        <header className="progress-summary-head">
+          <div>
+            <h2>Сводка за период</h2>
+            <p className="overview-period progress-caption">
+              {periodLabel}: <time dateTime={data.start}>{DateText.day(data.start)}</time> —{" "}
+              <time dateTime={data.end}>{DateText.day(data.end)}</time>
+            </p>
+          </div>
+          <div className="tel-pill-row progress-periods" role="group" aria-label="Период прогресса">
+            {OVERVIEW_PERIODS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className="tel-pill-btn"
+                aria-pressed={p.id === period}
+                aria-label={p.id === "6m" ? p.label : undefined}
+                onClick={() => setPeriod(p.id)}
+              >
+                {p.id === "6m" ? (
+                  <>
+                    <span className="progress-period-long">{p.label}</span>
+                    <span className="progress-period-short" aria-hidden="true">6 мес.</span>
+                  </>
+                ) : p.label}
+              </button>
+            ))}
+          </div>
+        </header>
+
+        {data.workouts ? (
+          <div className="overview-recorded">
+            <h3>Записанная работа</h3>
+            <dl className="progress-metrics">
+              <div>
+                <dt>Тренировки</dt>
+                <dd>{data.workouts}</dd>
+                <dd className="progress-caption">Активных недель: {data.activeWeeks} из {data.totalWeeks}</dd>
+              </div>
+              <div>
+                <dt>Рабочие подходы</dt>
+                <dd>{data.sets}</dd>
+                {data.workloadChange !== null && (
+                  <dd className="progress-caption">{percent(data.workloadChange)} к прошлому периоду</dd>
+                )}
+              </div>
+              <div>
+                <dt>Тоннаж</dt>
+                <dd>{VolumeLabel.short(data.volumeKg)}</dd>
+                <dd className="progress-caption">{VolumeLabel.overviewCaption(data.volumeKg, data.volumeUnknown)}</dd>
+              </div>
+              <div>
+                <dt>RIR указан</dt>
+                <dd>{data.sets === data.timedSets ? "—" : `${data.knownRirSets} из ${data.sets - data.timedSets}`}</dd>
+                <dd className="progress-caption">
+                  {data.avgRir === null ? "Нет данных о запасе" : `Средний RIR: ${fmt(data.avgRir)}`}
+                </dd>
+              </div>
+            </dl>
+            <p className="progress-caption">
+              Разминка не входит в сводку. RIR — запас повторений.
+              {data.timedSets > 0 && ` Подходы на время (${data.timedSets}) не требуют RIR.`}
+              {data.unknownRirSets > data.timedSets && ` Пропуск не означает отказ. Без RIR: ${data.unknownRirSets - data.timedSets}. Эти подходы учтены${data.knownRirSets ? ", но не входят в среднее" : ""}.`}
+            </p>
+          </div>
+        ) : <p className="progress-caption">За этот период нет рабочих подходов.</p>}
+        {period !== "all" && (data.workouts > 0 || data.previousWorkouts > 0) ? (
+          <details
+            className="progress-disclosure progress-period-compare"
+            open={compareOpen}
+            onToggle={(event) => setCompareOpen(event.currentTarget.open)}
+          >
+            <summary><span>Сравнить с прошлым периодом</span></summary>
+            {compareOpen && <Conditions key={period} {...reportProps} data={data} />}
+          </details>
+        ) : null}
+        {data.workouts >= 2 && <ExerciseChanges key={period} workouts={workouts} from={data.start} through={data.end}
+          timeZone={zone} now={summary.now} onStrength={onStrength} />}
+        {data.workouts > 0 && (
+          <div className="overview-calculations">
+            <h3>Расчёты за период</h3>
+            {period !== "all" && (
+              <div className="overview-strength-change">
+                <strong>Расчётный 1ПМ</strong>
+                <b>{data.strengthChange === null ? "—" : percent(data.strengthChange)}</b>
+                <p className="progress-caption">
+                  {data.comparedLifts
+                    ? `Среднее изменение лучших оценок к прошлому периоду · ${quantity(data.comparedLifts, "упражнение", "упражнения", "упражнений")}.`
+                    : "Для сравнения нужны оценки одного и того же упражнения в обоих периодах."}
+                </p>
+              </div>
+            )}
+            <AnalysisSection title="Объём по мышцам за период">
+              <PeriodMuscles current={data.current} timeZone={zone} now={summary.now} />
+            </AnalysisSection>
+          </div>
+        )}
+      </section>
 
       <section className="progress-analysis-accordion" aria-label="Дополнительный анализ">
         <AnalysisSection title="Дополнительный анализ" initiallyOpen={openAnalysis}>
           {coach}
         </AnalysisSection>
-        <AnalysisSection title="Разряд DOTS и прогноз целей" hint="Присед, жим, тяга">
+        <AnalysisSection title="Тренировочный DOTS и прогноз целей" hint="По расчётным 1ПМ: присед, жим, тяга">
           <StrengthForecastCard
             accountId={accountId}
             workouts={workouts}
             today={today}
             timeZone={zone}
-            bodyMassKg={bodyMassKg}
+            weighIns={weighIns}
             onOpenLift={onStrength}
           />
         </AnalysisSection>
@@ -304,9 +309,10 @@ export default function ProgressOverview({
             timeZone={zone}
             bodyMassKg={bodyMassKg}
             onOpenExerciseDetail={onOpenExerciseDetail}
+            onOpenWorkoutSource={onOpenWorkoutSource}
           />
         </AnalysisSection>
-        <AnalysisSection title="Аудит гипертрофии" hint="Подходы по мышцам">
+        <AnalysisSection title="Аудит гипертрофии" hint="Покрытие 18 областей по разметке упражнений">
           <HypertrophyAuditCard
             accountId={accountId}
             workouts={workouts}

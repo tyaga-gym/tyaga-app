@@ -72,6 +72,8 @@ import {
 type Props = {
   entry: WorkoutExercise;
   exerciseIndex: number;
+  orderControl?: ReactNode;
+  seriesGoal?: ReactNode;
   draft: Draft;
   workout: Workout;
   settings: Settings;
@@ -144,6 +146,8 @@ type Props = {
 export function WorkoutExerciseCard({
   entry: we,
   exerciseIndex: ei,
+  orderControl,
+  seriesGoal,
   draft,
   workout: w,
   settings,
@@ -363,10 +367,8 @@ export function WorkoutExerciseCard({
         )}
 
         <div className="exercise-card-head">
-          <span className="exercise-order" aria-hidden="true">
-            {String(ei + 1).padStart(2, "0")}
-          </span>
-          <div className="exercise-head-left">
+          {orderControl ?? <span className="exercise-order" aria-hidden="true">{String(ei + 1).padStart(2, "0")}</span>}
+          <div className="exercise-head-left" data-exercise-hold="">
             <div className="title-with-badges">
               <h3>{entryName(we)}</h3>
               {headBadges.map((b) => (
@@ -848,6 +850,7 @@ export function WorkoutExerciseCard({
                 </div>
               )}
 
+              {seriesGoal}
               {we.sets.map((s, si) => renderSet(we, ei, si, false, s.warmup ? 0 : working++, quickControls))}
             </div>
 

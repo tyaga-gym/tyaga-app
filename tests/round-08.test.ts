@@ -135,6 +135,8 @@ test("WorkoutView renders default Выполненные стороны control 
   const workout = makeWorkout(["lateral-cable-single"], [], "UTC");
   const html = renderToStaticMarkup(
     createElement(WorkoutView, {
+        commitSet: () => "saved" as const,
+        canEdit: () => true,
       draft: newDraft(workout),
       update: () => {},
       settings: DEFAULT_SETTINGS,
@@ -157,6 +159,8 @@ test("WorkoutView renders default Выполненные стороны control 
 
   const bilateralHtml = renderToStaticMarkup(
     createElement(WorkoutView, {
+        commitSet: () => "saved" as const,
+        canEdit: () => true,
       draft: newDraft(makeWorkout(["bench"], [], "UTC")),
       update: () => {},
       settings: DEFAULT_SETTINGS,

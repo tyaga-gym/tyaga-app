@@ -43,14 +43,18 @@ import { useLiveRoom } from "./lib/liveRoomContext";
 import { useLiveBroadcast } from "./lib/useLiveBroadcast";
 import { useDraftTabs } from "./lib/useDraftTabs";
 import { useLiveClock } from "./lib/useNow";
+import { usePowerSaver } from "./device/powerSaver";
+import { useAndroidWidget } from "./hooks/useAndroidWidget";
 import { useHistoryNavigation } from "./hooks/useHistoryNavigation";
 import { useJournalExport } from "./hooks/useJournalExport";
 import { usePendingWorkouts } from "./hooks/usePendingWorkouts";
 import { usePreferencesSync } from "./hooks/usePreferencesSync";
 import { useFriendPresence } from "./hooks/useFriendPresence";
+import { useLockScreenSets } from "./hooks/useLockScreenSets";
 import { useRestNotifications } from "./hooks/useRestNotifications";
 import { useTrainingTools } from "./lib/webmcp";
 import { offlineSnapshot } from "./lib/offlineSnapshot";
+import { saveFeeling } from "@tyaga-app/core/lib/sessionFeeling";
 import { OfflineMutationQueue } from "./lib/offlineMutationQueue";
 import { clearRoomInvite, peekRoomInvite } from "./lib/invite";
 import { LiveFinished } from "./lib/liveFinished";
@@ -90,6 +94,8 @@ import { VolumeLandmarksCalculator } from "@tyaga-app/core/domain/VolumeLandmark
 import { WorkoutIdleClock } from "@tyaga-app/core/domain/WorkoutIdleClock";
 import { IdleClockReview } from "./components/workout/IdleClockReview";
 import { WorkoutSession } from "@tyaga-app/core/domain/WorkoutSession";
+import { PickerAdditions } from "@tyaga-app/core/domain/PickerAdditions";
+import { WorkoutInput } from "@tyaga-app/core/domain/WorkoutInput";
 import TodayDashboard from "./components/TodayDashboard";
 import SessionCard from "./components/SessionCard";
 import TabErrorBoundary from "./components/TabErrorBoundary";
@@ -112,6 +118,8 @@ import {
   type ProductView,
 } from "./features/navigation/AppChrome";
 import type { AppModalId } from "./features/modals/AppModals";
+
+const onDevice = import.meta.env.MODE === "device";
 
 type AppProps = {
   account: AccountProfile;
@@ -164,7 +172,8 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
   const [draft, setDraft] = useState<Draft | null>(() => readDraft(draftKey));
   const releasedDraftId = useLiveBroadcast(draft, draftKey);
 
-  const reduceMotion = useReducedMotion();
+  const systemMotion = useReducedMotion();
+  const reduceMotion = usePowerSaver() || systemMotion;
   const enter = (delay: number) =>
     reduceMotion
       ? {}
@@ -207,8 +216,11 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
   const setToast = (text: string) => setNotice({ text, tone: "ok" });
   const warn = (text: string) => setNotice({ text, tone: "warn" });
   const [modal, setModal] = useState<AppModalId>(null);
-  const [detail, setDetail] = useState<Workout | null>(null);
-  const [justSaved, setJustSaved] = useState<Workout | null>(null);
+  const [detailSelection, setDetailSelection] = useState<{ workout: Workout; sourceSetId?: string } | null>(null);
+  const detail = detailSelection?.workout ?? null;
+  const setDetail = useCallback((workout: Workout | null) => setDetailSelection(workout ? { workout } : null), []);
+  const [justSavedId, setJustSavedId] = useState<string | null>(null);
+  const [progressPick, setProgressExercise] = useState<string | null>(null);
 
   const pending = usePendingWorkouts(
     account.id,
@@ -350,9 +362,8 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
           product: productData,
         });
       } catch (e) {
-        if (e instanceof Error && e.name !== "AbortError") {
-          const copy =
-            e instanceof ApiError || signal?.aborted ? null : offlineSnapshot.data(account.id);
+        if (!signal?.aborted && e instanceof Error && e.name !== "AbortError") {
+          const copy = e instanceof ApiError ? null : offlineSnapshot.data(account.id);
           if (copy) {
             hasLoadedRef.current = true;
             exerciseCatalog.register([
@@ -367,7 +378,11 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
             setSettings(copy.settings);
             setDemo(false);
             setOfflineData(true);
-          } else setLoadError(e.message);
+          } else {
+            setLoadError(onDevice && !(e instanceof ApiError)
+              ? "Не удалось загрузить журнал с телефона. Повтори загрузку. Не очищай данные приложения."
+              : e.message);
+          }
         }
       } finally {
         if (!signal?.aborted && !background) setLoading(false);
@@ -384,7 +399,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
   }, [load]);
 
   useEffect(() => {
-    if (!offlineData) return;
+    if (!offlineData || onDevice) return;
     const back = () => void load();
     window.addEventListener("online", back);
     return () => window.removeEventListener("online", back);
@@ -406,9 +421,9 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
   }, [flushMutations]);
 
   useEffect(() => {
-    if (loading || demo || offlineData) return;
+    if (loading || loadError || demo || offlineData) return;
     offlineSnapshot.saveData(account.id, { workouts: stored, settings, product });
-  }, [loading, demo, offlineData, stored, settings, product, account.id]);
+  }, [loading, loadError, demo, offlineData, stored, settings, product, account.id]);
 
   const [update, setUpdate] = useState<InstallableRelease | null>(null);
   const [dismissedUpdate, setDismissedUpdate] = useState<number | null>(null);
@@ -692,6 +707,12 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
+  const openStrength = (key: string) => {
+    setDetail(null);
+    setProgressExercise(key);
+    go("progress", "strength");
+  };
+
   const tabs = useDraftTabs({
     draft,
     setDraft,
@@ -799,10 +820,21 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
     account.id,
     draft,
     editTimedDraft,
-    () => go("workout"),
+    () => {
+      setModal((current) => current === "rest_notifications" || current === "tools" ? null : current);
+      go("workout");
+    },
     view === "workout" && !workoutReadOnly,
     tabs.role === "owner",
+    tabs.commitExternal,
+    warn,
+    !loading && !demo && !loadError,
   );
+
+  const [selectedLockSet, setSelectedLockSet] = useState<string | null>(null);
+  const lockSetOptions = useMemo(() => ({ settings, history: workouts, routines: product.routines, selectedSetId: selectedLockSet }), [settings, workouts, product.routines, selectedLockSet]);
+  const lockSets = useLockScreenSets({ accountId: account.id, draft, owner: tabs.role === "owner", loaded: !loading && !demo && !loadError,
+    durable: persistence === "saved", timer: restNotification.state, options: lockSetOptions, commit: tabs.commitExternal, warn });
 
   const start = (ids: string[] = [], name?: string, template?: Workout, retro = false) => {
     if (draft) {
@@ -856,38 +888,32 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
     },
   });
 
+  const [pickerAdditions, setPickerAdditions] = useState(() => new PickerAdditions());
   const addExercise = (id: string) => {
     if (!draft) {
       start([id]);
       return;
     }
     if (!canEditWorkout()) return;
-    if (
-      draft.workout.exercises.some((e) => e.exerciseId === id) ||
-      draft.workout.exercises.length >= 30
-    )
-      return;
-    editTimedDraft((d) =>
-      d
-        ? {
-            ...d,
-            workout: new WorkoutSession(d.workout).add(
-              BodyMass.entry(
-                makeExerciseEntry(
-                  id,
-                  DeloadEngine.isDeloadName(d.workout.name)
-                    ? workouts
-                    : DeloadEngine.regular(workouts),
-                  d.workout.date,
-                  settings.timeZone,
-                  true,
-                ),
-                weights.massAt(d.workout.date, account.bodyMassKg),
-              ),
-            ),
-          }
-        : null,
+    const { workout, startedAt } = draft;
+    if (workout.exercises.some((e) => e.exerciseId === id) || workout.exercises.length >= 30) return;
+    // Generate the set IDs once, outside the state updater (also used by the detail sheet).
+    const entry = BodyMass.entry(
+      makeExerciseEntry(
+        id,
+        DeloadEngine.isDeloadName(workout.name) ? workouts : DeloadEngine.regular(workouts),
+        workout.date,
+        settings.timeZone,
+        true,
+      ),
+      weights.massAt(workout.date, account.bodyMassKg),
     );
+    if (modal === "picker") setPickerAdditions((added) => added.record(draft, entry));
+    editTimedDraft((d) => {
+      if (!d || d.workout.id !== workout.id || d.startedAt !== startedAt) return d;
+      const next = new WorkoutSession(d.workout).add(entry);
+      return next === d.workout ? d : { ...d, workout: WorkoutInput.proposal(next, d.workout) };
+    });
   };
 
   const favoriteExercise = async (id: string) => {
@@ -1052,9 +1078,29 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
       }
       start();
     }
+    setPickerAdditions(new PickerAdditions());
     setMuscleFilter("all");
     setModal("picker");
   };
+
+  // The phone's central action, launcher and card must agree on which
+  // session to resume. Never replace a draft, even one recovered by openPicker.
+  const startFree = () => {
+    if (draft) go("workout");
+    else if (import.meta.env.MODE === "device") openPicker();
+    else start();
+  };
+  const startToday = () => {
+    if (!draft && todaySlot) start([], undefined, programWorkout(todaySlot.routine, todaySlot));
+    else startFree();
+  };
+  useAndroidWidget({
+    accountId: account.id, ready: !loading && !demo && !loadError, draft, todayPlan, today, timeZone,
+    blocked: Boolean(modal || detail || exerciseDetail || selectedConflict || conflict || deleteId || saving),
+    onBlocked: () => warn("Сначала закончи ввод или закрой окно, затем нажми ярлык ещё раз."),
+    onToday: startToday, onWorkout: startFree,
+    onWeight: () => go("progress", "bodyweight"), onProgress: () => go("progress", "analytics"),
+  });
 
   const discardDraft = () => {
     if (!tabs.closeDraft()) return;
@@ -1110,6 +1156,10 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
           );
           return;
         }
+        if (onDevice) {
+          if (e instanceof ApiError) throw e;
+          throw new Error("Не удалось записать тренировку на телефоне. Черновик остался на месте; повтори сохранение.", { cause: e });
+        }
         const needSignIn = PendingWorkouts.needsSignIn(e);
         if ((PendingWorkouts.isRetryable(e) || needSignIn) && pending.enqueue(workout)) {
           if (!tabs.closeDraft()) {
@@ -1118,6 +1168,8 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
           }
           setConflict(null);
           setSaveError("");
+          setDemo(false);
+          setJustSavedId(workout.id);
           go("history");
           warn(
             needSignIn
@@ -1144,7 +1196,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
       }
       setConflict(null);
       setDemo(false);
-      setJustSaved(result.workout);
+      setJustSavedId(result.workout.id);
       if (!draft.editing) {
         LiveFinished.write(account.id, result.workout.id);
         live.finish(
@@ -1231,6 +1283,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
         else warn("Запись уже изменилась. Проверь историю.");
         return;
       }
+      saveFeeling(account.id, deleteId, 0);
       setToast("Тренировка удалена");
       return;
     }
@@ -1241,6 +1294,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
       setWorkouts((ws) => ws.filter((w) => w.id !== deleteId));
       setDeleteId(null);
       setDetail(null);
+      saveFeeling(account.id, deleteId, 0);
       setToast("Тренировка удалена");
     } catch (e) {
       const revision = workouts.find((w) => w.id === deleteId)?.revision ?? 0;
@@ -1254,6 +1308,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
         setWorkouts((ws) => ws.filter((w) => w.id !== deleteId));
         setDeleteId(null);
         setDetail(null);
+        saveFeeling(account.id, deleteId, 0);
         setToast("Удаление поставлено в очередь · применится при появлении связи");
       } else {
         if (e instanceof ApiError && e.status === 409 && e.data.current) {
@@ -1296,7 +1351,8 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
     }
   };
 
-  const { exportHistory, exportCsv, exportDraft } = useJournalExport({
+  const { exportHistory, exportCsv, exportDraft, checkpoint } = useJournalExport({
+    autoBackupReady: !loading && !demo && !loadError && !offlineData && !importBusy,
     account,
     workouts,
     settings,
@@ -1361,6 +1417,8 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
         picker={picker}
         accountId={account.id}
         onAdd={addExercise}
+        undoableIds={picker && draft && !workoutReadOnly ? pickerAdditions.undoableIds(draft) : undefined}
+        onUndoAdd={picker ? (id) => editTimedDraft((d) => d && pickerAdditions.undo(d, id)) : undefined}
         onDetail={setExerciseDetail}
         selectedIds={draft?.workout.exercises.map((e) => e.exerciseId) ?? []}
         limitReached={(draft?.workout.exercises.length ?? 0) >= 30}
@@ -1405,6 +1463,9 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
     >
       <AppSidebar
         view={view}
+        onStartWorkout={startToday}
+        hasDraft={hasDraft}
+        workoutDisabled={loading || !!loadError}
         reduceMotion={reduceMotion}
         onNavigate={go}
         onOpenTools={() => setModal("tools")}
@@ -1464,13 +1525,17 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
               <div className="offline-banner" role="status">
                 <Info size={18} />
                 <span>
-                  Нет связи: показаны данные с этого устройства.
-                  {draft
-                    ? " Начатая тренировка хранится на устройстве; нажми «Завершить» — без связи она встанет в очередь и уйдёт сама."
-                    : ""}
+                  {onDevice ? "Не удалось загрузить журнал с телефона. Показана последняя сохранённая копия." : (
+                    <>
+                      Нет связи: показаны данные с этого устройства.
+                      {draft
+                        ? " Начатая тренировка хранится на устройстве; нажми «Завершить» — без связи она встанет в очередь и уйдёт сама."
+                        : ""}
+                    </>
+                  )}
                 </span>
                 <button className="text-button" onClick={() => void load()}>
-                  Обновить
+                  {onDevice ? "Повторить загрузку" : "Обновить"}
                 </button>
               </div>
             ) : null}
@@ -1577,8 +1642,9 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                       </time>
                     </header>
                     <TodayDashboard
-                      onAthlete={demo ? undefined : openAthlete}
-                      timeZone={settings.timeZone}
+                      demo={demo}
+                      timeZone={timeZone}
+                      volumeReferences={settings.volumeReferences}
                       accountId={account.id}
                       bodyMassKg={weights.massAt(today, account.bodyMassKg)}
                       workouts={workouts}
@@ -1598,7 +1664,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                       hasPrograms={product.routines.length > 0}
                       nextProgram={
                         nextSlot
-                          ? `${DAY_NAMES[calendarWeekday(nextSlot.date)]} · ${nextSlot.routine.name}`
+                          ? { label: `${DAY_NAMES[calendarWeekday(nextSlot.date)]} · ${nextSlot.routine.name}`, date: nextSlot.date }
                           : undefined
                       }
                       deloadLine={DeloadHint.line(deload, today)}
@@ -1610,14 +1676,13 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                         maintenanceZones: weekMaintenanceZones,
                         totalZones: currentLoads.length,
                       }}
-                      onStart={() => {
-                        if (draft) go("workout");
-                        else if (todaySlot)
-                          start([], undefined, programWorkout(todaySlot.routine, todaySlot));
-                        else start();
-                      }}
+                      onStart={startToday}
+                      favorites={product.favorites}
+                      onRepeat={(workout) => start([], undefined, repeatWorkout(workout, settings.timeZone))}
+                      onStartExercise={(exerciseId) => start([exerciseId])}
+                      onRestoreJournal={() => setModal("device")}
                       onOpenWorkout={setDetail}
-                      onEmpty={() => start()}
+                      onEmpty={startFree}
                       onPrograms={() => go("programs")}
                       onProgress={() => {
                         setWeekOffset(0);
@@ -1695,12 +1760,15 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                         deloadPlan={deload}
                         routines={product.routines}
                         focusRequest={restNotification.focus}
-                        notificationError={restNotification.error}
+                        notificationError={lockSets.error || restNotification.error}
                         notificationState={restNotification.state}
                         onOpenRestNotifications={() => setModal("rest_notifications")}
                         draft={draft}
                         readOnly={workoutReadOnly}
                         update={editTimedDraft}
+                        commitSet={(expected, next) => tabs.commitDraft(expected, WorkoutIdleClock.edited(expected, next, Date.now()))}
+                        canEdit={canEditWorkout}
+                        onLockSelection={restNotification.state?.lockSetsSupported ? setSelectedLockSet : undefined}
                         settings={settings}
                         history={workouts}
                         saving={saving}
@@ -1708,7 +1776,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                         persistence={persistence}
                         onExport={exportDraft}
                         onPick={openPicker}
-                        onSave={() => void saveWorkout()}
+                        onSave={() => void lockSets.finish(saveWorkout)}
                         onSaveAsTemplate={saveWorkoutAsTemplate}
                         onDiscard={discardDraft}
                         onMinimize={() => go("overview")}
@@ -1802,7 +1870,10 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                       workouts={workouts}
                       monthWorkouts={monthWorkouts}
                       currentYear={currentYear}
-                      justSaved={justSaved}
+                      justSaved={!demo && justSavedId ? workouts.find(w => w.id === justSavedId) ?? null : null}
+                      closeSummary={() => setJustSavedId(null)}
+                      sessionOptions={{ routines: product.routines, deload, bodyMassKg: account.bodyMassKg }}
+                      onStrength={openStrength}
                       pendingImport={pendingImport}
                       lastImport={lastImport}
                       lastImportRun={lastImportRun}
@@ -1828,6 +1899,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                 {view === "progress" ? (
                   <Suspense fallback={<p role="status">Открываем прогресс…</p>}>
                     <ProgressScreen
+                      demo={demo}
                       accountId={account.id}
                       bodyMassKg={weights.massAt(today, account.bodyMassKg)}
                       displayed={displayed}
@@ -1837,11 +1909,15 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                       today={today}
                       deload={deload}
                       progressTab={progressTab}
+                      progressPick={progressPick}
+                      setProgressExercise={setProgressExercise}
                       onProgressTabChange={setProgressTab}
                       weekOffset={weekOffset}
                       onWeekOffsetChange={setWeekOffset}
                       mapping={mapping}
                       onMappingChange={setMapping}
+                      onOpenRollingVolume={() => setModal("rp_volume")}
+                      onOpenWorkoutSource={({ workout, setId }) => setDetailSelection({ workout, sourceSetId: setId })}
                       onOpenMethod={() => setModal("method")}
                       onOpenSettings={openSettings}
                       onOpenExerciseDetail={setExerciseDetail}
@@ -1976,6 +2052,8 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
             setImportBusy={setImportBusy}
             draft={draft}
             setDraft={setDraft}
+            onRestoreDraft={tabs.installRestored}
+            onBeforeRestore={checkpoint}
             workouts={workouts}
             displayed={displayed}
             setWorkouts={setWorkouts}
@@ -2002,8 +2080,9 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
               setDeload(null);
             }}
             detail={detail}
+            detailSourceSetId={detailSelection?.sourceSetId}
             setDetail={setDetail}
-            setJustSaved={setJustSaved}
+            onStrength={openStrength}
             deleteId={deleteId}
             setDeleteId={setDeleteId}
             personalEditor={personalEditor}

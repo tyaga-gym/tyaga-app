@@ -11,6 +11,7 @@ const ZONE = "Europe/Saratov";
 
 export type Round01Options = {
   workouts?: Workout[];
+  workoutView?: "list" | "gym" | "device";
   /** Программы пользователя (`/api/product`). */
   routines?: Routine[];
   /** Незавершённые импорты, которые сервер показывает как черновик (`GET /api/import/runs`). */
@@ -309,6 +310,11 @@ export async function round01Fixture(page: Page, options: Round01Options = {}) {
     return route.fallback();
   });
   await mockLive(page);
+  if (options.workoutView !== "device") {
+    await page.addInitScript(mode => {
+      if (!localStorage.getItem("tyaga_workout_view_mode")) localStorage.setItem("tyaga_workout_view_mode", mode);
+    }, options.workoutView ?? "list");
+  }
   await page.goto("/");
   if (!options.signedOut) await expect(page.getByRole("heading", { name: "Сегодня", exact: true })).toBeVisible();
   return { workouts, customs, customPuts, runs, pending, profile, profileBodies, importBodies, deleted, savedBodies, recoveryRequests, weights, errors, unexpected, releaseWeights: () => releaseWeights() };

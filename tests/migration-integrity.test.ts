@@ -24,7 +24,8 @@ type Journal = {
 };
 const roomsFile = "0010_live_rooms.sql";
 const machinesFile = "0010_machines.sql";
-const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+// Git for Windows can check out the same SQL and JSON with CRLF. Verify canonical Git bytes.
+const sha256 = (bytes: Uint8Array) => createHash("sha256").update(Buffer.from(bytes).toString("utf8").replace(/\r\n/g, "\n")).digest("hex");
 const snapshot = async (path: string) =>
   JSON.parse(await readFile(path, "utf8")) as DrizzleSQLiteSnapshotJSON;
 

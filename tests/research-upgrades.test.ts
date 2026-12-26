@@ -293,8 +293,8 @@ test("Wave 4: SmartCoach.analyze computes 5-metric Decision Dashboard (adherence
   const workouts = [
     makeDoneWorkout("2026-10-20", "Ноги", [["squat", 110, 5, 3, 3]]),
     makeDoneWorkout("2026-10-27", "Ноги", [["squat", 112.5, 5, 3, 3]]),
-    makeDoneWorkout("2026-11-09", "Ноги", [["squat", 115, 5, 1, 3]]),
-    makeDoneWorkout("2026-11-14", "Ноги", [["squat", 117.5, 5, 1, 3]]),
+    makeDoneWorkout("2026-11-09", "Ноги", [["squat", 110, 5, 1, 3]]),
+    makeDoneWorkout("2026-11-14", "Ноги", [["squat", 112.5, 5, 1, 3]]),
   ];
   const report = SmartCoach.analyze(
     workouts,
@@ -305,7 +305,10 @@ test("Wave 4: SmartCoach.analyze computes 5-metric Decision Dashboard (adherence
   );
   assert.ok(report.planAdherence !== null);
   assert.ok(report.planAdherence!.planned > 0);
-  assert.ok(report.rirDrift !== null && report.rirDrift <= -1.5);
+  assert.equal(report.rirDrift, -2);
+  const heavier = structuredClone(workouts);
+  for (const w of heavier.slice(2)) for (const set of w.exercises[0].sets) set.weight += 5;
+  assert.equal(SmartCoach.analyze(heavier, cycle, "2026-11-16", "UTC", new Date("2026-11-16T12:00:00Z")).rirDrift, null);
   assert.equal(report.painFlagsSummary.count, 1); // deadlift painFlag from DUP cycle
   const squatTrend = report.liftTrends.find((t) => t.exerciseId === "squat");
   assert.ok(squatTrend);

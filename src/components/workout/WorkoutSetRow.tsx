@@ -1,4 +1,7 @@
-import type { MutableRefObject, ReactNode } from "react";
+import { useState, type MutableRefObject, type ReactNode } from "react";
+import { GymSetFields } from "./GymSetFields";
+import { GymQuickActions } from "./GymQuickActions";
+import { readGymActions, writeGymActions } from "./gymActionSettings";
 import { m } from "motion/react";
 import { Trophy } from "lucide-react";
 import { LAID_V2_WAVE_RIR } from "@tyaga-app/core/domain/laidDupData";
@@ -50,6 +53,10 @@ export type WorkoutSetRowProps = {
   hintPrefix: string;
   reducedMotion: boolean | null;
   liveV2: boolean;
+  showMeasuredStart?: boolean;
+  goal?: ReactNode;
+  failedMark?: boolean;
+  repeatRir?: boolean;
   nextV2RestSet?: WorkoutSetPosition;
   inDeload: boolean;
   deloadNow?: DeloadMode;
@@ -79,7 +86,7 @@ export type WorkoutSetRowProps = {
     patch: Partial<SetEntry>,
     propagate?: boolean,
     rirCopied?: boolean,
-  ) => WorkoutSetPosition | undefined;
+  ) => WorkoutSetPosition | undefined | false;
   onBeginV2Set: (ei: number, si: number) => void;
   onBumpWeight: (ei: number, si: number, delta: number) => void;
   onBumpReps: (ei: number, si: number, delta: number) => void;
@@ -105,6 +112,10 @@ export function WorkoutSetRow({
   hintPrefix,
   reducedMotion,
   liveV2,
+  showMeasuredStart,
+  goal,
+  failedMark,
+  repeatRir = false,
   nextV2RestSet,
   inDeload,
   deloadNow,
@@ -206,6 +217,31 @@ export function WorkoutSetRow({
     "data-set-field": field,
   });
 
+  const record = (row: HTMLElement) => {
+    if (!set.done) {
+      const missingField = SetCompleteness.missing(exercise, set);
+      if (missingField) {
+        onNeeds({ setId: set.id, field: missingField });
+        row.querySelector<HTMLInputElement>(`[data-set-field="${missingField}"]`)?.focus();
+        return false;
+      }
+    }
+    onNeeds(null);
+    const next = onChangeSet(ei, si, { done: !set.done });
+    if (next === false) return false;
+    if (!set.done && (gym || gymSetId === set.id)) onSelectGymSet(next?.set.id ?? set.id);
+    return true;
+  };
+  const [gymActions, setGymActions] = useState(readGymActions);
+  const inventory = toProgressionInventory(GymInventoryStore.read(accountId));
+  const weightStep = equipmentStepKg(set.weight || inventory.barbellWeightKg, spec.loadMode, inventory);
+  const shift = (field: MissingField, delta: number) => {
+    if (field === "weight" || field === "assistance") onBumpWeight(ei, si, delta);
+    else if (field === "reps" || field === "duration") onBumpReps(ei, si, delta);
+    else if (field === "rir") onChangeSet(ei, si, { rir: Math.max(0, Math.min(10, (set.rir ?? 0) + delta)) });
+    else if (field === "distance") onChangeSet(ei, si, { distanceKm: Math.max(0, Math.round(((set.distanceKm ?? 0) + delta) * 100) / 100) });
+  };
+
   const wrapField = (label: string, input: ReactNode) =>
     gym ? (
       <label className="gym-field-cell">
@@ -294,7 +330,7 @@ export function WorkoutSetRow({
                 ? String(last.reps)
                 : plannedRange
           }
-          {...invalid("reps")}
+          {...invalid(timed ? "duration" : "reps")}
           {...fieldProps(ei, si)}
           onValueChange={(next) => {
             onChangeSet(
@@ -317,6 +353,7 @@ export function WorkoutSetRow({
           inputMode="decimal"
           value={timed ? set.distanceKm : set.rir}
           emptyValue={timed ? undefined : null}
+          data-set-field={timed ? "distance" : "rir"}
           placeholder={timed ? "—" : rirPlaceholder}
           {...fieldProps(ei, si)}
           onValueChange={(next) =>
@@ -387,7 +424,8 @@ export function WorkoutSetRow({
             {gym ? `Прошлый: ${shownPrevText}` : wrapSafe(shownPrevText)}
           </button>
         )}
-        {gym ? <div className="gym-set-fields">{fields}</div> : fields}
+        {gym ? <GymSetFields done={set.done} timed={timed} weightStep={gymActions.weightStep ?? weightStep} repsStep={timed ? gymActions.timeStep : gymActions.repStep}
+          onShift={shift} onRecord={row => set.done || record(row)}>{fields}</GymSetFields> : fields}
         <button
           type="button"
           className={gym ? `button ${set.done ? "secondary" : "primary"} gym-set-check` : "set-check"}
@@ -396,21 +434,9 @@ export function WorkoutSetRow({
           onClick={(event) => {
             event.stopPropagation();
             if (gym && event.detail > 1 && lastGymMark.current === event.currentTarget) return;
-            if (!set.done) {
-              const missingField = SetCompleteness.missing(exercise, set);
-              if (missingField) {
-                onNeeds({ setId: set.id, field: missingField });
-                event.currentTarget
-                  .closest(".set-row, .gym-set-row")
-                  ?.querySelector<HTMLInputElement>(`[data-set-field="${missingField}"]`)
-                  ?.focus();
-                return;
-              }
-            }
             if (gym) lastGymMark.current = event.currentTarget;
-            onNeeds(null);
-            const next = onChangeSet(ei, si, { done: !set.done });
-            if (!set.done && (gym || gymSetId === set.id)) onSelectGymSet(next?.set.id ?? set.id);
+            const row = event.currentTarget.closest<HTMLElement>(".set-row, .gym-set-row");
+            if (row) record(row);
           }}
         >
           <svg
@@ -437,6 +463,13 @@ export function WorkoutSetRow({
         </button>
       </div>
 
+      {failedMark && <div className="inline-error" role="alert">
+        Не удалось записать подход.
+        <button type="button" className="button secondary" onClick={event => {
+          const row = event.currentTarget.parentElement?.previousElementSibling;
+          if (row instanceof HTMLElement) record(row);
+        }}>{set.done ? "Повторить снятие отметки" : "Повторить запись подхода"}</button>
+      </div>}
       {prHit ? (
         <div
           className="live-pr-badge"
@@ -450,75 +483,22 @@ export function WorkoutSetRow({
         </div>
       ) : null}
 
-      {gym
-        ? (() => {
-            const inv = toProgressionInventory(GymInventoryStore.read(accountId));
-            const step = equipmentStepKg(set.weight || inv.barbellWeightKg, spec.loadMode, inv);
-            const repDeltas = timed ? [-15, -5, 5, 15] : [-2, -1, 1, 2];
-            return (
-              <div className="gym-thumb-controls" aria-label="Быстрая правка одной рукой">
-                {!noLoad ? (
-                  <div className="gym-thumb-weights">
-                    <span className="gym-thumb-label">Вес</span>
-                    {[-step * 2, -step, step, step * 2].map((delta) => (
-                      <button
-                        key={delta}
-                        type="button"
-                        className="gym-thumb-btn"
-                        onClick={() => onBumpWeight(ei, si, delta)}
-                      >
-                        {delta < 0 ? `−${fmt(Math.abs(delta))}` : `+${fmt(delta)}`}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-                <div className="gym-thumb-reps">
-                  <span className="gym-thumb-label">{timed ? "Сек" : "Повт"}</span>
-                  {repDeltas.map((delta) => (
-                    <button
-                      key={delta}
-                      type="button"
-                      className="gym-thumb-btn"
-                      aria-label={
-                        timed
-                          ? `${delta < 0 ? "Уменьшить" : "Увеличить"} время на ${Math.abs(delta)} с`
-                          : `${delta < 0 ? "Уменьшить" : "Увеличить"} повторы на ${Math.abs(delta)}`
-                      }
-                      onClick={() => onBumpReps(ei, si, delta)}
-                    >
-                      {delta < 0 ? `−${Math.abs(delta)}` : `+${delta}`}
-                    </button>
-                  ))}
-                </div>
-                {!timed ? (
-                  <div className="gym-thumb-rir">
-                    <span className="gym-thumb-label">RIR</span>
-                    {[0, 1, 2, 3, 4].map((r) => (
-                      <button
-                        key={r}
-                        type="button"
-                        className={`gym-thumb-rir-btn${set.rir === r ? " active" : ""}`}
-                        aria-pressed={set.rir === r}
-                        onClick={() => onChangeSet(ei, si, { rir: set.rir === r ? null : r }, true)}
-                      >
-                        {r}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            );
-          })()
-        : null}
+      {gym && <GymQuickActions settings={gymActions}
+        onChange={value => { setGymActions(value); writeGymActions(value); }}
+        equipmentStep={weightStep} loadLabel={noLoad ? undefined : assistance ? "Помощь" : "Вес"}
+        timed={timed} repeatRir={repeatRir} rir={set.rir}
+        onWeight={delta => onBumpWeight(ei, si, delta)} onReps={delta => onBumpReps(ei, si, delta)}
+        onRir={rir => onChangeSet(ei, si, { rir }, true)} />}
 
-      {showStart && (
+      {goal}
+      {(showStart || showMeasuredStart) && (
         <div className="v2-set-context">
           {set.laidV2?.startedAt ? (
             <button
               type="button"
               className="button secondary"
               onClick={() => {
-                onChangeSet(ei, si, { laidV2: { ...set.laidV2, startedAt: undefined, rest: undefined } });
+                onChangeSet(ei, si, { laidV2: liveV2 ? { ...set.laidV2, startedAt: undefined, rest: undefined } : undefined });
               }}
             >
               Отменить начало
@@ -533,6 +513,7 @@ export function WorkoutSetRow({
               Начать подход
             </button>
           )}
+          {showMeasuredStart && <span>{set.laidV2?.startedAt ? "Подход начат. Нажми ✓ после выполнения." : "Для замера отдыха нажми в начале подхода."}</span>}
           {target && (
             <span>
               Цель: {target.min === target.max ? target.reps : `${target.min}–${target.max}`} повт. · RIR {reserveLabel}

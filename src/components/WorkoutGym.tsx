@@ -5,7 +5,8 @@ import { entryName } from "@tyaga-app/core/lib/model";
 
 type Props = {
   flow: WorkoutFlow;
-  selected: string | null;
+  selected?: string | null;
+  renderOrder?: (index: number) => ReactNode;
   onSelect: (setId: string) => void;
   editor: (position: WorkoutSetPosition) => ReactNode;
   headerExtra?: (position: WorkoutSetPosition) => ReactNode;
@@ -104,6 +105,7 @@ function SetGroup({
 export default function WorkoutGym({
   flow,
   selected,
+  renderOrder,
   onSelect,
   editor,
   headerExtra,
@@ -117,7 +119,7 @@ export default function WorkoutGym({
   const listId = useId();
   const disclosure = useRef<HTMLButtonElement>(null);
   const addWorking = useRef<HTMLButtonElement>(null);
-  const current = flow.current(selected);
+  const current = flow.current(selected ?? null);
   if (!current) return null;
 
   const { exerciseIndex, entry, set } = current;
@@ -159,6 +161,10 @@ export default function WorkoutGym({
           </span>
           <ChevronDown size={16} className="gym-exercises-chevron" aria-hidden="true" />
         </button>
+        {expanded && renderOrder && flow.groups.some(({ entry: item }, index) =>
+          index > 0 && (!item.supersetId || item.supersetId !== flow.groups[0].entry.supersetId)) && (
+          <p className="gym-exercise-hint">Зажми название и перетащи упражнение</p>
+        )}
         <ol id={listId} className="gym-exercise-list" data-expanded={expanded}>
           {flow.groups.map(({ entry: exercise, positions }, index) => {
             const name = entryName(exercise);
@@ -166,10 +172,12 @@ export default function WorkoutGym({
             const complete = count > 0 && count === positions.length;
             const description = listId + "-" + index;
             return (
-              <li key={exercise.exerciseId + "-" + index}>
+              <li className="gym-exercise-item" key={exercise.sets[0]?.id ?? `${exercise.exerciseId}-${index}`}>
+                {renderOrder?.(index)}
                 <button
                   type="button"
                   className="gym-exercise-button"
+                  data-exercise-hold=""
                   aria-label={name}
                   aria-describedby={description}
                   aria-pressed={index === exerciseIndex}

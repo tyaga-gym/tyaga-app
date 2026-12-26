@@ -20,8 +20,20 @@ test("empty journal reports no readiness instead of certifying healthy muscles",
   expect(fixture.errors).toEqual([]);
 });
 
-test("a bench session supplies a chest index but not an index for unlogged calves", async ({ page }) => {
-  await round01Fixture(page, { workouts: [doneWorkout("Жим", "2026-11-09", [["bench", 80, 6, 3]])] });
+test("ordinary bench: Today and coach show the same chest and triceps indices and the time of the entry", async ({ page }) => {
+  const bench = doneWorkout("Жим", "2026-11-10", [["bench", 80, 8, 3]]);
+  bench.createdAt = "2026-11-10T12:00:00Z";
+  bench.exercises[0].sets.forEach((s) => { s.rir = 2; });
+  await round01Fixture(page, { workouts: [bench] });
+  const today = page.getByRole("region", { name: "Недавняя нагрузка на мышцы", exact: true });
+  await today.locator("summary").click();
+  const chest = today.locator(".readiness-tile").filter({ hasText: "Грудь" });
+  await expect(chest).toContainText("19,5 усл. ед.");
+  await expect(chest).toContainText("прямые: 3");
+  await expect(chest).toContainText("Из индекса: в растяжении 19,5 усл. ед. (по каталогу)");
+  await expect(today.locator(".readiness-tile").filter({ hasText: "Трицепс" })).not.toContainText("в растяжении");
+  await expect(chest).toContainText("менее часа назад");
+  await expect(today.locator(".readiness-tile").filter({ hasText: "Трицепс" })).toContainText("8,8 усл. ед.");
   await nav(page, "Прогресс").click();
   await page.getByText("Дополнительный анализ", { exact: true }).click();
   const fatigue = page.getByRole("region", { name: "Контроль усталости" });

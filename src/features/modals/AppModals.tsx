@@ -42,6 +42,7 @@ import Select from "../../components/Select";
 import ExerciseInfo from "../../components/ExerciseInfo";
 import { TimeZoneField } from "../../components/TimeZoneField";
 import ToolsHub from "../../components/ToolsHub";
+import { DeviceSettings } from "../../components/DeviceSettings";
 import {
   AccountProfileForm,
   BodyweightModal,
@@ -62,6 +63,7 @@ import type { ProductView } from "../navigation/AppChrome";
 export type AppModalId =
   | "machines"
   | "tools"
+  | "device"
   | "backup"
   | "rest_notifications"
   | "picker"
@@ -106,7 +108,7 @@ function GymInventorySettings() {
       <div className="settings-inventory-head">
         <Dumbbell size={14} aria-hidden="true" />
         <b>Инвентарь зала</b>
-        <small>для калькулятора блинов и разминки</small>
+        <small>для расчёта блинов, разминки и следующего веса</small>
       </div>
       <div className="settings-inventory-row">
         <span>Гриф по умолчанию</span>
@@ -287,8 +289,9 @@ export interface AppModalsProps {
   onCancelDeload: () => void;
   pendingCount: number;
   detail: Workout | null;
-  setDetail: Dispatch<SetStateAction<Workout | null>>;
-  setJustSaved: Dispatch<SetStateAction<Workout | null>>;
+  detailSourceSetId?: string;
+  setDetail: (workout: Workout | null) => void;
+  onStrength: (key: string) => void;
   deleteId: string | null;
   setDeleteId: Dispatch<SetStateAction<string | null>>;
   personalEditor: Exercise | undefined;
@@ -309,7 +312,9 @@ export interface AppModalsProps {
   onStartWorkout: (ids?: string[], name?: string, template?: Workout, retro?: boolean) => void;
   onAddExercise: (id: string) => void;
   onCreateProgramFromWorkout: (routine: Routine) => void;
-  onExportHistory: () => Promise<void>;
+  onExportHistory: (mode?: "save" | "share") => Promise<void>;
+  onBeforeRestore: () => Promise<void>;
+  onRestoreDraft: (draft: Draft) => boolean;
   onExportCsv: () => Promise<void>;
   onExportDraft: () => void;
   onReload: () => Promise<void>;
@@ -348,7 +353,8 @@ export function AppModals({
   pendingCount,
   detail,
   setDetail,
-  setJustSaved,
+  onStrength,
+  detailSourceSetId,
   deleteId,
   setDeleteId,
   personalEditor,
@@ -370,6 +376,8 @@ export function AppModals({
   onAddExercise,
   onCreateProgramFromWorkout,
   onExportHistory,
+  onBeforeRestore,
+  onRestoreDraft,
   onExportCsv,
   onExportDraft,
   onReload,
@@ -382,8 +390,8 @@ export function AppModals({
         <Modal title="Добавить упражнения" onClose={() => setModal(null)} wide>
           {renderPicker()}
           <div className="modal-actions">
-            <span className="muted">
-              {draft?.workout.exercises.length ?? 0} упражнений в тренировке
+            <span className="muted" role="status" aria-atomic="true">
+              В тренировке: {draft?.workout.exercises.length ?? 0} из 30
             </span>
             <button
               className="button primary"
@@ -607,6 +615,8 @@ export function AppModals({
         <Suspense fallback={<ModalFallback />}>
           <WorkoutDetailModal
             detail={detail}
+            sourceSetId={detailSourceSetId}
+            onStrength={onStrength}
             history={displayed}
             settings={settings}
             account={account}
@@ -627,7 +637,6 @@ export function AppModals({
             onHealthSaved={(saved) => {
               setDetail(saved);
               setWorkouts((ws) => ws.map((w) => (w.id === saved.id ? saved : w)));
-              setJustSaved((w) => (w?.id === saved.id ? saved : w));
               onToast("Показатели часов сохранены");
             }}
           />
@@ -657,7 +666,7 @@ export function AppModals({
       {modal === "rest_notifications" && (
         <Modal title="Уведомления отдыха" onClose={() => setModal(null)}>
           <Suspense fallback={<ModalFallback />}>
-            <RestNotificationSettings />
+            <RestNotificationSettings accountId={account.id} />
           </Suspense>
         </Modal>
       )}
@@ -666,13 +675,19 @@ export function AppModals({
         <Modal title="Резервная копия" onClose={() => setModal(null)}>
           <div className="backup-tools">
             <p>
-              В одном файле: тренировки, программы, личные упражнения, избранное, вес, цели и
-              настройки. Пароли и сессии в копию не входят.
+              В копии — тренировки, программы, свои упражнения, избранное, вес, питание и настройки.
+              {draft ? " Текущая тренировка войдёт в копию как черновик без запущенного таймера." : ""}
+              {" "}Пароли и сессии не сохраняются. Файл не зашифрован.
             </p>
             <button className="button primary" onClick={() => void onExportHistory()}>
               <Download size={18} />
               Скачать полную копию
             </button>
+            {import.meta.env.MODE === "device" && (
+              <button className="button secondary" onClick={() => void onExportHistory("share")}>
+                Поделиться копией
+              </button>
+            )}
             <button className="button secondary" onClick={() => void onExportCsv()}>
               <Download size={18} />
               Скачать журнал в CSV
@@ -681,8 +696,9 @@ export function AppModals({
               Восстановить из файла
             </button>
             <p className="tiny">
-              Перед восстановлением можно просмотреть содержимое и выбрать, как поступить с разными
-              замерами за один день.
+              {import.meta.env.MODE === "device"
+                ? "В восстановлении доступны автокопии за три последних дня с записями и снимок перед переносом. Они удалятся вместе с приложением — сохрани отдельный файл."
+                : "Перед восстановлением можно просмотреть содержимое и выбрать, как поступить с разными замерами за один день."}
             </p>
           </div>
         </Modal>
@@ -706,9 +722,13 @@ export function AppModals({
                 customExercises: product.customExercises,
                 favorites: product.favorites,
               }}
-              onClose={() => {
+              owner={account.id}
+              draftOpen={!!draft}
+              beforeRestore={onBeforeRestore}
+              installDraft={onRestoreDraft}
+              onClose={(withDraft) => {
                 setModal(null);
-                onNavigate("history");
+                onNavigate(withDraft ? "workout" : "history");
               }}
               timeZone={settings.timeZone ?? browserTimeZone()}
               onBusy={setImportBusy}
@@ -731,7 +751,7 @@ export function AppModals({
                 }
                 await onReload();
                 if (result.theme) applyTheme(result.theme as ThemeId);
-                if (modal !== "restore") {
+                if (!result.showSummary) {
                   setModal(null);
                   onNavigate("history");
                 }
@@ -760,6 +780,7 @@ export function AppModals({
                     pending: null,
                   });
                 }
+                if (result.showSummary) return;
                 const added = result.imported - (result.replaced ?? 0);
                 onToast(
                   `Импорт завершён: добавлено ${added}` +
@@ -863,6 +884,7 @@ export function AppModals({
               account={account}
               hasDraft={!!draft}
               queued={pendingCount}
+              workoutCount={workouts.length}
               onChange={(p) => {
                 onAccountChange(p);
                 void onReload();
@@ -916,9 +938,20 @@ export function AppModals({
         </Modal>
       )}
 
+      {import.meta.env.MODE === "device" && modal === "device" && (
+        <Modal title="Телефон и данные" onClose={() => setModal(null)}>
+          <DeviceSettings displayName={account.displayName} workoutCount={workouts.length} onOpen={setModal} />
+        </Modal>
+      )}
+
       {modal === "tools" && (
         <Modal title="Инструменты и настройки" onClose={() => setModal(null)}>
           <ToolsHub
+            onDeviceSettings={import.meta.env.MODE === "device" ? () => setModal("device") : undefined}
+            onNavigate={(view) => {
+              setModal(null);
+              onNavigate(view);
+            }}
             onChoose={(id) => {
               if (id === "settings") onOpenSettings();
               else if (id === "supplements") {

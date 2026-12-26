@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { usePowerSaver } from "../device/powerSaver";
 
 type WakeLockSentinelLike = {
   released?: boolean;
@@ -69,6 +70,7 @@ export function startWakeLockSession(
  * пока тренировка открыта на переднем плане, и переподключается при возврате вкладки.
  */
 export function useWakeLock(enabled: boolean) {
+  const saver = usePowerSaver();
   const supported =
     typeof navigator !== "undefined" &&
     typeof (navigator as NavigatorWithWakeLock).wakeLock?.request === "function";
@@ -77,7 +79,7 @@ export function useWakeLock(enabled: boolean) {
   useEffect(() => {
     if (!supported || !enabled) return;
     return startWakeLockSession(document, () => navigator.wakeLock.request("screen"), setActive);
-  }, [enabled, supported]);
+  }, [enabled, supported, saver]);
 
-  return { supported, active };
+  return { supported, active, saver };
 }

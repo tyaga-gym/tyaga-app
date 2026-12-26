@@ -2,6 +2,7 @@ import { m, useReducedMotion } from "motion/react";
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
 import { ArrowLeftRight, ChevronRight, Play, Plus, Save, Trash2 } from "lucide-react";
 import { TrainingProgram, DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
+import { PickerAdditions } from "@tyaga-app/core/domain/PickerAdditions";
 import { PlanLine } from "@tyaga-app/core/domain/PlanLine";
 import { TrainingCalendar, type ScheduledTraining } from "@tyaga-app/core/domain/TrainingCalendar";
 import WorkoutPreviewCard from "./WorkoutPreviewCard";
@@ -72,8 +73,7 @@ export default function ProgramsScreen(props: Props) {
     id: Parameters<typeof TrainingProgram.starter>[0] | "v2";
     name: string;
   } | null>(null);
-  const [adaptive, setAdaptive] = useState(false);
-  const [picker, setPicker] = useState(false);
+  const [picker, setPicker] = useState<PickerAdditions | null>(null);
   /** R10: окно Лейда (создать / обновить максимумы / новый цикл), расписание на 9 недель и настройка дней недели; цикл — по общему cycleId. */
   const [laid, setLaid] = useState<{
     mode: "create" | "update" | "restart";
@@ -97,6 +97,7 @@ export default function ProgramsScreen(props: Props) {
   const [notice, setNotice] = useState("");
   /** Уведомление, которое покажется после сохранения копии программы Лейда. */
   const [pendingNote, setPendingNote] = useState("");
+  const [adaptive, setAdaptive] = useState(false);
   const [removed, setRemoved] = useState<{
     entry: Routine["exercises"][number];
     index: number;
@@ -401,17 +402,28 @@ export default function ProgramsScreen(props: Props) {
     });
     setRemoved(null);
   };
-  const move = (i: number, direction: number) =>
-    setEditor((r) => {
-      if (!r || i + direction < 0 || i + direction >= r.exercises.length)
-        return r;
-      const exercises = [...r.exercises];
-      [exercises[i], exercises[i + direction]] = [
-        exercises[i + direction],
-        exercises[i],
-      ];
-      return { ...r, exercises };
-    });
+  const addEditorExercise = (id: string) => {
+    if (!editor || !picker) return;
+    const entry = makeExerciseEntry(id);
+    setPicker((added) => added && added.record(editor, entry));
+    setEditor((draft) => draft && draft.id === editor.id && draft.exercises.length < 30 && !draft.exercises.some((e) => e.exerciseId === id)
+      ? { ...draft, exercises: [...draft.exercises, entry] }
+      : draft);
+  };
+  const closePicker = () => {
+    // Adding and undoing the same movement must not discard a prior editor deletion.
+    if (removed && editor?.exercises.some((e) => e.exerciseId === removed.entry.exerciseId)) setRemoved(null);
+    setPicker(null);
+  };
+  const move = (index: number, direction: -1 | 1) => {
+    const position = index + direction;
+    if (!editor || position < 0 || position >= editor.exercises.length) return;
+    const exercises = [...editor.exercises];
+    const moved = exercises[index];
+    [exercises[index], exercises[position]] = [exercises[position], moved];
+
+    setEditor({ ...editor, exercises });
+  };
   return (
     <div className="programs-screen programs-ledger journal-in">
       <header className="screen-head">
@@ -1308,7 +1320,7 @@ export default function ProgramsScreen(props: Props) {
                 type="button"
                 className="button secondary full-width"
                 disabled={editor.exercises.length >= 30}
-                onClick={() => setPicker(true)}
+                onClick={() => setPicker(new PickerAdditions())}
               >
                 <Plus size={18} />
                 Добавить упражнение в программу
@@ -1358,6 +1370,38 @@ export default function ProgramsScreen(props: Props) {
                 {busy ? "Сохраняем…" : "Сохранить программу"}
               </button>
             </fieldset>
+            <footer className="routine-editor-footer">
+              {removed ? (
+                <div className="routine-editor-undo" role="status">
+                  <span>
+                    Упражнение убрано: {entryName(removed.entry)}
+                    {editor.exercises.length >= 30 ? " · Нет свободного места" : ""}
+                  </span>
+                  <button type="button" data-editor-undo disabled={busy || !removed || !!editor.exercises.some(e => e.exerciseId === removed.entry.exerciseId)} onClick={restoreExercise}>
+                    Отменить
+                  </button>
+                </div>
+              ) : null}
+              <p className={dirty ? "is-dirty" : undefined} role="status">
+                {busy ? "Сохраняем программу…" : dirty ? "Есть несохранённые правки" : editor.revision ? "Нет несохранённых правок" : "Новая программа ещё не сохранена"}
+              </p>
+              <div className="routine-editor-actions">
+                <button
+                  type="button"
+                  className="button secondary"
+                  aria-label="Добавить упражнение в программу"
+                  disabled={busy || editor.exercises.length >= 30}
+                  onClick={() => setPicker(new PickerAdditions())}
+                >
+                  <Plus size={17} aria-hidden="true" />
+                  Добавить упражнение
+                </button>
+                <button className="button primary" type="submit" disabled={busy || !editor.exercises.length}>
+                  <Save size={17} aria-hidden="true" />
+                  {busy ? "Сохраняем…" : "Сохранить программу"}
+                </button>
+              </div>
+            </footer>
           </form>
         </Modal>
       ) : null}
@@ -1413,7 +1457,7 @@ export default function ProgramsScreen(props: Props) {
         <Modal
           title="Упражнения для программы"
           wide
-          onClose={() => setPicker(false)}
+          onClose={closePicker}
         >
           <Suspense fallback={<p>Открываем библиотеку…</p>}>
             <ExerciseLibrary
@@ -1425,23 +1469,14 @@ export default function ProgramsScreen(props: Props) {
               onDetail={(id) => setInfo(exerciseById(id) ?? null)}
               selectedIds={editor.exercises.map((e) => e.exerciseId)}
               limitReached={editor.exercises.length >= 30}
-              onAdd={(id) =>
-                setEditor((r) =>
-                  r &&
-                  !r.exercises.some((e) => e.exerciseId === id) &&
-                  r.exercises.length < 30
-                    ? {
-                        ...r,
-                        exercises: [...r.exercises, makeExerciseEntry(id)],
-                      }
-                    : r,
-                )
-              }
+              onAdd={addEditorExercise}
+              undoableIds={picker.undoableIds(editor)}
+              onUndoAdd={(id) => setEditor((latest) => latest && picker.undo(latest, id))}
             />
           </Suspense>
           <button
             className="button primary full-width"
-            onClick={() => setPicker(false)}
+            onClick={closePicker}
           >
             Готово
           </button>

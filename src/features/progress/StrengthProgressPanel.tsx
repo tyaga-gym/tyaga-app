@@ -1,5 +1,18 @@
 import { useMemo, useState } from "react";
 import InteractiveStrengthChart, { type StrengthChartMode } from "../../components/InteractiveStrengthChart";
+import { exerciseResults } from "@tyaga-app/core/domain/ExerciseResults";
+import type { WeakLinkSource } from "@tyaga-app/core/domain/WeakLinkAnalyzer";
+import { useSeriesGoals } from "../../hooks/useSeriesGoals";
+import { SeriesGoalCard } from "./SeriesGoalCard";
+import { ExerciseGuidance, RepetitionChart, VisitComparison } from "./ExerciseChanges";
+import { ExerciseGoal } from "../../components/StrengthForecastCard";
+import { SmartCoach } from "@tyaga-app/core/domain/SmartCoach";
+import { GymInventoryStore } from "@tyaga-app/core/domain/GymInventory";
+import { toProgressionInventory } from "@tyaga-app/core/domain/ProgressionEngine";
+import { needsStation } from "@tyaga-app/core/domain/ExerciseProgress";
+import type { DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
+import type { Routine } from "@tyaga-app/core/lib/types";
+import { useStorageRevision } from "../../lib/useNow";
 import Select from "../../components/Select";
 import { DateText } from "@tyaga-app/core/domain/DateText";
 import { ExecutionIdentity } from "@tyaga-app/core/domain/ExecutionIdentity";
@@ -10,10 +23,12 @@ import { addCalendarDays } from "@tyaga-app/core/lib/calendar";
 import { entryName, fmt, recordingSentence, type Workout } from "@tyaga-app/core/lib/model";
 import { quantity } from "@tyaga-app/core/lib/quantity";
 
-type StrengthPeriod = "4w" | "12w" | "year" | "all";
+type StrengthPeriod = "4w" | "30d" | "12w" | "90d" | "year" | "all";
 const STRENGTH_PERIODS: ReadonlyArray<{ id: StrengthPeriod; label: string; days?: number }> = [
   { id: "4w", label: "4 нед.", days: 28 },
+  { id: "30d", label: "30 дней", days: 30 },
   { id: "12w", label: "12 нед.", days: 84 },
+  { id: "90d", label: "90 дней", days: 90 },
   { id: "year", label: "Год", days: 365 },
   { id: "all", label: "Всё" },
 ];
@@ -39,30 +54,53 @@ export default function StrengthProgressPanel({
   exerciseKey,
   onExerciseChange,
   onOpenLibrary,
+  onOpenWorkoutSource,
+  demo, accountId, routines, deload, bodyMassKg,
 }: {
+  demo: boolean;
+  accountId: string;
+  routines: Routine[];
+  deload?: DeloadPlanRecord | null;
+  bodyMassKg: number | null;
   workouts: Workout[];
   timeZone?: string;
   today: string;
   exerciseKey: string | null;
   onExerciseChange: (key: string) => void;
   onOpenLibrary: () => void;
+  onOpenWorkoutSource: (source: WeakLinkSource) => void;
 }) {
   const [period, setPeriod] = useState<StrengthPeriod>("all");
-  const [viewMode, setViewMode] = useState<StrengthChartMode>("max");
+  type ViewMode = StrengthChartMode | "repetitions";
+  const [viewMode, setViewMode] = useState<ViewMode>("max");
+  const [chosenLoad, setChosenLoad] = useState<number | null>(null);
   const options = useMemo(() => ({ timeZone, through: today }), [timeZone, today]);
   const exercises = useMemo(() => StrengthExercises.list(workouts, options), [workouts, options]);
   const selected = exercises.find((row) => row.key === exerciseKey) ?? exercises[0];
   const key = selected?.key;
-  const points = useMemo(
-    () => (key ? ProgressSeries.strength(workouts, key, options) : []),
-    [workouts, key, options],
+  const days = STRENGTH_PERIODS.find(p => p.id === period)?.days;
+  const from = days ? addCalendarDays(today, 1 - days) : undefined;
+  const filteredPoints = useMemo(
+    () => key ? ProgressSeries.strength(workouts, key, { ...options, from }) : [],
+    [workouts, key, options, from],
   );
-  const filteredPoints = useMemo(() => {
-    const spec = STRENGTH_PERIODS.find((p) => p.id === period);
-    if (!spec?.days) return points;
-    const cutoff = addCalendarDays(today, 1 - spec.days);
-    return points.filter((p) => p.date >= cutoff);
-  }, [points, period, today]);
+  const goals = useSeriesGoals(demo ? undefined : accountId);
+  const latest = useMemo(() => key ? exerciseResults(workouts, options, key)[0] : undefined, [workouts, options, key]);
+  const series = useMemo(() => key && from ? exerciseResults(workouts, { ...options, from }, key)[0] : latest,
+    [workouts, key, options, from, latest]);
+  const goal = goals.find(g => g.context === latest?.context);
+  const guidance = goal ? latest : series;
+
+  const storeRev = useStorageRevision(["tyaga:biomechanics-profile-change", "tyaga:joint-pain-change", "tyaga:nutrition-change",
+    "tyaga:avoid-exercises-change", "tyaga:gym-inventory-change", "tyaga:feel", "storage"]);
+  const { coach, inventory } = useMemo(() => {
+    void storeRev;
+    return {
+      coach: SmartCoach.analyze(workouts, routines, today, timeZone, undefined, accountId, deload,
+        { seriesGoals: goals, currentBodyweightKg: bodyMassKg ?? undefined }).v2,
+      inventory: toProgressionInventory(GymInventoryStore.read(accountId)),
+    };
+  }, [storeRev, workouts, routines, today, timeZone, accountId, deload, bodyMassKg, goals]);
 
   if (!selected) {
     return (
@@ -76,11 +114,12 @@ export default function StrengthProgressPanel({
 
   const { we } = selected;
   const metric = ProgressSeries.summary(we, filteredPoints);
-  const labels = LABELS[metric.kind];
   const rule = recordingSentence(we);
   const name = entryName(we);
-  const availableModes: Array<{ id: StrengthChartMode; label: string }> = [
+  const availableModes: Array<{ id: ViewMode; label: string }> = [
     { id: "max", label: PRIMARY_MODE_LABEL[metric.kind] },
+    ...(series && (metric.kind === "load" || metric.kind === "assistance")
+      ? [{ id: "repetitions" as const, label: "Повторы" }] : []),
     ...(metric.e1rmEligible && filteredPoints.some((p) => p.e1rm > 0)
       ? [{ id: "e1rm" as const, label: "1ПМ" }]
       : []),
@@ -88,9 +127,18 @@ export default function StrengthProgressPanel({
       ? [{ id: "volume" as const, label: "Объём" }]
       : []),
   ];
-  const effectiveMode: StrengthChartMode = availableModes.some((m) => m.id === viewMode)
-    ? viewMode
-    : "max";
+  const effectiveMode = availableModes.some(m => m.id === viewMode) ? viewMode : "max";
+  const load = chosenLoad !== null && series?.byLoad.has(chosenLoad) ? chosenLoad : series?.preferredLoad;
+  const fixed = effectiveMode === "repetitions" && load !== undefined ? series?.byLoad.get(load) : undefined;
+  const repetitions = fixed?.map(({ workout, sets, best }) => ({
+    id: workout.id, date: workout.date, createdAt: workout.createdAt, sets, max: best.reps, reps: best.reps,
+  }));
+  const history = repetitions ?? filteredPoints;
+  const display = repetitions ? {
+    kind: "reps" as const, unit: "повт.", best: Math.max(...repetitions.map(p => p.max)),
+    change: ProgressSeries.endpoints(repetitions).change,
+  } : metric;
+  const labels = LABELS[display.kind];
 
   return (
     <div className="tel-panel">
@@ -100,7 +148,7 @@ export default function StrengthProgressPanel({
           searchable
           aria-label={`Упражнение: ${name}`}
           value={selected.key}
-          onChange={onExerciseChange}
+          onChange={next => { setChosenLoad(null); onExerciseChange(next); }}
           options={exercises.map(({ key, we }) => {
             const identity = ExecutionIdentity.describe(we);
             return {
@@ -119,7 +167,7 @@ export default function StrengthProgressPanel({
         <p className="progress-caption">{rule}</p>
 
         <div className="strength-controls-row">
-          <div className="tel-pill-row is-wrap" role="group" aria-label="Период динамики">
+          <div className="tel-pill-row is-wrap strength-periods" role="group" aria-label="Период динамики">
             {STRENGTH_PERIODS.map((p) => (
               <button
                 key={p.id}
@@ -149,28 +197,34 @@ export default function StrengthProgressPanel({
           ) : null}
         </div>
 
-        <InteractiveStrengthChart
+        {from && <p className="progress-caption" aria-live="polite">
+          <time dateTime={from}>{DateText.day(from)}</time> — <time dateTime={today}>{DateText.day(today)}</time>
+        </p>}
+        {fixed && series && load !== undefined ? (
+          <RepetitionChart key={`${selected.key}:${period}`} series={series} load={load} onLoad={setChosenLoad} />
+        ) : <InteractiveStrengthChart
           key={`${selected.key}:${period}:${effectiveMode}`}
           points={filteredPoints}
           unit={metric.unit}
           isDuration={metric.kind === "duration"}
           exerciseName={name}
-          mode={effectiveMode}
+          mode={effectiveMode === "repetitions" ? "max" : effectiveMode}
           lowerIsBetter={metric.lowerIsBetter}
-        />
+        />}
 
         <section aria-label="Показатели силы">
           <dl className="progress-metrics">
             <div>
               <dt>{labels.best}</dt>
-              <dd>{metric.best === null ? "—" : `${fmt(metric.best)} ${metric.unit}`}</dd>
+              <dd>{display.best === null ? "—" : `${fmt(display.best)} ${display.unit}`}</dd>
             </div>
             <div>
               <dt>{labels.change}</dt>
-              <dd>{metric.change === null ? "—" : `${metric.change > 0 ? "+" : ""}${fmt(metric.change)} ${metric.unit}`}</dd>
-              <dd className="progress-caption">{metric.change === null ? "Нужны две записи" : "От первой до последней записи"}</dd>
+              <dd>{display.change === null ? "—" : `${display.change > 0 ? "+" : ""}${fmt(display.change)} ${display.unit}`}</dd>
+              <dd className="progress-caption">{display.change !== null ? "От первой до последней записи" :
+                history.length < 2 ? "Нужны две записи" : "Порядок записей неизвестен"}</dd>
             </div>
-            {metric.e1rmEligible ? (
+            {!fixed && metric.e1rmEligible ? (
               <div>
                 <dt>Расчётный 1ПМ</dt>
                 <dd>{metric.lastSessionE1rm === null ? "—" : `${fmt(metric.lastSessionE1rm)} кг`}</dd>
@@ -179,20 +233,33 @@ export default function StrengthProgressPanel({
             ) : null}
           </dl>
         </section>
+        {!demo && latest && <SeriesGoalCard key={`${accountId}:${latest.context}`} accountId={accountId}
+          goal={goal} series={series ?? latest} emptyPeriod={!series} load={fixed ? load : undefined} onOpen={onOpenWorkoutSource} />}
       </section>
 
+      {guidance && <ExerciseGuidance key={`${accountId}:${guidance.context}`} accountId={accountId} series={guidance}
+        visits={!goal && fixed ? fixed : guidance.top}
+        context={{ today, routines, inventory, goal, pause: coach.painExerciseIds.has(guidance.entry.exerciseId)
+          ? "У упражнения есть отметка боли. Повышение нагрузки не предлагаем."
+          : coach.silenceActive ? `${coach.stateLabel}. Подсказка по прибавке временно отключена.` : null }} />}
+      {series && <VisitComparison key={`${selected.key}:${period}:${fixed ? load : "top"}`} series={series}
+        visits={fixed ?? series.top} fixed={!!fixed} onOpen={onOpenWorkoutSource} />}
+      {series && !fixed && metric.e1rmEligible && !needsStation(series) && (
+        <ExerciseGoal key={`${accountId}:${selected.key}`} series={series} accountId={accountId} today={today} />
+      )}
+
       <details className="progress-disclosure" key={selected.key}>
-        <summary>История · {quantity(filteredPoints.length, "запись", "записи", "записей")}</summary>
+        <summary>История · {quantity(history.length, "запись", "записи", "записей")}</summary>
         <ul className="bw-history-list progress-history">
-          {filteredPoints.slice().reverse().map((point) => (
+          {history.slice().reverse().map((point) => (
             <li className="bw-history-row" key={point.id}>
               <div className="bw-history-left">
-                <b>{fmt(point.max)} {metric.unit}</b>
+                <b>{fmt(point.max)} {display.unit}</b>
                 <time dateTime={point.date}>{DateText.day(point.date)}</time>
               </div>
               <span className="progress-caption">
                 {quantity(point.sets.length, "подход", "подхода", "подходов")}
-                {metric.kind === "load" || metric.kind === "assistance" ? ` · ${point.reps} повт.` : ""}
+                {display.kind === "load" || display.kind === "assistance" ? ` · ${point.reps} повт.` : ""}
               </span>
             </li>
           ))}

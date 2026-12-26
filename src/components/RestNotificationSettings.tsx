@@ -2,11 +2,28 @@ import { useEffect, useState } from "react";
 import { Bell, Send } from "lucide-react";
 import {
   restTimerService,
+  lockSetPreference,
   type RestTimerState,
 } from "../services/RestTimerService";
 import { useAndroidApkAvailable } from "../lib/androidApk";
+import { AndroidRestChannels } from "./AndroidRestChannels";
 
-export default function RestNotificationSettings() {
+export default function RestNotificationSettings({ accountId }: { accountId: string }) {
+  const [lockSets, setLockSets] = useState(() => lockSetPreference.enabled(accountId));
+  const toggleLockSets = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      lockSetPreference.set(accountId, !lockSets);
+      setLockSets(!lockSets);
+      if (lockSets) await restTimerService.clearLockSets({ accountId, keepRest: true });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Не удалось изменить настройку экрана блокировки");
+    } finally {
+      window.dispatchEvent(new Event("tyaga:rest-settings"));
+      setBusy(false);
+    }
+  };
   const apkAvailable = useAndroidApkAvailable();
   const [state, setState] = useState<RestTimerState | null>(null);
   const [error, setError] = useState("");
@@ -21,9 +38,11 @@ export default function RestNotificationSettings() {
         .catch((e) => setError((e as Error).message));
     read();
     document.addEventListener("visibilitychange", read);
+    navigator.serviceWorker?.addEventListener("controllerchange", read);
     window.addEventListener("tyaga:rest-settings", read);
     return () => {
       document.removeEventListener("visibilitychange", read);
+      navigator.serviceWorker?.removeEventListener("controllerchange", read);
       window.removeEventListener("tyaga:rest-settings", read);
     };
   }, []);
@@ -58,7 +77,7 @@ export default function RestNotificationSettings() {
           ? "Тестовый push отправлен через сервер на это устройство."
           : res.channel === "web-local"
             ? "Тест вкладки отправлен. Он не проверяет фоновый push."
-            : "Тестовое уведомление отправлено.",
+            : "Проверка отправлена в канал отдыха. Карточку подходов она не проверяет.",
       );
     } catch (e) {
       setError((e as Error).message);
@@ -95,12 +114,12 @@ export default function RestNotificationSettings() {
               ? "Web Push подключён. При наличии сети уведомление придёт, даже если ты открыл другое приложение или заблокировал экран."
               : isWebLocal
                 ? "Фоновый push не подключён. Пока вкладка работает, она может подать сигнал, но телефон может её приостановить. Для фоновых уведомлений нужен сайт по HTTPS и поддержка Web Push; на iPhone открой сайт с экрана «Домой»."
-                : "Телефон сообщит об окончании отдыха, даже если ты открыл другое приложение. Интернет не нужен. Из уведомления можно вернуться к подходу или добавить 30 секунд."}
+                : "Таймер работает без интернета. В уведомлении можно добавить 30 секунд или вернуться к тренировке."}
           </p>
           <p role="status">
-            {state.enabled && state.permission
-              ? "Уведомления включены"
-              : "Уведомления выключены"}
+            {isAndroidChannel && state.notificationsAllowed === false ? "Нет разрешения Android на уведомления"
+              : state.enabled && (state.notificationsAllowed ?? state.permission)
+                ? "Уведомления включены" : "Уведомления выключены"}
           </p>
           <button
             className="button primary"
@@ -109,6 +128,24 @@ export default function RestNotificationSettings() {
           >
             {state.enabled ? "Выключить уведомления" : "Включить уведомления"}
           </button>
+          {isAndroidChannel && (
+            <AndroidRestChannels state={state} lockSets={lockSets} busy={busy} onToggle={() => void toggleLockSets()}
+              onError={setError} />
+          )}
+          {(isWebLocal || isWebPush) && (
+            state.lockSetsSupported && state.lockChannelEnabled !== false ? (
+              <section className="lock-set-settings" aria-label="Запись подходов">
+                <label>
+                  <input type="checkbox" checked={lockSets} disabled={busy || (!lockSets && !state.enabled)} onChange={() => void toggleLockSets()} />
+                  Подходы на экране блокировки
+                </label>
+                <p role="status">{!state.enabled ? "Сначала включи уведомления" : lockSets
+                  ? "Заполни подход заранее. Нажми «Подход выполнен» в уведомлении — начнётся отдых."
+                  : "Упражнение, вес и повторы будут видны в уведомлении. Отметить подход сможет и другой человек с телефоном."}</p>
+                <p>Разверни уведомление, чтобы увидеть кнопку. Браузер или телефон может потребовать разблокировку. Вместо обратного отсчёта сайт показывает время окончания отдыха.</p>
+              </section>
+            ) : <p className="tiny">Здесь доступны напоминания без кнопки подхода. Для записи с экрана блокировки нужен браузер с кнопками в уведомлениях или приложение Android.</p>
+          )}
           {state.enabled && isWebLocal ? (
             <button type="button" className="button secondary" disabled={busy} onClick={() => void toggle(true)}>
               Подключить фоновый push
@@ -130,7 +167,7 @@ export default function RestNotificationSettings() {
               {statusMessage}
             </p>
           ) : null}
-          {isAndroidChannel && !state.permission ? (
+          {isAndroidChannel && !(state.notificationsAllowed ?? state.permission) ? (
             <button
               className="text-button"
               onClick={() =>

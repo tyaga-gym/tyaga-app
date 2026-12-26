@@ -1,0 +1,125 @@
+@layer screens {
+  /* Восемь интервалов не должны уезжать за скрытую полосу прокрутки. */
+  .progress-overview .progress-summary .progress-periods {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    inline-size: min(100%, 42rem);
+    overflow: visible;
+  }
+  .progress-overview .progress-summary .progress-periods .tel-pill-btn,
+  .strength-controls-row .strength-periods .tel-pill-btn {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding-inline: 4px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: .8rem;
+  }
+  @container overview-summary (max-width: 42rem) {
+    .progress-overview .progress-summary .progress-periods {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @container overview-summary (max-width: 15rem) {
+    .progress-overview .progress-summary .progress-periods {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .strength-controls-row .strength-periods {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    inline-size: min(100%, 34rem);
+    min-inline-size: 0;
+  }
+  @media (max-width: 42rem) {
+    .strength-controls-row .strength-periods {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .week-in-review,
+  .review-conditions,
+  .review-series {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    gap: 10px;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.45;
+  }
+  .week-in-review > :is(h3, p), .review-series { margin: 0; }
+  .week-in-review > h3 { font-size: 1rem; }
+  .week-in-review > h3:not(:first-child) {
+    border-block-start: 1px solid var(--line);
+    padding-block-start: 12px;
+  }
+  .review-conditions { container: review / inline-size; }
+  .review-conditions .progress-compare-table { grid-template-columns: minmax(0, 1fr); }
+  .review-conditions .progress-compare-row > span:not(:first-child) { white-space: normal; }
+  .review-conditions .progress-compare-row.is-head {
+    color: var(--ink-soft);
+    font-size: .8rem;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .review-conditions [role="cell"] small {
+    display: block;
+    color: var(--ink-soft);
+    font-size: .76rem;
+  }
+  @container review (max-width: 26rem) {
+    .review-conditions .progress-compare-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      padding-inline: 5px;
+      font-size: .85rem;
+    }
+    .review-conditions .progress-compare-row > span:first-child {
+      grid-column: 1 / -1;
+      font-weight: 650;
+    }
+    .review-conditions .progress-compare-row > span:not(:first-child) { text-align: center; }
+    .review-conditions .progress-compare-row.is-head > span:first-child {
+      position: absolute;
+      clip-path: inset(50%);
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+    }
+  }
+  .review-series { list-style: none; padding: 0; margin-block-start: 8px; }
+  .review-toggle, .review-link {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 44px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    font: inherit;
+    font-size: .9rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
+    cursor: pointer;
+  }
+  .review-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-weight: 650;
+  }
+  .review-link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .review-link > b { color: var(--accent-hover); }
+  :is(.review-link, .review-toggle):hover { border-color: var(--accent-line); }
+  :is(.review-link, .review-toggle):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}

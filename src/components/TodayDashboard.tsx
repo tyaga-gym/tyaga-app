@@ -1,14 +1,13 @@
-import TrainingFriends from "./TrainingFriends";
-import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
-  Brain,
   ChevronDown,
-  ChevronRight,
+  Brain,
   Play,
-  ClipboardCheck,
   Plus,
+  ClipboardCheck,
+  LayoutList,
   Layers3,
   Dumbbell,
   CalendarDays,
@@ -18,23 +17,28 @@ import {
   Clock,
 } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
-import { PlanLine } from "@tyaga-app/core/domain/PlanLine";
+import { SmartCoach } from "@tyaga-app/core/domain/SmartCoach";
+import { useSeriesGoals } from "../hooks/useSeriesGoals";
 import { StrengthTotal } from "@tyaga-app/core/domain/StrengthTotal";
 import { PersonalRecordsCalculator } from "@tyaga-app/core/domain/PersonalRecords";
+import type { DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
+import { MuscleReadiness } from "@tyaga-app/core/domain/MuscleReadiness";
+import { PlanLine } from "@tyaga-app/core/domain/PlanLine";
+import { DateText } from "@tyaga-app/core/domain/DateText";
 import { BackdatedWorkout } from "@tyaga-app/core/domain/BackdatedWorkout";
 import { WorkoutFlow } from "@tyaga-app/core/domain/WorkoutFlow";
-import { SmartCoach } from "@tyaga-app/core/domain/SmartCoach";
 import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
-import type { DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
 import { SupplementsStore, type SupplementsState } from "@tyaga-app/core/domain/Supplements";
 import { elapsedMs, type Draft } from "@tyaga-app/core/lib/draft";
-import { entryName, exerciseForEntry, fmt, localDate, workingSets, type Muscle, type Routine, type Workout } from "@tyaga-app/core/lib/model";
-import { useLiveClock, useStorageRevision } from "../lib/useNow";
+import { calendarWeek, dateWindowLabel, entryName, exerciseForEntry, fmt, localDate, workingSets, type Muscle, type Routine, type Settings, type Workout } from "@tyaga-app/core/lib/model";
+import { useLiveClock, useNow, useStorageRevision } from "../lib/useNow";
+import { deviceJournal } from "../features/navigation/journalNavigation";
 import { quantity, quantityWord } from "@tyaga-app/core/lib/quantity";
 import plate from "../assets/tyaga-plate.webp";
 import WeeklyActivityBar from "./WeeklyActivityBar";
 import WorkoutPreviewCard from "./WorkoutPreviewCard";
 import JointGuardCard from "./JointGuardCard";
+import { DeviceJournalStatus, DeviceQuickStarts } from "./DeviceToday";
 
 function formatClock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
@@ -49,26 +53,12 @@ function formatClock(seconds: number): string {
 
 /** Изолированный живой таймер на карточке «В работе», чтобы не перерисовывать весь экран каждую секунду. */
 function LiveDraftChip({ draft, timeZone }: { draft: Draft; timeZone?: string }) {
-  const [now, setNow] = useState(() => Date.now());
   const manual = BackdatedWorkout.manualDuration(draft, timeZone);
   const running = !manual && draft.clock.runningSince !== null;
-
-  useEffect(() => {
-    if (!running) return;
-    const tick = () => setNow(Date.now());
-    const id = setInterval(tick, 1000);
-    const onVis = () => {
-      if (document.visibilityState === "visible") tick();
-    };
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", onVis);
-    };
-  }, [running]);
+  const now = useNow(running);
 
   const text = manual
-    ? `${draft.workout.duration} мин`
+    ? BackdatedWorkout.durationText(draft)
     : formatClock(Math.floor(elapsedMs(draft, now) / 1000));
 
   return (
@@ -79,12 +69,12 @@ function LiveDraftChip({ draft, timeZone }: { draft: Draft; timeZone?: string })
   );
 }
 
-type QuickTool = "plate" | "orm" | "warmup";
-
 type Props = {
+  demo?: boolean;
   timeZone?: string;
   accountId?: string;
   bodyMassKg?: number | null;
+  volumeReferences?: Settings["volumeReferences"];
   workouts: Workout[];
   routines?: Routine[];
   supplements?: SupplementsState;
@@ -98,27 +88,32 @@ type Props = {
   completed?: Workout;
   sources: Array<"history" | "plan">;
   hasPrograms: boolean;
-  nextProgram?: string;
+  nextProgram?: { label: string; date: string };
   deloadLine?: string | null;
   deload?: DeloadPlanRecord | null;
   load: { done: number; goal: number; growthZones?: number; maintenanceZones?: number; totalZones?: number };
   onStart: () => void;
+  favorites: readonly string[];
+  onRepeat: (workout: Workout) => void;
+  onStartExercise: (exerciseId: string) => void;
+  onRestoreJournal: () => void;
   onOpenWorkout: (workout: Workout) => void;
   onEmpty: () => void;
-  onAthlete?: (id: string) => void;
   onPrograms: () => void;
   onProgress: () => void;
   onProgressOverview?: () => void;
   onOpenCoach?: () => void;
   onOpenSupplements?: () => void;
   onHistory: () => void;
-  onQuickTool?: (tool: QuickTool) => void;
+  onQuickTool?: (tool: "plate" | "orm" | "warmup") => void;
 };
 
 export default function TodayDashboard({
+  demo,
   timeZone,
   accountId,
   bodyMassKg,
+  volumeReferences,
   workouts,
   routines = [],
   supplements,
@@ -137,23 +132,37 @@ export default function TodayDashboard({
   deload,
   load,
   onStart,
+  favorites,
+  onRepeat,
+  onStartExercise,
+  onRestoreJournal,
   onOpenWorkout,
   onEmpty,
-  onAthlete,
   onPrograms,
   onProgress,
   onProgressOverview,
   onOpenCoach,
   onOpenSupplements,
   onHistory,
+  onQuickTool,
 }: Props) {
   const reduceMotion = useReducedMotion();
   const [showAllPreview, setShowAllPreview] = useState(false);
+  // Выбор при первом открытии. После этого поворот телефона не сбрасывает раскрытый прогноз.
+  const [forecastOpen, setForecastOpen] = useState(
+    () => typeof window === "undefined" || !window.matchMedia?.("(max-width: 690px)").matches,
+  );
   const [selectedPreviewMuscle, setSelectedPreviewMuscle] = useState<Muscle | null>(null);
   const active = draft ?? plan;
   const finished = active ? undefined : completed;
   const status = draft ? "В работе" : plan ? "По программе" : finished ? "Выполнено" : hasPrograms ? "День отдыха" : "Без программы";
-  const title = active?.name ?? finished?.name ?? (hasRecent ? "Свободная тренировка" : "Первая тренировка");
+  const title = active?.name ?? finished?.name ?? (deviceJournal ? "Быстрый старт" : hasPrograms ? "Сегодня нет плана" : "Тренировка без плана");
+  const primary = active || deviceJournal
+    ? { label: draft ? "Продолжить тренировку" : "Начать тренировку", icon: Play, action: onStart }
+    : finished
+      ? { label: "Посмотреть запись", icon: ClipboardCheck, action: () => onOpenWorkout(finished) }
+      : { label: "Выбрать программу", icon: LayoutList, action: onPrograms };
+  const showStats = !deviceJournal || workouts.length > 0;
   const plannedSets = plan?.exercises.reduce(
     (sum, exercise) => sum + exercise.sets.filter((set) => !set.warmup).length,
     0,
@@ -166,6 +175,7 @@ export default function TodayDashboard({
 
   const preview = !draft && plan && plan.exercises.length > 0 ? plan.exercises : null;
   const limit = 4;
+
   const progress = load.goal ? Math.min(1, load.done / load.goal) : 0;
 
   const liveNow = useLiveClock(60_000, !nowProp);
@@ -175,6 +185,7 @@ export default function TodayDashboard({
     "tyaga:nutrition-change",
     "tyaga:avoid-exercises-change",
     "tyaga:gym-inventory-change",
+    "tyaga:feel",
   ]);
   const effectiveNow = nowProp ?? liveNow;
   const liveToday = localDate(effectiveNow, timeZone);
@@ -183,15 +194,16 @@ export default function TodayDashboard({
   // Render the plan and the start button before the secondary historical analysis.
   const showInsights = useDeferredValue(true, false);
   const totalSummary = useMemo(
-    () => StrengthTotal.fromWorkouts(workouts, timeZone, bodyMassKg),
-    [workouts, timeZone, bodyMassKg],
+    () => StrengthTotal.fromWorkouts(workouts, timeZone, bodyMassKg, effectiveNow),
+    [workouts, timeZone, bodyMassKg, effectiveNow],
   );
   const streak = useMemo(
-    () => new PersonalRecordsCalculator(workouts).calculateStreak(timeZone),
-    [workouts, timeZone],
+    () => new PersonalRecordsCalculator(workouts, effectiveNow).calculateStreak(timeZone),
+    [workouts, timeZone, effectiveNow],
   );
+  const seriesGoals = useSeriesGoals(demo ? undefined : accountId);
   const coach = useMemo(() => {
-    if (!showInsights) return null;
+    if (!showInsights || !showStats) return null;
     void storeRev;
     return SmartCoach.analyze(
       workouts,
@@ -201,9 +213,9 @@ export default function TodayDashboard({
       readinessNow,
       accountId,
       deload,
-      bodyMassKg && bodyMassKg > 0 ? { currentBodyweightKg: bodyMassKg } : undefined,
+      { seriesGoals, currentBodyweightKg: bodyMassKg && bodyMassKg > 0 ? bodyMassKg : undefined, volumeReferences },
     );
-  }, [workouts, routines, todayKey, timeZone, readinessNow, accountId, deload, bodyMassKg, storeRev, showInsights]);
+  }, [workouts, routines, todayKey, timeZone, readinessNow, accountId, deload, bodyMassKg, volumeReferences, seriesGoals, storeRev, showInsights, showStats]);
   const supSummary = useMemo(
     () => (supplements ? SupplementsStore.summary(supplements, todayKey) : null),
     [supplements, todayKey],
@@ -216,37 +228,23 @@ export default function TodayDashboard({
     const cycle = LaidDupPlan.cycleOf(routines, routine);
     if (!cycle.length) return null;
     const state = LaidDupPlan.cycleState(cycle, workouts, todayKey);
-    const dayPlan = LaidDupPlan.planFor(routine, active?.programDate ?? todayKey, {
-      workouts,
-      cycle,
-      accountId,
-      today: todayKey,
-    });
+    const dayPlan = LaidDupPlan.planFor(routine, active?.programDate ?? todayKey, { workouts, cycle, accountId, today: todayKey });
     if (!dayPlan) return null;
-    const exerciseRows = LaidDupPlan.dayExercisesPreview(routine, state.rawWeek, workouts, todayKey, {
-      accountId,
-      cycle,
-      bodyMassKg: bodyMassKg ?? undefined,
-    });
+    const exerciseRows = LaidDupPlan.dayExercisesPreview(routine, state.rawWeek, workouts, todayKey, { accountId, cycle, bodyMassKg: bodyMassKg ?? undefined });
     return { state, dayPlan, exerciseRows };
   }, [active?.routineId, active?.programDate, finished?.routineId, routines, workouts, todayKey, accountId, bodyMassKg]);
 
-  const readiness = coach?.v2.readiness ?? [];
-  const trackedMuscles = readiness.filter((r) => r.hasRecentLoad);
-  const readyMusclesCount = trackedMuscles.filter((r) => r.canTrain).length;
-  const recoveringMuscles = trackedMuscles
-    .filter((r) => !r.canTrain)
-    .sort((a, b) => a.readinessPct - b.readinessPct);
-  const coachLoadPct = coach && Math.round(
-    Math.max(coach.v2.deload.axialUtilization, coach.v2.deload.localUtilization) * 100,
-  );
+  const localLoad = coach?.v2.readiness ?? [];
+  const trackedGroups = localLoad.filter((group) => group.hasRecentLoad).length;
+  const weekWindow = calendarWeek(todayKey);
   const showSupplementsCard = Boolean(onOpenSupplements && supSummary && supSummary.total > 0);
-  const smartCardCount = (onOpenCoach ? 1 : 0) + (showSupplementsCard ? 1 : 0);
+  const showCoachCard = showStats && onOpenCoach;
+  const smartCardCount = (showCoachCard ? 1 : 0) + (showSupplementsCard ? 1 : 0);
 
   return (
     <div className="today-dashboard">
       <div className="today-training">
-        <section className={`training-hero${draft ? " is-live" : ""}${todayLaid ? " has-cycle" : ""}`} aria-labelledby="plan-title">
+        <section className={`training-hero${draft ? " is-live" : ""}`} aria-labelledby="plan-title">
           <m.img
             className="plan-plate" alt="" src={plate} width={920} height={705}
             decoding="async" fetchPriority="high" draggable={false}
@@ -256,11 +254,9 @@ export default function TodayDashboard({
           />
           <div className="plan-main">
             <div className="plan-status-row">
-              {status && (
-                <p className={`plan-status${finished ? " is-complete" : ""}${draft ? " is-live" : ""}`}>
-                  <CalendarDays size={15} aria-hidden="true" /> {status}
-                </p>
-              )}
+              <p className={`plan-status${finished ? " is-complete" : ""}${draft ? " is-live" : ""}`}>
+                <CalendarDays size={15} aria-hidden="true" /> {status}
+              </p>
               {draftObj ? <LiveDraftChip draft={draftObj} timeZone={timeZone} /> : null}
             </div>
             <h2 id="plan-title">{title}</h2>
@@ -275,17 +271,12 @@ export default function TodayDashboard({
                   </>
                   : finished
                     ? `${finished.exercises.length} упр. · ${workingSets([finished])} раб. подх.`
-                    : "Выбери упражнения и запиши подходы."}
+                    : deviceJournal
+                      ? "Выбери первое упражнение и запиши подход."
+                      : hasPrograms
+                        ? "Расписание и следующая тренировка в программах."
+                        : "Выбери программу или добавь упражнения вручную."}
             </p>
-            {todayLaid ? (
-              <div className={`hero-laid-strip${todayLaid.state.isCurrentDeload ? " is-deload" : ""}`}>
-                <span className="hero-laid-pill">
-                  Неделя {todayLaid.state.weekGuide.weekNumber} из {todayLaid.state.totalWeeks} · {todayLaid.state.weekGuide.badge}
-                </span>
-                <span className="hero-laid-line">{LaidDupPlan.compactLine(todayLaid.dayPlan)}</span>
-                <small className="hero-laid-rir">{todayLaid.state.weekGuide.baseRir}</small>
-              </div>
-            ) : null}
             {draft && draftTotalSets > 0 ? (
               <div className="hero-draft-progress" aria-hidden="true">
                 <m.span
@@ -295,60 +286,84 @@ export default function TodayDashboard({
                 />
               </div>
             ) : null}
-            {!active && nextProgram ? (
-              <button type="button" className="plan-next" onClick={onPrograms}>
-                <span>Следующая:</span> {nextProgram} <ChevronRight size={16} aria-hidden="true" />
-              </button>
-            ) : null}
             <div className="plan-actions">
               <m.button
                 type="button"
                 className="button primary plan-start"
                 whileTap={reduceMotion ? undefined : { scale: 0.975 }}
                 transition={{ type: "spring", stiffness: 500, damping: 36 }}
-                onClick={() => (finished ? onOpenWorkout(finished) : onStart())}
+                onClick={primary.action}
               >
-                {finished ? (
-                  <ClipboardCheck size={18} aria-hidden="true" />
-                ) : (
-                  <Play size={17} fill="currentColor" aria-hidden="true" />
-                )}
-                {draft ? "Продолжить тренировку" : finished ? "Посмотреть запись" : "Начать тренировку"}
+                <primary.icon size={17} fill={primary.icon === Play ? "currentColor" : "none"} aria-hidden="true" />
+                {primary.label}
               </m.button>
-              {!draft && (plan || finished) ? (
-                <button type="button" className="text-button plan-option" onClick={onEmpty}>
-                  <Plus size={17} aria-hidden="true" /> Пустая тренировка
-                </button>
-              ) : !active ? (
-                <button type="button" className="text-button plan-option" onClick={onPrograms}>
-                  К программам <ArrowUpRight size={15} aria-hidden="true" />
-                </button>
-              ) : null}
             </div>
+            {todayLaid ? (
+              <div className={`hero-laid-strip${todayLaid.state.isCurrentDeload ? " is-deload" : ""}`}>
+                <span className="hero-laid-pill">
+                  DUP · Неделя {todayLaid.state.weekGuide.weekNumber} из {todayLaid.state.totalWeeks} · {todayLaid.state.weekGuide.badge}
+                </span>
+                <span className="hero-laid-line">{LaidDupPlan.compactLine(todayLaid.dayPlan)}</span>
+                <small className="hero-laid-rir">{todayLaid.state.weekGuide.baseRir}</small>
+              </div>
+            ) : null}
+            {!active && nextProgram ? (
+              <p className="plan-next">
+                Следующая: {nextProgram.label} · <time dateTime={nextProgram.date}>{DateText.dayInYear(nextProgram.date, todayKey.slice(0, 4))}</time>
+              </p>
+            ) : null}
             {!draft && !finished && deloadLine ? <p className="deload-line">{deloadLine}</p> : null}
           </div>
         </section>
 
-        {onAthlete && <TrainingFriends onAthlete={onAthlete} />}
+        {deviceJournal && (
+          <DeviceJournalStatus empty={!draft && !workouts.length} onOpen={onRestoreJournal} />
+        )}
+        {deviceJournal && !active && (
+          <DeviceQuickStarts
+            accountId={accountId}
+            workouts={workouts}
+            favorites={favorites}
+            today={todayKey}
+            timeZone={timeZone}
+            now={effectiveNow}
+            onRepeat={onRepeat}
+            onStartExercise={onStartExercise}
+          />
+        )}
+        {!draft && (
+          <div className="today-day-actions" role="group" aria-label="Другие действия">
+            {deviceJournal && finished && (
+              <button type="button" className="text-button plan-option" onClick={() => onOpenWorkout(finished)}>
+                <ClipboardCheck size={17} aria-hidden="true" /> Посмотреть запись
+              </button>
+            )}
+            {(finished || (deviceJournal && !plan)) && (
+              <button type="button" className="text-button plan-option" onClick={onPrograms}>
+                <LayoutList size={17} aria-hidden="true" /> {finished ? "К программам" : "Выбрать программу"}
+              </button>
+            )}
+            {(!deviceJournal || plan) && (
+              <button type="button" className="text-button plan-option" onClick={onEmpty}>
+                <Plus size={17} aria-hidden="true" /> {plan || finished ? "Пустая тренировка" : "Начать тренировку"}
+              </button>
+            )}
+          </div>
+        )}
 
         {active && active.exercises.length > 0 ? (
           <section className="plan-preview" aria-labelledby="preview-title">
             <div className="today-section-head">
               <h2 id="preview-title">{draft ? "Сейчас в работе" : "План тренировки"}</h2>
               {preview && preview.length > limit ? (
-                <button
-                  type="button"
-                  className="text-button plan-preview-toggle"
-                  aria-expanded={showAllPreview}
-                  onClick={() => setShowAllPreview((v) => !v)}
-                >
-                  {showAllPreview ? "Свернуть" : `Все ${preview.length}`}
-                </button>
+                <span className="plan-list-count">
+                  {showAllPreview ? `Все ${preview.length}` : `${limit} из ${preview.length}`}
+                </span>
               ) : null}
             </div>
             {preview ? (
               <>
-                <ol className="plan-exercises">
+                <ol className="plan-exercises" id="today-plan-exercises">
                   {(showAllPreview ? preview : preview.slice(0, limit)).map((exercise, index) => {
                     const laidRow =
                       todayLaid?.exerciseRows[index]?.exerciseId === exercise.exerciseId
@@ -394,91 +409,85 @@ export default function TodayDashboard({
                     );
                   })}
                 </ol>
-                {preview.length > limit && !showAllPreview ? (
+                {preview.length > limit ? (
                   <button
                     type="button"
-                    className="text-button plan-more-btn"
-                    onClick={() => setShowAllPreview(true)}
+                    className="text-button plan-more-btn plan-preview-toggle"
+                    aria-controls="today-plan-exercises"
+                    aria-expanded={showAllPreview}
+                    onClick={() => setShowAllPreview((v) => !v)}
                   >
-                    Показать ещё {quantity(preview.length - limit, "упражнение", "упражнения", "упражнений")}
+                    {showAllPreview ? "Свернуть" : `Показать ещё ${quantity(preview.length - limit, "упражнение", "упражнения", "упражнений")}`}
                   </button>
                 ) : null}
               </>
             ) : null}
-            {showInsights ? <WorkoutPreviewCard
-              planned={active}
-              history={workouts}
-              today={todayKey}
-              timeZone={timeZone}
-              now={readinessNow}
-              accountId={accountId}
-              bodyMassKg={bodyMassKg}
-              selectedMuscle={selectedPreviewMuscle}
-              onSelectMuscle={(m) => {
-                setSelectedPreviewMuscle(m);
-                if (m && preview && preview.length > limit) setShowAllPreview(true);
+            <details
+              className="today-forecast"
+              open={forecastOpen}
+              onToggle={(event) => {
+                setForecastOpen(event.currentTarget.open);
+                if (!event.currentTarget.open) setSelectedPreviewMuscle(null);
               }}
-            /> : <div className="today-preview-loading" aria-hidden="true" />}
+            >
+              <summary>
+                Нагрузка по плану <ChevronDown size={18} aria-hidden="true" />
+              </summary>
+              {showInsights ? (
+                <WorkoutPreviewCard
+                  planned={active}
+                  history={workouts}
+                  today={todayKey}
+                  timeZone={timeZone}
+                  now={readinessNow}
+                  accountId={accountId}
+                  bodyMassKg={bodyMassKg}
+                  volumeReferences={volumeReferences}
+                  selectedMuscle={selectedPreviewMuscle}
+                  onSelectMuscle={(muscle) => {
+                    setSelectedPreviewMuscle(muscle);
+                    if (muscle && preview && preview.length > limit) setShowAllPreview(true);
+                  }}
+                />
+              ) : <div className="today-preview-loading" aria-hidden="true" />}
+            </details>
           </section>
         ) : null}
 
-        <section className="today-readiness" aria-labelledby="readiness-title">
+        {showStats && <section className="today-readiness" aria-labelledby="readiness-title">
           <details className="today-readiness-disclosure">
             <summary className="today-readiness-summary">
               <div className="today-readiness-summary-copy">
-                <h2 id="readiness-title">Готовность мышц</h2>
+                <h2 id="readiness-title">Недавняя нагрузка на мышцы</h2>
                 <span className="today-readiness-summary-meta">
-                  {!coach ? "Считаем нагрузку…" : trackedMuscles.length === 0
-                    ? "Нет данных за 10 дн. · запиши тренировку"
-                    : recoveringMuscles.length > 0
-                      ? `По записям: ${readyMusclesCount}/${trackedMuscles.length} ≥75 % · недавняя нагрузка: ${recoveringMuscles
-                          .slice(0, 2)
-                          .map((m) => `${m.label.toLowerCase()} (${m.readinessPct}%)`)
-                          .join(", ")}`
-                      : trackedMuscles.length < readiness.length
-                        ? `По записям: ${readyMusclesCount}/${trackedMuscles.length} групп ≥75 % · по остальным нет данных`
-                        : `Все ${readiness.length} групп ≥75 % по записям (не измерение восстановления)`}
+                  {!coach
+                    ? "Считаем нагрузку…"
+                    : trackedGroups
+                      ? `За последние 10 суток есть записи для ${trackedGroups} из ${localLoad.length} групп`
+                      : "Нет данных за последние 10 суток"}
                 </span>
               </div>
               <ChevronDown size={18} className="today-readiness-chevron" aria-hidden="true" />
             </summary>
             <div className="today-readiness-body">
+              <p className="tiny">Остаточный индекс в условных единицах учитывает только записанные прямые и косвенные подходы. Стабилизация отмечена отдельно. Журнал не измеряет восстановление.</p>
               <div className="readiness-grid">
-                {readiness.map((item, idx) => {
-                  const tileTone = !item.hasRecentLoad
-                    ? "nodata"
-                    : item.status === "fresh" || item.status === "usable"
-                      ? "ready"
-                      : item.status;
-                  return (
-                    <div key={item.id} className={`readiness-tile is-${tileTone}`}>
-                      <div className="readiness-tile-head">
-                        <span className="readiness-name">{item.label}</span>
-                        <span className="readiness-state">
-                          {item.hasRecentLoad ? `${item.readinessPct}%` : "Нет данных"}
-                        </span>
-                      </div>
-                      <div className="readiness-bar" aria-hidden="true">
-                        <m.span
-                          initial={reduceMotion ? false : { scaleX: 0 }}
-                          animate={{ scaleX: item.hasRecentLoad ? Math.max(0.08, item.readinessPct / 100) : 0 }}
-                          transition={{ duration: reduceMotion ? 0 : 0.36, delay: reduceMotion ? 0 : idx * 0.02, ease: [0.22, 1, 0.36, 1] }}
-                        />
-                      </div>
-                      <span className="readiness-meta">
-                        {!item.hasRecentLoad
-                          ? "нет записей"
-                          : item.status === "fresh"
-                            ? "свежая"
-                            : item.status === "usable"
-                              ? "готова"
-                              : item.status === "recovering"
-                                ? "восстан."
-                                : "устала"}
-                      </span>
+                {localLoad.map((item) => (
+                  <div key={item.id} className="readiness-tile">
+                    <div className="readiness-tile-head">
+                      <span className="readiness-name">{item.label}</span>
+                      <span className="readiness-state">{item.residualLoadIndex !== null ? `${fmt(item.residualLoadIndex)} усл. ед.` : item.hasRecentLoad ? "Без оценки" : "Нет данных"}</span>
                     </div>
-                  );
-                })}
+                    {item.hasRecentLoad ? (
+                      <>
+                        <span className="readiness-meta">{MuscleReadiness.describeSets(item)}</span>
+                        <span className="readiness-meta">{MuscleReadiness.describeExposure(item)}</span>
+                        {MuscleReadiness.describeEmphasis(item) && <span className="readiness-meta">{MuscleReadiness.describeEmphasis(item)}</span>}
+                        {item.imputedRirSets10d > 0 && <span className="readiness-meta">Без RIR: {item.imputedRirSets10d} подх. · множитель 1</span>}
+                      </>
+                    ) : null}
+                  </div>
+                ))}
               </div>
               <div className="today-readiness-foot">
                 <button type="button" className="text-button readiness-more-btn" onClick={onProgress}>
@@ -487,16 +496,15 @@ export default function TodayDashboard({
               </div>
             </div>
           </details>
-        </section>
+        </section>}
 
         {smartCardCount > 0 ? (
           <div className={`today-smart-row${smartCardCount === 1 ? " is-single" : ""}`}>
-            {onOpenCoach ? (
+            {showCoachCard ? (
               <m.button
                 type="button"
-                className="today-smart-card"
-                whileHover={reduceMotion ? undefined : { y: -2 }}
-                whileTap={reduceMotion ? undefined : { scale: 0.985 }}
+                className="today-smart-card is-coach-link"
+                whileTap={reduceMotion ? undefined : { scale: 0.99 }}
                 onClick={onOpenCoach}
               >
                 <div className="today-smart-copy">
@@ -508,10 +516,11 @@ export default function TodayDashboard({
                   {coach && <small>{coach.v2.actions[0]?.title ?? coach.v2.verdict}</small>}
                 </div>
                 <span className="today-smart-badge">
-                  {coachLoadPct === null ? "…" : coach?.v2.state === "DELOAD_ACTIVE"
+                  {!coach ? "…" : coach.v2.state === "DELOAD_ACTIVE"
                     ? "RIR 3–4"
-                    : `${Math.min(130, coachLoadPct)}%`}
+                    : "К разбору"}
                 </span>
+                <ArrowUpRight size={17} aria-hidden="true" />
               </m.button>
             ) : null}
             {showSupplementsCard && supSummary && onOpenSupplements ? (
@@ -542,10 +551,10 @@ export default function TodayDashboard({
       </div>
 
       <div className="today-rail">
-        <WeeklyActivityBar workouts={workouts} timeZone={timeZone} today={todayKey} />
-        <button type="button" className="week-summary" onClick={onProgress}>
+        {showStats && <WeeklyActivityBar workouts={workouts} timeZone={timeZone} today={todayKey} />}
+        {showStats && <button type="button" className="week-summary" onClick={onProgress}>
           <span className="week-summary-title">
-            Нагрузка за неделю <ArrowUpRight size={17} aria-hidden="true" />
+            Текущая неделя (Пн–Вс): {dateWindowLabel(weekWindow)} <ArrowUpRight size={17} aria-hidden="true" />
           </span>
           <span className="week-summary-body">
             <span className="load-dial">
@@ -559,15 +568,15 @@ export default function TodayDashboard({
               {Math.round(progress * 100)}%
             </span>
             <span className="week-summary-head">
-              <span><strong>{fmt(load.done)}</strong> / {load.goal} экв. подх.</span>
-              <small>{load.growthZones
-                ? `В росте: ${load.growthZones} из ${load.totalZones ?? 10} мышц${load.maintenanceZones ? ` · поддержка: ${load.maintenanceZones}` : ""}`
-                : `Сумма целей ${load.totalZones ?? 10} групп мышц`}</small>
+              <span><strong>{fmt(load.done)}</strong> / {fmt(load.goal)} прямых подх.</span>
+              <small className="today-goal-caption">
+                Подходы в пределах недельной цели каждой из {load.totalZones ?? 10} групп. Косвенные — отдельно.
+              </small>
             </span>
           </span>
-        </button>
+        </button>}
 
-        <button
+        {showStats && <button
           type="button"
           className="today-telemetry-card"
           onClick={onProgressOverview ?? onProgress}
@@ -575,7 +584,7 @@ export default function TodayDashboard({
           <div className="telemetry-top">
             <span className="telemetry-label">
               <Trophy size={14} aria-hidden="true" />
-              Силовой тотал
+              Силовой тотал · расчётные 1ПМ
             </span>
             <span className="telemetry-streak">
               <Flame size={13} aria-hidden="true" />
@@ -590,9 +599,10 @@ export default function TodayDashboard({
             <span className="telemetry-milestone">
               {totalSummary.totalKg > 0
                 ? `до ${totalSummary.milestone.nextKg} кг ещё ${fmt(totalSummary.milestone.remainingKg)} кг`
-                : "присед + жим + тяга"}
+                : `записано движений: ${totalSummary.countedLifts} из 3`}
             </span>
           </div>
+          <span className="tiny">Сумма оценок для приседа, жима и тяги, не соревновательный результат.</span>
           <span className="telemetry-meter" aria-hidden="true">
             <m.span
               initial={reduceMotion ? false : { scaleX: 0 }}
@@ -600,12 +610,17 @@ export default function TodayDashboard({
               transition={{ duration: reduceMotion ? 0 : 0.42, ease: [0.22, 1, 0.36, 1] }}
             />
           </span>
-        </button>
+        </button>}
 
         <JointGuardCard accountId={accountId} />
       </div>
 
-      <section className="recent-panel" aria-labelledby="recent-title">
+      {onQuickTool && <div className="today-quick-tools" aria-label="Быстрые инструменты">
+        <button type="button" className="button secondary" onClick={() => onQuickTool("warmup")}>Разминка</button>{" "}
+        <button type="button" className="button secondary" onClick={() => onQuickTool("plate")}>Блины</button>{" "}
+        <button type="button" className="button secondary" onClick={() => onQuickTool("orm")}>1ПМ</button>
+      </div>}
+      {(!deviceJournal || hasRecent) && <section className="recent-panel" aria-labelledby="recent-title">
         <div className="today-section-head">
           <h2 id="recent-title">Последние тренировки</h2>
           {hasRecent ? (
@@ -615,7 +630,7 @@ export default function TodayDashboard({
           ) : null}
         </div>
         {hasRecent ? recent : <p className="today-empty">Здесь появятся завершённые тренировки</p>}
-      </section>
+      </section>}
     </div>
   );
 }

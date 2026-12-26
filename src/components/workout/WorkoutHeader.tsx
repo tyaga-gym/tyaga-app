@@ -7,7 +7,9 @@ import {
   Calendar,
   ChevronDown,
   MoreHorizontal,
+  Repeat2,
   Sun,
+  Vibrate,
   Volume2,
   VolumeX,
   X,
@@ -40,6 +42,9 @@ type Props = {
   manualClock: boolean;
   soundEnabled: boolean;
   onToggleSound: () => void;
+  vibrationEnabled: boolean;
+  onToggleVibration: () => void;
+  onToggleRepeatRir?: () => void;
   wakeLockSupported: boolean;
   keepAwake: boolean;
   onToggleWakeLock: () => void;
@@ -53,6 +58,7 @@ type Props = {
   deloadLine: string | null;
   deloadPlan?: DeloadPlanRecord | null;
   onApplyDeload: () => void;
+  onOpenMuscles: () => void;
   doneWorking: number;
   totalWorking: number;
   totalTonnage: number;
@@ -90,6 +96,9 @@ export function WorkoutHeader({
   manualClock,
   soundEnabled,
   onToggleSound,
+  vibrationEnabled,
+  onToggleVibration,
+  onToggleRepeatRir,
   wakeLockSupported,
   keepAwake,
   onToggleWakeLock,
@@ -103,6 +112,7 @@ export function WorkoutHeader({
   deloadLine,
   deloadPlan,
   onApplyDeload,
+  onOpenMuscles,
   doneWorking,
   totalWorking,
   totalTonnage,
@@ -234,6 +244,31 @@ export function WorkoutHeader({
                   <span>Звук таймера</span>
                   <small>{soundEnabled ? "Вкл" : "Выкл"}</small>
                 </button>
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={vibrationEnabled}
+                  className="workout-more-item"
+                  onClick={onToggleVibration}
+                >
+                  <Vibrate size={16} aria-hidden="true" />
+                  <span>Вибрация в зале</span>
+                  <small>{vibrationEnabled ? "Вкл" : "Выкл"}</small>
+                </button>
+                {!draft.editing && !readOnly && onToggleRepeatRir ? (
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={draft.repeatRir === true}
+                    className="workout-more-item"
+                    disabled={saving}
+                    onClick={onToggleRepeatRir}
+                  >
+                    <Repeat2 size={16} aria-hidden="true" />
+                    <span>Повторять RIR в следующих подходах</span>
+                    <small>{draft.repeatRir ? "Вкл" : "Выкл"}</small>
+                  </button>
+                ) : null}
                 {wakeLockSupported ? (
                   <button
                     type="button"
@@ -290,7 +325,7 @@ export function WorkoutHeader({
                     }}
                   >
                     <Bell size={16} aria-hidden="true" />
-                    <span>Уведомления отдыха</span>
+                    <span>Уведомления отдыха{notificationState?.lockSetsSupported && " и экран блокировки"}</span>
                     <small>
                       {notificationState?.enabled && notificationState.permission ? "Вкл" : "Выкл"}
                     </small>
@@ -374,13 +409,12 @@ export function WorkoutHeader({
             saving={saving}
             onTogglePause={onToggleClock}
           />
-          <span className="hud-metric hud-working">
-            <b aria-live="polite" aria-atomic="true">
-              {doneWorking}
-              <small> / {totalWorking}</small>
-            </b>
-            <span className="hud-label">Рабочие подходы</span>
-          </span>
+          <button type="button" className="hud-metric hud-working" aria-haspopup="dialog"
+            aria-label={`Подходы и мышцы: ${doneWorking} из ${totalWorking} рабочих подходов`}
+            onClick={onOpenMuscles} disabled={saving || readOnly}>
+            <b aria-live="polite" aria-atomic="true">{doneWorking}<small> / {totalWorking}</small></b>
+            <span className="hud-label">Подходы · мышцы</span>
+          </button>
           <span className="hud-metric hud-tonnage-inline">
             <b>
               {fmt(totalTonnage)}

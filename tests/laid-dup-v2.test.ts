@@ -1085,6 +1085,8 @@ test("DUP v2 regressions: cycleSummary bilateral tonnage & revision dedup, previ
     const draft = newDraft(pull2DeloadStart);
     const viewHtml = renderToStaticMarkup(
       createElement(WorkoutView, {
+        commitSet: () => "saved" as const,
+        canEdit: () => true,
         draft,
         routines: cycle,
         update: () => {},
@@ -1192,6 +1194,8 @@ test("DUP v2 WorkoutView surfaces intra-session step-up after easy 15+ rep Set 1
     GymInventoryStore.save({ barWeightKg: 20, minPlateKg: 1.25, stackStepKg: 5 }, "acc-1");
     const html = renderToStaticMarkup(
       createElement(WorkoutView, {
+        commitSet: () => "saved" as const,
+        canEdit: () => true,
         draft: newDraft(withEasySet1),
         routines: cycle,
         history: [],
@@ -1237,6 +1241,8 @@ test("DUP v2 WorkoutView surfaces intra-session step-up after easy 15+ rep Set 1
     assert.equal(week2Ext.sets[0].weight, 55);
     const week2Html = renderToStaticMarkup(
       createElement(WorkoutView, {
+        commitSet: () => "saved" as const,
+        canEdit: () => true,
         draft: newDraft({ ...week2, exercises: [week2Ext] }),
         routines: cycle,
         history: [prev50, midWeek],

@@ -1,4 +1,4 @@
-import { useState, type RefObject } from "react";
+import { useCallback, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { AnimatePresence, m } from "motion/react";
 import { Bell, RotateCcw, Trash2, X } from "lucide-react";
 import { WorkoutRestTimer } from "@tyaga-app/core/domain/WorkoutRestTimer";
@@ -12,25 +12,42 @@ type Props = {
   draft: Draft;
   removalKey: string;
   restSeconds: number;
-  restLabel?: string | null;
   soundEnabled: boolean;
   reducedMotion: boolean | null;
   toastPaused: boolean;
   setToastPaused: (paused: boolean) => void;
   notificationState?: RestTimerState | null;
-  onEnableNotifications?: () => void;
+  record?: ReactNode;
+  onEnableNotifications?: () => Promise<void>;
   onUpdate: (draft: Draft) => void;
   onUndoError: (msg: string) => void;
   onAnnounce: (text: string) => void;
 };
 
-/** Одна нижняя стопка: «Отменить удаление» и таймер отдыха идут друг под другом в одном липком блоке. */
+// Дедлайн остаётся в черновике для действия «+30» из уведомления. Обновляем
+// панель только при истечении, а не при каждом тике WorkoutRestBar.
+function useRestRunning(until: number | null) {
+  const subscribe = useCallback((sync: () => void) => {
+    if (until === null) return () => {};
+    const timer = window.setTimeout(sync, Math.max(0, until - Date.now()));
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [until]);
+  return useSyncExternalStore(subscribe, () => until !== null && until > Date.now(), () => false);
+}
+
+const dismissedKey = "tyaga_rest_notify_dismissed";
+
+/** Одна стопка: при появлении таймера и отмены запись остаётся на нижнем краю. */
 export function WorkoutUndoDock({
+  record,
   dockRef,
   draft,
   removalKey,
   restSeconds,
-  restLabel,
   soundEnabled,
   reducedMotion,
   toastPaused,
@@ -42,12 +59,22 @@ export function WorkoutUndoDock({
   onAnnounce,
 }: Props) {
   const [notifyBusy, setNotifyBusy] = useState(false);
+  const [dismissedFor, setDismissedFor] = useState(() => {
+    try { return sessionStorage.getItem(dismissedKey); }
+    catch { return null; }
+  });
+  const dismissPrompt = () => {
+    setDismissedFor(draft.workout.id);
+    try { sessionStorage.setItem(dismissedKey, draft.workout.id); }
+    catch { /* Выбор останется в памяти до закрытия экрана. */ }
+  };
+  const restRunning = useRestRunning(draft.restUntil);
   const lastRemoval = draft.removals?.at(-1);
 
   return (
-    <>
-      {/* Предложение остаётся в потоке, не закрывая кнопки подходов над таймером. */}
-      {(draft.restUntil != null || draft.pausedRest != null) &&
+    <div className="workout-dock" ref={dockRef}>
+      {(restRunning || draft.pausedRest != null) &&
+      dismissedFor !== draft.workout.id &&
       notificationState?.supported &&
       !(notificationState.enabled && notificationState.permission) &&
       onEnableNotifications ? (
@@ -58,7 +85,7 @@ export function WorkoutUndoDock({
             disabled={notifyBusy}
             onClick={() => {
               setNotifyBusy(true);
-              Promise.resolve(onEnableNotifications()).finally(() => setNotifyBusy(false));
+              void onEnableNotifications().finally(() => setNotifyBusy(false));
             }}
           >
             <Bell size={14} aria-hidden="true" />
@@ -66,10 +93,13 @@ export function WorkoutUndoDock({
               {notifyBusy ? "Подключаем уведомления…" : "Включить уведомление на телефон"}
             </span>
           </button>
+          <button type="button" className="icon-button" aria-label="Скрыть предложение уведомлений до конца тренировки"
+            onClick={dismissPrompt}>
+            <X size={18} aria-hidden="true" />
+          </button>
         </div>
       ) : null}
-      <div className="workout-dock" ref={dockRef}>
-        <div className="workout-toast-region" role="region" aria-label="Уведомления тренировки">
+      <div className="workout-toast-region" role="region" aria-label="Уведомления тренировки">
           <AnimatePresence initial={false}>
             {lastRemoval ? (
               <m.div
@@ -140,8 +170,9 @@ export function WorkoutUndoDock({
         <WorkoutRestBar
           restUntil={draft.restUntil}
           pausedRest={draft.pausedRest}
-          restSeconds={restSeconds}
-          restLabel={restLabel}
+          restSeconds={draft.restRecommendation?.seconds ?? restSeconds}
+          recommendation={draft.restRecommendation}
+          sourceSetId={draft.restSourceSetId}
           soundEnabled={soundEnabled}
           reducedMotion={reducedMotion}
           onShift={(seconds) => onUpdate(WorkoutRestTimer.shift(draft, seconds, Date.now()))}
@@ -149,7 +180,7 @@ export function WorkoutUndoDock({
           onSkip={() => onUpdate(WorkoutRestTimer.stop(draft))}
           onAnnounce={onAnnounce}
         />
-      </div>
-    </>
+      {record}
+    </div>
   );
 }

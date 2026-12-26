@@ -4,9 +4,13 @@ import { DeloadEngine } from "@tyaga-app/core/domain/DeloadEngine";
 import { MuscleReadiness } from "@tyaga-app/core/domain/MuscleReadiness";
 import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
 import { DateText } from "@tyaga-app/core/domain/DateText";
-import { SessionComparison } from "@tyaga-app/core/domain/SessionComparison";
+import SessionProgress from "./SessionProgress";
 import { SessionReport } from "@tyaga-app/core/domain/SessionReport";
-import { fmt, type Workout, type Settings } from "@tyaga-app/core/lib/model";
+import { AnalyticsFacts } from "@tyaga-app/core/domain/AnalyticsFacts";
+import { workLines, workSummary } from "@tyaga-app/core/domain/SessionOutcome";
+import { FeelingPicker, WeekLoad, WorkLine } from "./SessionExtras";
+import type { SessionOptions } from "./SessionAdvice";
+import { fmt, localDate, type Workout, type Settings } from "@tyaga-app/core/lib/model";
 import type { AccountProfile } from "@tyaga-app/core/lib/account";
 import { useStorageRevision } from "../lib/useNow";
 import Modal from "./Modal";
@@ -18,70 +22,56 @@ export default function SessionInsights({
   settings,
   account,
   allWorkouts,
-  compact = false,
+  onStrength,
+  readOnly = false,
+  sessionOptions,
+  closeSummary,
 }: {
   workout: Workout;
   settings: Settings;
   account?: AccountProfile;
-  allWorkouts?: Workout[];
-  compact?: boolean;
+  allWorkouts: Workout[];
+  onStrength?: (key: string) => void;
+  readOnly?: boolean;
+  sessionOptions?: SessionOptions;
+  closeSummary?: () => void;
 }) {
+  const compact = !!onStrength;
+  const zone = workout.timeZone ?? settings.timeZone;
+  const work = useMemo(() => workSummary([workout], zone), [workout, zone]);
+  const [more, setMore] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showStoryModal, setShowStoryModal] = useState(false);
   const bioRev = useStorageRevision(["tyaga:biomechanics-profile-change"]);
   const report = new SessionReport(workout, settings), sets = report.sets, volume = report.volume;
-  const comparison = useMemo(
-    () => SessionComparison.compare(workout, allWorkouts, settings.timeZone),
-    [workout, allWorkouts, settings.timeZone],
-  );
 
-  const recoveryImpact = useMemo(() => {
+  const loadImpact = useMemo(() => {
     void bioRev;
-    const priorPool =
-      allWorkouts && allWorkouts.length > 0
-        ? allWorkouts.filter((w) => w.id !== workout.id)
-        : [];
-    const pool = [...priorPool, workout];
+    const priorPool = AnalyticsFacts.latest(allWorkouts).filter(w => AnalyticsFacts.precedes(w, workout));
+    // История использует пояс самой записи, даже если настройки профиля сменились.
+    const recorded = MuscleReadiness.recordedTime(workout, zone);
+    const at = recorded === null ? undefined : new Date(recorded);
+    const day = at ? localDate(at, zone) : workout.date;
+    const pool = MuscleReadiness.journalThrough([...priorPool, workout], day, zone, at);
     const deloadV2 = DeloadEngine.evaluateV2(pool, {
-      today: workout.date,
-      timeZone: settings.timeZone,
+      today: day,
+      now: at ?? new Date(`${day}T12:00:00Z`),
+      timeZone: zone,
       isLongLimbed: BiomechanicsProfileStore.read(undefined, account?.id).longLevers,
       currentBodyweightKg: account?.bodyMassKg ?? 75,
     });
-    const beforeReadiness = MuscleReadiness.fromWorkoutsV2(priorPool, workout.date, settings.timeZone);
-    const beforeById = new Map(beforeReadiness.map((m) => [m.id, m]));
-    const readinessV2 = MuscleReadiness.fromWorkoutsV2(pool, workout.date, settings.timeZone);
-    const fatigued = readinessV2
-      .filter((m) => {
-        const prev = beforeById.get(m.id);
-        return (
-          m.hasRecentLoad &&
-          m.readinessPct < 75 &&
-          (!prev || !prev.hasRecentLoad || m.fatigueLoad > prev.fatigueLoad)
-        );
-      })
-      .sort((a, b) => a.readinessPct - b.readinessPct)
-      .slice(0, 3);
-    return {
-      axialPct: Math.min(130, Math.round(deloadV2.axialUtilization * 100)),
-      localPct: Math.min(130, Math.round(deloadV2.localUtilization * 100)),
-      statusLabel:
-        deloadV2.status === "pain_reported"
-          ? "Отметки боли"
-          : deloadV2.status === "deload_recommended"
-            ? "Сигналы нагрузки"
-            : deloadV2.status === "productive_overreach"
-              ? "Высокая нагрузка"
-              : "В норме",
-      fatigued,
-    };
-  }, [allWorkouts, workout, settings.timeZone, account?.bodyMassKg, account?.id, bioRev]);
+    const touched = new Set(MuscleReadiness.fromWorkoutsV2([workout], day, zone, at)
+      .filter((g) => g.hasRecentLoad).map((g) => g.id));
+    const recent = MuscleReadiness.fromWorkoutsV2(pool, day, zone, at).filter((g) => touched.has(g.id));
+    return { day, recent, axial: deloadV2.ewmaAxial, local: deloadV2.ewmaLocal, hasEwma: deloadV2.workouts35d > 0, unknownRir: deloadV2.unknownRirSets35d };
+  }, [allWorkouts, workout, zone, account?.bodyMassKg, account?.id, bioRev]);
 
   const shareSummary = async () => {
     const text = [
       `🏋️‍♂️ Тренировка «${workout.name}» в Тяге:`,
-      `⏱️ Время: ${workout.duration} мин`,
-      `⚡ Внешний тоннаж: ${fmt(volume.all.total)} кг (рабочий: ${fmt(volume.working.total)} кг)`,
+      workout.duration > 0 && Number.isFinite(workout.duration) ? `⏱️ Время: ${fmt(workout.duration)} мин` : "",
+      ...workLines(work),
+      volume.warmup.total > 0 ? `Разминка: ${fmt(volume.warmup.total)} кг` : "",
       `📊 ${setsSummaryLine(sets.working, sets.warmup)}`,
       report.muscles.length ? `💪 Зоны: ${report.muscles.map((m) => m.short).join(" · ")}` : "",
     ]
@@ -101,38 +91,40 @@ export default function SessionInsights({
     }
   };
 
-  const comparisonCard = comparison ? (
-        <section className="session-compare" aria-label="Сравнение с прошлой тренировкой">
-          <div className="session-compare-head">
-            <strong>Сегодня vs {DateText.day(comparison.previousDate)}</strong>
-            <span className="session-compare-summary">
-              {comparison.setsDelta !== 0
-                ? `${comparison.setsDelta > 0 ? "+" : ""}${comparison.setsDelta} подх.`
-                : "подходы без изменений"}
-              {comparison.volumeDeltaPct !== null
-                ? ` · тоннаж ${comparison.volumeDeltaPct > 0 ? "+" : ""}${comparison.volumeDeltaPct}%`
-                : ""}
-            </span>
-          </div>
-          <ul className="session-compare-list">
-            {comparison.exercises.map((ex) => (
-              <li key={ex.key} className="session-compare-row">
-                <span className="session-compare-name">{ex.name}</span>
-                <span className="session-compare-vals">
-                  <span>
-                    {ex.previousLabel} → <b>{ex.currentLabel}</b>
-                  </span>
-                  {ex.deltaLabel ? (
-                    <em className={`session-compare-delta${ex.improved ? " is-up" : " is-down"}`}>
-                      {ex.deltaLabel}
-                    </em>
-                  ) : null}
-                </span>
-              </li>
+  const analysis = (
+    <>
+      <section className="session-v2-impact" aria-label="Нагрузка по журналу на дату тренировки">
+        <div className="session-v2-impact-head">
+          <span>
+            <Activity size={14} aria-hidden="true" />
+            Нагрузка по журналу на {DateText.day(loadImpact.day)}
+          </span>
+        </div>
+        {loadImpact.hasEwma ? (
+          <p className="tiny">
+            Сглаженная нагрузка (EWMA) за 35 календарных дат: осевая {fmt(loadImpact.axial)}, локальная {fmt(loadImpact.local)} усл. ед.
+            {loadImpact.unknownRir > 0 ? ` Без RIR: ${loadImpact.unknownRir} подх. (множитель 1).` : ""}
+          </p>
+        ) : null}
+        {loadImpact.recent.length > 0 ? (
+          <details>
+            <summary>Задействованные группы · индекс за последние 10 суток</summary>
+            {loadImpact.recent.map((g) => (
+              <p key={g.id} className="session-v2-impact-muscles">
+                <b>{g.label}</b> · {MuscleReadiness.describeSets(g)} · {MuscleReadiness.describeExposure(g)}
+                {g.residualLoadIndex !== null ? ` · индекс ${fmt(g.residualLoadIndex)} усл. ед.` : " · динамический индекс не рассчитан"}
+                {g.imputedRirSets10d > 0 ? ` · без RIR: ${g.imputedRirSets10d} подх. (множитель 1)` : ""}
+                {" "}{MuscleReadiness.describeEmphasis(g)}
+              </p>
             ))}
-          </ul>
-        </section>
-      ) : null;
+            <p className="tiny">
+              Индекс включает историю на дату сессии. Стабилизация учитывается отдельно; это не измерение восстановления.
+            </p>
+          </details>
+        ) : <p className="tiny">Нет данных по мышечным группам этой сессии.</p>}
+      </section>
+    </>
+  );
 
   return (
     <section className="session-insights" aria-label="Итоги тренировки">
@@ -144,8 +136,9 @@ export default function SessionInsights({
         </div>
         <div className="celebration-hero-copy">
           <div className="celebration-tag">ТРЕНИРОВКА ЗАВЕРШЕНА</div>
-          <h3>Твоя работа за тренировку</h3>
+          <h3>Итоги · {DateText.day(workout.date)}</h3>
         </div>
+        {closeSummary && <button type="button" className="text-button session-close" onClick={closeSummary} aria-label="Скрыть итог" title="Скрыть итог">×</button>}
         <div className="celebration-actions-group">
           <button
             type="button"
@@ -175,6 +168,7 @@ export default function SessionInsights({
         >
           <ShareStoryCardModal
             workout={workout}
+            timeZone={zone}
             allWorkouts={allWorkouts}
             account={
               account || {
@@ -219,44 +213,30 @@ export default function SessionInsights({
         </div>
       </div>
 
+      <WorkLine work={work} minutes={workout.duration} />
       <div className="warmup-volume">
         <div>
           <span>Тоннаж свободных весов</span>
-          <b>{fmt(volume.all.total)} кг</b>
+          <b>{volume.all.total > 0 ? `${fmt(volume.all.total)} кг` : "—"}</b>
         </div>
-        <p>
-          Рабочие: {fmt(volume.working.total)} кг · Разминка: {fmt(volume.warmup.total)} кг
-        </p>
-        {volume.all.omittedSets > 0 && (
-          <p className="tiny">
-            {volume.all.omittedSets} подх. на тренажёрах, с массой тела или неизвестным правилом веса записаны отдельно. Их значения не складываются с килограммами свободных весов.
-          </p>
-        )}
+        {volume.all.total > 0 && <p>
+          Рабочие: {volume.working.total > 0 ? `${fmt(volume.working.total)} кг` : "—"} · Разминка: {volume.warmup.total > 0 ? `${fmt(volume.warmup.total)} кг` : "—"}
+        </p>}
+        {volume.all.omittedSets > 0 && <p className="tiny">Не входят в тоннаж: {volume.all.omittedSets} подх. со своим весом, на тренажёрах, на время или без правила веса.</p>}
       </div>
 
-      {!compact && comparisonCard}
-
+      {onStrength && <SessionProgress compact config={sessionOptions} accountId={readOnly ? undefined : account?.id} workout={workout} history={allWorkouts} timeZone={zone} onStrength={onStrength} />}
+      {!compact && analysis}
       {volume.all.invalidSets > 0 && <p role="status">Исключено повреждённых подходов: {volume.all.invalidSets}. Проверь значения в журнале.</p>}
       {/* R06-REQ05: итог не вытесняет список — мышцы, тренажёры и пояснения про разминку раскрываются по касанию. */}
-      <details className="insights-more">
-        <summary>Подробнее: {compact && comparison ? "сравнение, " : ""}мышцы, тренажёры, разминка</summary>
-        {compact && comparisonCard}
-        <div className="session-v2-impact" aria-label="Влияние тренировки на восстановление">
-          <div className="session-v2-impact-head">
-            <span>
-              <Activity size={14} aria-hidden="true" />
-              Нагрузка EWMA: осевая <b>{recoveryImpact.axialPct}%</b> · локальная <b>{recoveryImpact.localPct}%</b>
-            </span>
-            <span className="session-v2-impact-pill">{recoveryImpact.statusLabel}</span>
-          </div>
-          {recoveryImpact.fatigued.length > 0 ? (
-            <p className="session-v2-impact-muscles">
-              Ушли в восстановление:{" "}
-              {recoveryImpact.fatigued.map((m) => `${m.label.toLowerCase()} (${m.readinessPct}%)`).join(" · ")}
-            </p>
-          ) : null}
-        </div>
-
+      <details className="insights-more" onToggle={e => setMore(e.currentTarget.open)}>
+        <summary>{compact ? "Подробнее: нагрузка и мышцы" : "Подробнее: мышцы, тренажёры, разминка"}{account && !readOnly && " · самочувствие"}</summary>
+        {more && <>
+          {account && !readOnly && <FeelingPicker key={`${account.id}:${workout.id}`} account={account.id} id={workout.id} />}
+          <WorkLine detailed work={work} minutes={workout.duration} />
+          <WeekLoad workout={workout} history={allWorkouts} settings={settings} />
+        </>}
+        {compact && analysis}
       {report.machineVolume.length > 0 && <section className="session-machine-volume"><h3>Тоннаж на отдельных тренажёрах</h3>
         {report.machineVolume.map((row)=><p key={row.key}>{row.label}: {fmt(row.volume)} кг·повт. · {row.sets} подх.{row.calibratedVolume !== undefined && row.calibrationFactor !== undefined ? ` (с коэф. ×${fmt(row.calibrationFactor)}: ${fmt(row.calibratedVolume)} кг·повт.)` : ""}</p>)}
         <p className="tiny">Значения стека сравниваются только на той же машине в том же варианте движения.</p></section>}

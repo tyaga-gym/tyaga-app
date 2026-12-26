@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Minus, Plus } from "lucide-react";
-import { m, useReducedMotion } from "motion/react";
+import { Award, ChevronRight, Minus, Plus, Target, TrendingUp } from "lucide-react";
 import {
   StrengthForecast,
   type BiologicalSex,
   type LiftForecast,
+  type StrengthWeighIn,
 } from "@tyaga-app/core/domain/StrengthForecast";
-import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
-import type { BigLiftId } from "@tyaga-app/core/domain/StrengthTotal";
-import { daysBetween } from "@tyaga-app/core/lib/calendar";
+import { SBD_LIFTS, StrengthTotal, type BigLiftId } from "@tyaga-app/core/domain/StrengthTotal";
+import type { ExerciseResults } from "@tyaga-app/core/domain/ExerciseResults";
+import { quantity } from "@tyaga-app/core/lib/quantity";
 import { DateText } from "@tyaga-app/core/domain/DateText";
 import { fmt, type Workout } from "@tyaga-app/core/lib/model";
 import { useStorageRevision } from "../lib/useNow";
 
+const fmtMass = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format;
 const SEX_STORAGE_KEY = "tyaga-dots-sex-v1";
 const TARGETS_STORAGE_KEY = "tyaga-lift-targets-v1";
 const LIFT_ORDER: readonly BigLiftId[] = ["bench", "squat", "deadlift", "ohp"];
@@ -32,9 +33,7 @@ function readSavedSex(accountId?: string): BiologicalSex {
   }
 }
 
-function readSavedTargets(
-  accountId?: string,
-): Partial<Record<BigLiftId, number>> {
+function readSavedTargets(accountId?: string): Partial<Record<BigLiftId, number>> {
   try {
     const raw =
       localStorage.getItem(scopedKey(TARGETS_STORAGE_KEY, accountId)) ??
@@ -54,106 +53,198 @@ function readSavedTargets(
   }
 }
 
-const pace = new Intl.NumberFormat("ru-RU", {
-  maximumFractionDigits: 2,
-  signDisplay: "exceptZero",
-});
-
-function outlook(lift: LiftForecast): string {
-  switch (lift.status) {
-    case "achieved":
-      return "Цель достигнута по расчётному 1ПМ";
-    case "on_track":
-      return `Около ${lift.etaWeeks} нед. · ${DateText.day(lift.etaDate!)}`;
-    case "plateau":
-      return (lift.weeklyRateKg ?? 0) < 0
-        ? "Темп снижается · без даты"
-        : "Без заметного роста · без даты";
-    case "beyond_horizon":
-      return "Больше двух лет · срок ненадёжен";
-    case "stale":
-      return "Обнови результат: прошло больше четырёх недель";
-    case "unstable":
-      return "Результаты слишком разнятся для прогноза";
-    default:
-      return "Для прогноза нужны три дня с записями за период от двух недель";
+function useLiftGoals(accountId?: string) {
+  const rev = useStorageRevision(["tyaga:preferences-change"]);
+  const targets = useMemo(() => { void rev; return readSavedTargets(accountId); }, [accountId, rev]);
+  const [failed, setFailed] = useState(false);
+  function save(id: BigLiftId, value: number) {
+    try {
+      const updated = { ...readSavedTargets(accountId), [id]: value };
+      localStorage.setItem(scopedKey(TARGETS_STORAGE_KEY, accountId), JSON.stringify(updated));
+      setFailed(false);
+      window.dispatchEvent(new CustomEvent("tyaga:preferences-change"));
+    } catch { setFailed(true); }
   }
+  return { targets, save, failed };
 }
 
-function ForecastMiniChart({ lift }: { lift: LiftForecast }) {
-  const { history, projection, targetKg } = lift;
-  if (history.length < 2) return null;
-  const points = [...history, ...projection];
-  const first = points[0],
-    last = points[points.length - 1];
-  const values = points.map((p) => p.e1rm);
-  const lo = Math.min(...values),
-    hi = Math.max(...values);
-  const margin = Math.max(2.5, (hi - lo) * 0.4);
-  // Don't flatten a useful trend to accommodate a faraway target.
-  const showGoal = targetKg >= lo - margin && targetKg <= hi + margin;
-  const min = Math.min(lo, showGoal ? targetKg : lo) - 1,
-    max = Math.max(hi, showGoal ? targetKg : hi) + 1;
-  const x = (date: string) =>
-    (daysBetween(first.date, date) /
-      Math.max(1, daysBetween(first.date, last.date))) *
-    100;
-  const y = (kg: number) => 100 - ((kg - min) / (max - min)) * 100;
-  const line = (data: typeof history) =>
-    data.map((p) => `${x(p.date)},${y(p.e1rm)}`).join(" ");
-  const latest = history[history.length - 1];
+const confidence = { high: "высокая", medium: "средняя", low: "низкая", insufficient: "мало данных" };
+const reasons = {
+  history: "Нужны 4 разных дня с подходами на 1–12 повторов за период не короче двух недель.",
+  stale: "Последняя оценка старше трёх недель. Для прогноза нужна свежая запись.",
+  unstable: "Темп сильно колеблется или зависит от одной тренировки. Дату пока не показываем.",
+  distant: "Диапазон выходит за год. Попробуй более близкую промежуточную цель.",
+};
+
+function GoalDetails({ lift, onTarget, failed, temporary }: {
+  lift: LiftForecast; onTarget: (kg: number) => void; failed: boolean; temporary?: boolean;
+}) {
+  const { targetKg, currentE1rm, etaRange, limitation, status } = lift;
+  const step = temporary ? 0.5 : 2.5;
+  const min = temporary ? 0.5 : 20;
+  const max = temporary ? 1000 : 500;
+  return <div className="sf-detail-top">
+    <div className="sf-target-control">
+      <span className="sf-target-label"><Target size={14} aria-hidden="true" /> Цель · {lift.label}</span>
+      <div className="sf-target-stepper">
+        <button type="button" className="sf-step-btn" disabled={targetKg <= min}
+          aria-label={`Уменьшить цель ${lift.label} на ${fmt(step)} кг`} onClick={() => onTarget(Math.max(min, targetKg - step))}>
+          <Minus size={16} aria-hidden="true" />
+        </button>
+        <strong className="sf-target-kg">{fmt(targetKg)} кг</strong>
+        <button type="button" className="sf-step-btn" disabled={targetKg >= max}
+          aria-label={`Увеличить цель ${lift.label} на ${fmt(step)} кг`} onClick={() => onTarget(Math.min(max, targetKg + step))}>
+          <Plus size={16} aria-hidden="true" />
+        </button>
+      </div>
+      {temporary && <span className="progress-caption">Примерка цели без сохранения</span>}
+      {failed && <span role="alert">Цель не сохранена. Проверь доступ к хранилищу.</span>}
+    </div>
+    <div className="sf-eta-summary" role="status">
+      {currentE1rm !== null && <span className="sf-pace-note">Расчётный 1ПМ: {fmt(currentE1rm)} кг · осталось {fmt(lift.remainingKg!)} кг</span>}
+      {status === "achieved" ? <span className="sf-eta-pill is-achieved">Последняя оценка достигла цели</span>
+        : etaRange && lift.etaDate ? <>
+          <span className="sf-eta-pill is-track">{DateText.day(etaRange.early)} – {DateText.day(etaRange.late)}</span>
+          <span className="sf-pace-note">При +{fmtMass(lift.weeklyRateKg!)} кг/нед. — около {DateText.day(lift.etaDate)}</span>
+          <span className="sf-pace-note">Надёжность: {confidence[lift.confidence]} · {quantity(lift.sampleCount, "день", "дня", "дней")} с записями за {quantity(lift.spanDays, "день", "дня", "дней")}</span>
+        </> : <span className="sf-pace-note">{limitation ? reasons[limitation] : "Нет устойчивого роста расчётного 1ПМ. Срок не определён."}</span>}
+    </div>
+    <p className="progress-caption">Считаем по обычным подходам одного варианта за доступный период, до 180 дней. Это оценка, а не выполненный максимум.{etaRange && " Даты показывают, что будет при изменении темпа на ±25% (до 3,5 кг/нед.). Надёжность зависит от длины и устойчивости тренда, это не вероятность."}</p>
+  </div>;
+}
+
+export function ExerciseGoal({ series, today, accountId }: { series: ExerciseResults; today: string; accountId: string }) {
+  const { targets, save, failed } = useLiftGoals(accountId);
+  const id = StrengthTotal.liftId(series.entry.exerciseId);
+  const [trial, setTrial] = useState<number>();
+  const target = id ? targets[id] : trial;
+  const lift = useMemo(() => new StrengthForecast([], { today }).exercise(series, target), [series, target, today]);
+  if (!lift.sampleCount) return null;
+  return <section className="tel-card exercise-goal" aria-label="Прогноз цели">
+    <h2>Прогноз цели</h2>
+    <GoalDetails lift={lift} failed={failed} temporary={!id} onTarget={value => id ? save(id, value) : setTrial(value)} />
+  </section>;
+}
+
+function ForecastMiniChart({ lift, today }: { lift: LiftForecast; today?: string }) {
+  const history = lift.history;
+  const projection = lift.projection;
+  if (history.length < 2) {
+    return (
+      <div className="sf-chart-empty">
+        Запиши минимум 2 тренировки в разные недели для линии прогноза
+      </div>
+    );
+  }
+
+  const W = 320;
+  const H = 112;
+  const padL = 34;
+  const padR = 12;
+  const padT = 14;
+  const padB = 20;
+
+  const allPoints = [...history, ...projection.slice(1)];
+  const times = allPoints.map((p) => Date.parse(`${p.date}T12:00:00Z`));
+  const minT = Math.min(...times);
+  const maxT = Math.max(...times);
+  const spanT = Math.max(1, maxT - minT);
+
+  const values = allPoints.map((p) => p.e1rm).concat(lift.targetKg);
+  const minV = Math.max(0, Math.min(...values) - 5);
+  const maxV = Math.max(...values) + 5;
+  const spanV = Math.max(1, maxV - minV);
+
+  const sx = (date: string) =>
+    padL + ((Date.parse(`${date}T12:00:00Z`) - minT) / spanT) * (W - padL - padR);
+  const sy = (val: number) => padT + (1 - (val - minV) / spanV) * (H - padT - padB);
+
+  const histPath = history
+    .map((p, i) => `${i === 0 ? "M" : "L"}${sx(p.date).toFixed(1)},${sy(p.e1rm).toFixed(1)}`)
+    .join(" ");
+
+  const projPath =
+    projection.length >= 2
+      ? projection
+          .map((p, i) => `${i === 0 ? "M" : "L"}${sx(p.date).toFixed(1)},${sy(p.e1rm).toFixed(1)}`)
+          .join(" ")
+      : "";
+
+  const targetY = sy(lift.targetKg);
+  const lastHist = history[history.length - 1];
+  const lastProj = projection.length >= 2 ? projection[projection.length - 1] : null;
+  const startX = sx(history[0].date);
+  const histEndX = sx(lastHist.date);
+  const lastHistMs = Date.parse(`${lastHist.date}T12:00:00Z`);
+  const todayMs = today ? Date.parse(`${today}T12:00:00Z`) : NaN;
+  const isStaleHist =
+    Number.isFinite(todayMs) &&
+    Number.isFinite(lastHistMs) &&
+    todayMs - lastHistMs > 14 * 86_400_000;
+  const midLabel = isStaleHist ? DateText.day(lastHist.date) : "сейчас";
+  const showMidLabel = histEndX - startX >= 56 && (!lastProj || W - padR - histEndX >= 56);
+
   return (
-    <figure
-      className="sf-plot"
-      aria-label={`${lift.label}: от ${fmt(first.e1rm)} до ${fmt(latest.e1rm)} кг${projection.length ? `, прогноз ${fmt(last.e1rm)} кг` : ""}`}
+    <svg
+      className="sf-mini-chart"
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label={`Прогноз e1RM для «${lift.label}»: цель ${fmt(lift.targetKg)} кг`}
     >
-      <div className="sf-legend">
-        <span>1ПМ, кг</span>
-        {projection.length > 0 && (
-          <span className="sf-prediction">Прогноз</span>
-        )}
-        {showGoal && <span>Цель</span>}
-      </div>
-      <div className="sf-chart" aria-hidden="true">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-          {showGoal && (
-            <line
-              x1="0"
-              x2="100"
-              y1={y(targetKg)}
-              y2={y(targetKg)}
-              className="sf-target-line"
-            />
-          )}
-          <polyline points={line(history)} className="sf-hist-line" />
-          {projection.length > 0 && (
-            <polyline
-              points={line([latest, ...projection])}
-              className="sf-proj-line"
-            />
-          )}
-        </svg>
-        {history.map((p) => (
-          <i
-            key={p.date}
-            title={`${DateText.day(p.date)} · ${fmt(p.e1rm)} кг`}
-            style={{ left: `${x(p.date)}%`, top: `${y(p.e1rm)}%` }}
-          />
-        ))}
-        {projection.length > 0 && (
-          <i
-            className="sf-future"
-            style={{ left: "100%", top: `${y(last.e1rm)}%` }}
-          />
-        )}
-        <b>{fmt(max)}</b>
-        <b>{fmt(min)}</b>
-      </div>
-      <figcaption>
-        <span>{DateText.day(first.date)}</span>
-        <span>{DateText.day(last.date)}</span>
-      </figcaption>
-    </figure>
+      {/* Линия цели */}
+      <line
+        x1={padL}
+        x2={W - padR}
+        y1={targetY}
+        y2={targetY}
+        className="sf-target-line"
+        strokeDasharray="4 4"
+      />
+      <text x={padL - 4} y={targetY + 3} textAnchor="end" className="sf-axis-label is-target">
+        {Math.round(lift.targetKg)}
+      </text>
+      <text x={padL - 4} y={H - padB + 3} textAnchor="end" className="sf-axis-label">
+        {Math.round(minV)}
+      </text>
+
+      {/* Историческая кривая */}
+      <path d={histPath} className="sf-hist-line" fill="none" />
+      {history.map((p) => (
+        <circle
+          key={p.date}
+          cx={sx(p.date)}
+          cy={sy(p.e1rm)}
+          r={2.5}
+          className="sf-hist-dot"
+        />
+      ))}
+
+      {/* Пунктирный прогноз */}
+      {projPath ? <path d={projPath} className="sf-proj-line" fill="none" strokeDasharray="5 4" /> : null}
+      {lastProj ? (
+        <circle cx={sx(lastProj.date)} cy={sy(lastProj.e1rm)} r={3.5} className="sf-proj-dot" />
+      ) : null}
+
+      {/* Подписи дат */}
+      <text x={startX} y={H - 4} textAnchor="start" className="sf-axis-label">
+        {DateText.day(history[0].date)}
+      </text>
+      {showMidLabel ? (
+        <text
+          x={histEndX}
+          y={H - 4}
+          textAnchor={lastProj ? "middle" : "end"}
+          className="sf-axis-label"
+        >
+          {midLabel}
+        </text>
+      ) : null}
+      {lastProj ? (
+        <text x={W - padR} y={H - 4} textAnchor="end" className="sf-axis-label is-target">
+          {DateText.day(lastProj.date)}
+        </text>
+      ) : null}
+    </svg>
   );
 }
 
@@ -162,52 +253,31 @@ type Props = {
   workouts: Workout[];
   today?: string;
   timeZone?: string;
-  bodyMassKg?: number | null;
+  weighIns?: readonly StrengthWeighIn[];
   onOpenLift?: (progressKey: string) => void;
 };
 
-/**
- * Карточка #5: индекс относительной силы DOTS / Wilks + разрядный прогресс
- * и интерактивный прогноз дат достижения целевых рекордов по базовым движениям.
- */
+/** Индексы по тренировочным рекордам и прогноз достижения индивидуальных целей. */
 export default function StrengthForecastCard({
   accountId,
   workouts,
   today,
   timeZone,
-  bodyMassKg,
+  weighIns,
   onOpenLift,
 }: Props) {
   const [sex, setSex] = useState<BiologicalSex>(() => readSavedSex(accountId));
-  const [targets, setTargets] = useState<Partial<Record<BigLiftId, number>>>(
-    () => readSavedTargets(accountId),
-  );
-  const [selected, setSelected] = useState<BigLiftId>();
-  const reduced = useReducedMotion();
+  const { targets, save, failed } = useLiftGoals(accountId);
+  const [selectedLift, setSelectedLift] = useState<BigLiftId>("bench");
 
-  const bioRev = useStorageRevision([
-    "tyaga:biomechanics-profile-change",
-    "tyaga:preferences-change",
-  ]);
+  const preferenceRev = useStorageRevision(["tyaga:preferences-change"]);
   useEffect(() => {
     setSex(readSavedSex(accountId));
-    setTargets(readSavedTargets(accountId));
-  }, [accountId, bioRev]);
-  const profile = useMemo(() => {
-    void bioRev;
-    return BiomechanicsProfileStore.read(undefined, accountId);
-  }, [accountId, bioRev]);
+  }, [accountId, preferenceRev]);
 
   const report = useMemo(
-    () =>
-      new StrengthForecast(workouts, {
-        timeZone,
-        today,
-        bodyMassKg,
-        sex,
-        longLevers: profile.longLevers,
-      }).build(targets),
-    [workouts, timeZone, today, bodyMassKg, sex, profile.longLevers, targets],
+    () => new StrengthForecast(workouts, { timeZone, today, weighIns, sex }).build(targets),
+    [workouts, timeZone, today, weighIns, sex, targets],
   );
 
   const changeSex = (next: BiologicalSex) => {
@@ -222,258 +292,136 @@ export default function StrengthForecastCard({
     }
   };
 
-  const selectedLift =
-    selected ??
-    LIFT_ORDER.find((id) => report.lifts[id].currentE1rm !== null) ??
-    "bench";
-  const lift = report.lifts[selectedLift];
+  const activeLift = report.lifts[selectedLift];
   const { dots, total } = report;
-  const last = lift.history.at(-1);
-  const missing = (["squat", "bench", "deadlift"] as const).filter(
-    (id) => !total.lifts[id].e1rmKg,
-  );
-  const updateTarget = (delta: number | null) => {
-    const next = { ...targets };
-    if (delta === null) delete next[selectedLift];
-    else
-      next[selectedLift] = Math.min(500, Math.max(20, lift.targetKg + delta));
-    setTargets(next);
-    try {
-      localStorage.setItem(
-        scopedKey(TARGETS_STORAGE_KEY, accountId),
-        JSON.stringify(next),
-      );
-      window.dispatchEvent(new CustomEvent("tyaga:preferences-change"));
-    } catch {
-      /* Still usable without persistent storage. */
-    }
-  };
+  const missingNames = total.missingLifts.map((id) => total.lifts[id].label.toLocaleLowerCase("ru-RU")).join(", ");
+
   return (
-    <section
-      className="strength-forecast-card"
-      aria-label="Прогноз рекордов и индекс DOTS"
-    >
-      <header className="sf-head">
-        <h2>Разряд и сроки целей</h2>
+    <section className="tel-card strength-forecast-card" aria-label="Тренировочный DOTS и прогноз целей">
+      <div className="sf-head">
+        <div className="sf-title-group">
+          <span className="tel-eyebrow-pill">
+            <Award size={14} aria-hidden="true" />
+            Сила · Прогноз целей
+          </span>
+          <h2>Тренировочный DOTS</h2>
+        </div>
+
         <div className="sf-sex-toggle" role="group" aria-label="Шкала DOTS">
-          {(["male", "female"] as const).map((value) => (
+          <button
+            type="button"
+            className={sex === "male" ? "is-active" : ""}
+            aria-pressed={sex === "male"}
+            onClick={() => changeSex("male")}
+          >
+            М
+          </button>
+          <button
+            type="button"
+            className={sex === "female" ? "is-active" : ""}
+            aria-pressed={sex === "female"}
+            onClick={() => changeSex("female")}
+          >
+            Ж
+          </button>
+        </div>
+      </div>
+
+      <div className="sf-dots-box">
+        {dots.dots !== null && dots.mass ? (
+          <>
+            <div className="sf-dots-numbers">
+              <strong className="sf-dots-score">{fmt(dots.dots)}<small> DOTS</small></strong>
+              {dots.wilks !== null && <span className="sf-dots-sub-pill">Wilks (классический): {fmt(dots.wilks)}</span>}
+            </div>
+            <p>Сумма расчётных 1ПМ: <b>{fmt(total.totalKg)} кг</b>. Вес из журнала: {fmtMass(dots.mass.weightKg)} кг · {DateText.day(dots.mass.date)}.</p>
+            {dots.dotsBodyMassKg !== null && dots.dotsBodyMassKg !== dots.mass.weightKg && (
+              <p>Масса для формулы DOTS ограничена: {fmtMass(dots.dotsBodyMassKg)} кг.</p>
+            )}
+            {dots.wilksBodyMassKg !== null && dots.wilksBodyMassKg !== dots.mass.weightKg && (
+              <p>Масса для классического Wilks ограничена: {fmtMass(dots.wilksBodyMassKg)} кг.</p>
+            )}
+          </>
+        ) : (
+          <div className="sf-dots-empty">
+            <Award size={18} aria-hidden="true" />
+            <span>{total.missingLifts.length
+              ? `Записано ${total.countedLifts} из 3 движений. Для индекса нужны: ${missingNames}.`
+              : `Все три движения есть (${fmt(total.totalKg)} кг). Нет взвешивания в журнале на ${DateText.day(dots.recordCutoff!)} или раньше.`}</span>
+          </div>
+        )}
+        <p>Лучшие расчётные 1ПМ в приседе, жиме и тяге могут быть из разных дней. Это не результат соревнований.</p>
+        <details>
+          <summary>Какие записи входят в оценку</summary>
+          <ul>{SBD_LIFTS.map((id) => {
+            const lift = total.lifts[id];
+            return <li key={id}>{lift.label}: {lift.e1rmKg !== null && lift.date
+              ? `${fmt(lift.e1rmKg)} кг · ${DateText.day(lift.date)}` : "нет подходящей записи"}</li>;
+          })}</ul>
+          <p>Для каждого движения берётся лучший рабочий подход на 1–10 повторений по формуле Эпли; для одного повтора — поднятый вес. Разминка, разгрузочные тренировки и отмеченные частичные повторы не учитываются.</p>
+          <p>Для индексов берётся последнее взвешивание не позднее самого позднего из этих рекордов. Более поздний вес не меняет прежний балл.</p>
+        </details>
+      </div>
+
+      {/* Выбор базового движения */}
+      <div className="sf-lift-tabs" role="tablist" aria-label="Базовые движения для прогноза">
+        {LIFT_ORDER.map((id) => {
+          const item = report.lifts[id];
+          const isSelected = id === selectedLift;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              className={`sf-lift-tab${isSelected ? " is-selected" : ""}`}
+              onClick={() => setSelectedLift(id)}
+            >
+              <span className="sf-lift-tab-name">{item.short}</span>
+              <strong className="sf-lift-tab-val">
+                {item.currentE1rm !== null ? `${fmt(item.currentE1rm)}` : "—"}
+              </strong>
+              <span className={`sf-lift-tab-eta is-${item.status}`}>
+                {item.status === "achieved"
+                  ? "по оценке"
+                  : item.etaRange && item.etaWeeks !== null
+                    ? `~${item.etaWeeks} нед.`
+                    : item.status === "plateau"
+                      ? "нет роста"
+                      : "без срока"}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Детали выбранного движения + настройка цели */}
+      <div className="sf-detail">
+        <GoalDetails lift={activeLift} onTarget={value => save(selectedLift, value)} failed={failed} />
+
+        <ForecastMiniChart lift={activeLift} today={today} />
+
+        <div className="sf-detail-foot">
+          <span className="sf-forecast-9w">
+            <TrendingUp size={14} aria-hidden="true" />
+            Через 9 нед. (1 мезоцикл):{" "}
+            <b>
+              {activeLift.projected9WeeksKg !== null
+                ? `${fmt(activeLift.projected9WeeksKg)} кг`
+                : "—"}
+            </b>
+          </span>
+
+          {activeLift.progressKey && onOpenLift ? (
             <button
               type="button"
-              key={value}
-              aria-label={value === "male" ? "Мужская шкала" : "Женская шкала"}
-              aria-pressed={sex === value}
-              onClick={() => changeSex(value)}
+              className="text-button sf-open-btn"
+              onClick={() => onOpenLift(activeLift.progressKey!)}
             >
-              {value === "male" ? "М" : "Ж"}
+              График
+              <ChevronRight size={14} aria-hidden="true" />
             </button>
-          ))}
-        </div>
-      </header>
-      <div className="sf-board">
-        <div className="sf-index">
-          {dots.tier && dots.dots !== null ? (
-            <>
-              <div className="sf-score">
-                <strong>
-                  {fmt(dots.dots)} <small>DOTS</small>
-                </strong>
-                <span>{dots.tier.label}</span>
-              </div>
-              <div className="sf-scale" aria-hidden="true">
-                <m.div
-                  initial={false}
-                  animate={{ scaleX: dots.tier.progress }}
-                  transition={{ duration: reduced ? 0 : 0.32 }}
-                />
-              </div>
-              <div className="sf-boundaries">
-                <span>{dots.tier.minDots}</span>
-                {dots.tier.nextDots !== null ? (
-                  <span>
-                    {dots.tier.nextDots} · {dots.tier.nextLabel}
-                  </span>
-                ) : (
-                  <span>Верхняя ступень</span>
-                )}
-              </div>
-              {dots.tier.dotsToNext !== null && (
-                <p>
-                  До следующего уровня <b>{fmt(dots.tier.dotsToNext)} DOTS</b>
-                </p>
-              )}
-            </>
-          ) : (
-            <div className="sf-missing">
-              <strong>Для расчёта DOTS</strong>
-              {missing.length > 0 && (
-                <p>
-                  Не хватает результатов:{" "}
-                  {missing
-                    .map((id) => total.lifts[id].label.toLowerCase())
-                    .join(", ")}
-                  .
-                </p>
-              )}
-              {dots.bodyMassKg === null && (
-                <p>Добавь замер в разделе «Вес тела».</p>
-              )}
-            </div>
-          )}
-          <dl className="sf-facts">
-            {(["squat", "bench", "deadlift"] as const).map((id) => {
-              const stat = total.lifts[id];
-              return (
-                <div key={id}>
-                  <dt>{stat.label}</dt>
-                  <dd>
-                    {stat.e1rmKg === null ? "—" : `${fmt(stat.e1rmKg)} кг`}
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-          <p>
-            Лучшие 1ПМ · <b>{fmt(total.totalKg)} кг</b>
-            {dots.bodyMassKg !== null && ` при весе ${fmt(dots.bodyMassKg)} кг`}
-            {dots.wilks !== null && ` · Wilks ${fmt(dots.wilks)}`}
-          </p>
-          <details>
-            <summary>Как считается уровень</summary>
-            <p>
-              Берём сумму лучших расчётных максимумов за всё время, даже если
-              они из разных тренировок. Жим стоя в сумму не входит. DOTS
-              учитывает вес тела и выбранную шкалу.{" "}
-              {profile.longLevers &&
-                "При длинных рычагах баллы DOTS не меняются."}
-            </p>
-            <p>
-              Уровни «Тяги» не являются спортивными разрядами. Границы веса для
-              DOTS: 40–{sex === "male" ? 210 : 150} кг. За пределами диапазона
-              берём ближайшую границу.
-            </p>
-          </details>
-        </div>
-        <div className="sf-goals">
-          <h3>
-            Последний 1ПМ <span>кг</span>
-          </h3>
-          <div
-            className="sf-lift-tabs"
-            role="group"
-            aria-label="Базовые движения для прогноза"
-          >
-            {LIFT_ORDER.map((id) => {
-              const item = report.lifts[id];
-              return (
-                <button
-                  type="button"
-                  key={id}
-                  aria-pressed={id === selectedLift}
-                  onClick={() => setSelected(id)}
-                >
-                  <span>{item.short}</span>
-                  <b>
-                    {item.currentE1rm === null ? "—" : fmt(item.currentE1rm)}
-                  </b>
-                </button>
-              );
-            })}
-          </div>
-          <m.div
-            className="sf-detail"
-            key={selectedLift}
-            initial={reduced ? false : { opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18 }}
-          >
-            <div className="sf-target-control">
-              <div>
-                <h3>Цель · {lift.label}</h3>
-                <p>
-                  {lift.remainingKg === null
-                    ? "Нет результата"
-                    : lift.remainingKg === 0
-                      ? "Цель достигнута"
-                      : `Осталось ${fmt(lift.remainingKg)} кг`}
-                </p>
-              </div>
-              <div className="sf-target-stepper">
-                <button
-                  type="button"
-                  aria-label={`Уменьшить цель ${lift.label} на 2,5 кг`}
-                  disabled={lift.targetKg <= 20}
-                  onClick={() => updateTarget(-2.5)}
-                >
-                  <Minus size={18} />
-                </button>
-                <strong aria-live="polite">{fmt(lift.targetKg)} кг</strong>
-                <button
-                  type="button"
-                  aria-label={`Увеличить цель ${lift.label} на 2,5 кг`}
-                  disabled={lift.targetKg >= 500}
-                  onClick={() => updateTarget(2.5)}
-                >
-                  <Plus size={18} />
-                </button>
-              </div>
-            </div>
-            <div className="sf-summary" role="status">
-              <strong>{outlook(lift)}</strong>
-              {last && (
-                <p>
-                  {fmt(last.e1rm)} кг · {DateText.day(last.date)}
-                  {lift.weeklyRateKg !== null &&
-                    ` · ${pace.format(lift.weeklyRateKg)} кг/нед.`}
-                </p>
-              )}
-              {lift.projectionRateKg !== null &&
-                lift.projectionRateKg !== lift.weeklyRateKg && (
-                  <p>Для прогноза темп ограничен до +3,5 кг/нед.</p>
-                )}
-            </div>
-            <ForecastMiniChart lift={lift} />
-            {lift.projected9WeeksKg !== null && (
-              <p>
-                Через 9 недель при том же темпе ·{" "}
-                <b>≈ {fmt(lift.projected9WeeksKg)} кг</b>
-              </p>
-            )}
-            <details>
-              <summary>На чём основан прогноз</summary>
-              <p>
-                Дней с результатами за 180 дней: {lift.sampleCount}.{" "}
-                {lift.r2 !== null &&
-                  `Период: ${lift.spanDays} дн. · R² = ${pace.format(lift.r2).replace("+", "")}.`}{" "}
-                График показывает до 14 последних точек и до 16 недель прогноза.
-              </p>
-              <p>
-                1ПМ — оценка веса на один повтор по формуле Эпли. Учитываем
-                лучший рабочий подход дня до 12 повторов, без разминок,
-                разгрузок и частичных повторов. Свежие дни сильнее влияют на
-                темп. Срок ориентировочный, не гарантия рекорда.
-              </p>
-            </details>
-            <div className="sf-tools">
-              {targets[selectedLift] !== undefined && (
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => updateTarget(null)}
-                >
-                  Сбросить цель
-                </button>
-              )}
-              {lift.progressKey && onOpenLift && (
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => onOpenLift(lift.progressKey!)}
-                >
-                  График <ChevronRight size={16} />
-                </button>
-              )}
-            </div>
-          </m.div>
+          ) : null}
         </div>
       </div>
     </section>

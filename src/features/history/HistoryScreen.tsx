@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Download, FileSpreadsheet, History, Plus, Upload } from "lucide-react";
 import { entryName, localDate, volumeSummary, type Settings, type Workout } from "@tyaga-app/core/lib/model";
 import type { AccountProfile } from "@tyaga-app/core/lib/account";
@@ -8,6 +8,7 @@ import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
 import { quantity } from "@tyaga-app/core/lib/quantity";
 import HistoryList, { HistoryStats } from "../../components/HistoryList";
 import HistoryHeatmapCard from "../../components/HistoryHeatmapCard";
+import type { SessionOptions } from "../../components/SessionAdvice";
 import SessionInsights from "../../components/SessionInsights";
 import DailyVolumeChart from "../../components/DailyVolumeChart";
 
@@ -19,6 +20,9 @@ export interface HistoryScreenProps {
   monthWorkouts: Workout[];
   currentYear: string;
   justSaved: Workout | null;
+  closeSummary?: () => void;
+  sessionOptions?: SessionOptions;
+  onStrength: (key: string) => void;
   pendingImport: { runId: string; total: number } | null;
   lastImport: ImportRecord | null;
   lastImportRun: { runId: string; at: string; total: number; activeCount: number } | null;
@@ -43,6 +47,9 @@ export default function HistoryScreen({
   monthWorkouts,
   currentYear,
   justSaved,
+  closeSummary,
+  sessionOptions,
+  onStrength,
   pendingImport,
   lastImport,
   lastImportRun,
@@ -58,27 +65,57 @@ export default function HistoryScreen({
   onStartBackdated,
   renderSession,
 }: HistoryScreenProps) {
-  const [showStats, setShowStats] = useState(false);
-  const today = localDate(new Date(), settings.timeZone);
+  const compact = !!justSaved && monthWorkouts.length > 0;
+  const overview = (
+    <>
+      <HistoryStats workouts={displayed} timeZone={settings.timeZone} today={localDate(new Date(), settings.timeZone)} />
+      {displayed.length > 0 ? (
+        <HistoryHeatmapCard
+          workouts={displayed}
+          today={localDate(new Date(), settings.timeZone)}
+          timeZone={settings.timeZone}
+        />
+      ) : null}
+    </>
+  );
   return (
     <>
       <header className="screen-head history-head">
         <h1>История тренировок</h1>
-        {displayed.length > 0 && (
-          <button type="button" className="button secondary" aria-expanded={showStats}
-            aria-controls="history-summary" onClick={() => setShowStats((open) => !open)}>
-            Сводка
+        <div className="history-actions" role="group" aria-label="Действия с историей">
+          {workouts.length ? (
+            <button className="button primary history-log" onClick={onStartBackdated}>
+              <Plus size={17} aria-hidden="true" />
+              Записать тренировку
+            </button>
+          ) : null}
+          <button
+            className="button secondary history-io"
+            title="Экспорт CSV"
+            onClick={onExportCsv}
+          >
+            <FileSpreadsheet size={17} aria-hidden="true" />
+            <span className="history-io-label">Экспорт CSV</span>
           </button>
-        )}
+          <button
+            className="button secondary history-io"
+            title="Экспорт JSON"
+            onClick={onExportHistory}
+          >
+            <Download size={17} aria-hidden="true" />
+            <span className="history-io-label">Экспорт JSON</span>
+          </button>
+          <button
+            className="button secondary history-io"
+            title="Импорт истории"
+            onClick={onOpenImport}
+          >
+            <Upload size={17} aria-hidden="true" />
+            <span className="history-io-label">Импорт истории</span>
+          </button>
+        </div>
       </header>
-      <div id="history-summary" hidden={!showStats}>
-        {showStats && (
-          <>
-            <HistoryStats workouts={displayed} today={today} />
-            <HistoryHeatmapCard workouts={displayed} today={today} timeZone={settings.timeZone} />
-          </>
-        )}
-      </div>
+      {!compact && overview}
       {pendingImport ? (
         <section className="import-undo panel" role="status">
           <p>
@@ -103,7 +140,10 @@ export default function HistoryScreen({
       ) : null}
       {justSaved ? (
         <SessionInsights
-          compact
+          key={justSaved.id}
+          closeSummary={closeSummary}
+          sessionOptions={sessionOptions}
+          onStrength={onStrength}
           workout={justSaved}
           settings={settings}
           account={account}
@@ -182,55 +222,25 @@ export default function HistoryScreen({
             <span>
               <b>Объём за 28 дней</b>
               <small>Свободные веса, включая разминку</small>
+              {compact && <small>Сводка и активность за 16 недель</small>}
             </span>
             <b
               className="volume-total"
-              title={VolumeLabel.reason(volumeSummary(monthWorkouts, "all").omittedSets)}
+              title={VolumeLabel.reason(volumeSummary(monthWorkouts, "all", { timeZone: settings.timeZone }).omittedSets)}
             >
-              {VolumeLabel.short(volumeSummary(monthWorkouts, "all").total)}
+              {VolumeLabel.short(volumeSummary(monthWorkouts, "all", { timeZone: settings.timeZone }).total)}
             </b>
           </summary>
           <DailyVolumeChart workouts={monthWorkouts} timeZone={settings.timeZone} />
+          {compact && overview}
         </details>
       ) : null}
       <HistoryList
+        timeZone={settings.timeZone}
         workouts={displayed}
         entryName={entryName}
         renderItem={renderSession}
-        actions={
-          <>
-            {workouts.length ? (
-              <button className="button primary history-log" onClick={onStartBackdated}>
-                <Plus size={17} aria-hidden="true" />
-                Записать тренировку
-              </button>
-            ) : null}
-            <button
-              className="button secondary history-io"
-              title="Экспорт CSV"
-              onClick={onExportCsv}
-            >
-              <FileSpreadsheet size={17} aria-hidden="true" />
-              <span className="history-io-label">Экспорт CSV</span>
-            </button>
-            <button
-              className="button secondary history-io"
-              title="Экспорт JSON"
-              onClick={onExportHistory}
-            >
-              <Download size={17} aria-hidden="true" />
-              <span className="history-io-label">Экспорт JSON</span>
-            </button>
-            <button
-              className="button secondary history-io"
-              title="Импорт истории"
-              onClick={onOpenImport}
-            >
-              <Upload size={17} aria-hidden="true" />
-              <span className="history-io-label">Импорт истории</span>
-            </button>
-          </>
-        }
+        actions={null}
         empty={
           <div className="empty-state">
             <History size={36} />

@@ -301,6 +301,11 @@ test("saved machine identity and per-set execution survive draft reload without 
   await expect(page.locator(".session-machine-volume")).toContainText(
     "Блок у окна: 500",
   );
+  await page.getByTestId("session-item").first().click();
+  const details = page.getByRole("dialog");
+  await expect(details.locator(".detail-exercise").first()).toContainText("Блок у окна");
+  await expect(details.locator(".detail-set").last()).toContainText("левая · частичная в растянутой позиции");
+  await expect(details.locator(".detail-set").last()).not.toContainText("lengthened_partial");
   clean();
 });
 

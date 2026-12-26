@@ -2,10 +2,12 @@ import { Suspense, useMemo } from "react";
 import { CalendarDays, Clock3, Dumbbell, Layers3, Trash2, Trophy } from "lucide-react";
 import Modal from "./Modal";
 import SessionInsights from "./SessionInsights";
+import SessionProgress from "./SessionProgress";
 import { AppleHealthPanel } from "./chunks";
 import { DateText } from "@tyaga-app/core/domain/DateText";
-import { DeloadEngine } from "@tyaga-app/core/domain/DeloadEngine";
+import { ExecutionIdentity } from "@tyaga-app/core/domain/ExecutionIdentity";
 import { HistoryInsights, type ExerciseInsight } from "@tyaga-app/core/domain/HistoryInsights";
+import { AnalyticsFacts } from "@tyaga-app/core/domain/AnalyticsFacts";
 import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
 import {
   entryName,
@@ -54,20 +56,32 @@ function entryNote(e: WorkoutExercise) {
 }
 
 /** Подход: сторона, амплитуда, вес/время и RIR. */
-function SetLine({ entry, set, n, best }: { entry: WorkoutExercise; set: WorkoutExercise["sets"][number]; n: number; best: boolean }) {
-  const spec = exerciseForEntry(entry)?.recording;
+function SetLine({ entry, set, n, best, isSource }: {
+  entry: WorkoutExercise;
+  set: WorkoutExercise["sets"][number];
+  n: number;
+  best: boolean;
+  isSource: boolean;
+}) {
+  const exercise = exerciseForEntry(entry);
+  const spec = exercise?.recording;
+  const timed = AnalyticsFacts.isTimed(set, exercise);
+  const rom = set.execution?.rom ?? entry.execution?.rom;
   return (
     <span
-      className={`detail-set${set.warmup ? " is-warmup" : ""}${best ? " is-best" : ""}`}
+      className={`detail-set${set.warmup ? " is-warmup" : ""}${best ? " is-best" : ""}${isSource ? " is-detector-source" : ""}`}
+      {...(isSource ? {
+        role: "group", "aria-label": `Исходный подход: ${entryName(entry)}`, tabIndex: -1, "data-autofocus": true,
+      } : {})}
       title={best ? "Лучший подход по расчётному 1ПМ" : undefined}
     >
       <i className="detail-set-n" aria-hidden="true">{set.warmup ? "Р" : n}</i>
       <span className="detail-set-body">
         {set.warmup ? <span className="sr-only">Разминка · </span> : ""}
         {set.performedSides ? `${set.performedSides === "both" ? "обе стороны" : set.performedSides === "left" ? "левая" : "правая"} · ` : ""}
-        {set.execution?.rom ? `ROM: ${set.execution.rom} · ` : ""}
+        {rom && !timed ? `${ExecutionIdentity.romLabels[rom]} · ` : ""}
         <b>
-          {spec?.type === "duration" ? (
+          {timed ? (
             `${set.durationSeconds} с`
           ) : (
             <>
@@ -79,7 +93,7 @@ function SetLine({ entry, set, n, best }: { entry: WorkoutExercise; set: Workout
             </>
           )}
         </b>
-        {spec?.type !== "duration" ? (
+        {!timed ? (
           <small>RIR {set.rir ?? "—"}</small>
         ) : set.distanceKm !== undefined ? (
           <small>{set.distanceKm} км</small>
@@ -113,11 +127,13 @@ function ExerciseScore({ insight }: { insight: ExerciseInsight }) {
 
 type Props = {
   detail: Workout;
+  sourceSetId?: string;
   /** Весь журнал: прошлая такая же тренировка, рекорды и разница по упражнениям. */
   history: Workout[];
   settings: Settings;
   account: AccountProfile;
   demo: boolean;
+  onStrength: (key: string) => void;
   onClose: () => void;
   onDelete: (id: string) => void;
   onCreateProgram: (workout: Workout) => void;
@@ -128,14 +144,16 @@ type Props = {
 
 /** Окно сохранённой тренировки: подходы, итоги, сравнение с прошлым разом, показатели часов и действия. */
 export default function WorkoutDetailModal({
-  detail, history, settings, account, demo,
-  onClose, onDelete, onCreateProgram, onRepeat, onEdit, onHealthSaved,
+  detail, sourceSetId, history, settings, account, demo,
+  onStrength, onClose, onDelete, onCreateProgram, onRepeat, onEdit, onHealthSaved,
 }: Props) {
-  const currentYear = localDate(new Date(), settings.timeZone).slice(0, 4);
-  const totals = useMemo(() => HistoryInsights.totals([detail]), [detail]);
-  const previous = useMemo(() => HistoryInsights.previous(detail, history), [detail, history]);
-  const before = useMemo(() => (previous ? HistoryInsights.totals([previous]) : null), [previous]);
-  const insights = useMemo(() => HistoryInsights.exercises(detail, history), [detail, history]);
+  const timeZone = detail.timeZone ?? settings.timeZone;
+  const currentYear = localDate(new Date(), timeZone).slice(0, 4);
+  const totals = useMemo(() => HistoryInsights.totals([detail], timeZone), [detail, timeZone]);
+  const previous = useMemo(() => HistoryInsights.previous(detail, history, timeZone), [detail, history, timeZone]);
+  const before = useMemo(() => (previous ? HistoryInsights.totals([previous], timeZone) : null), [previous, timeZone]);
+  const rows = useMemo(() => HistoryInsights.rows(detail, timeZone), [detail, timeZone]);
+  const insights = useMemo(() => HistoryInsights.exercises(detail, history, timeZone, rows), [detail, history, timeZone, rows]);
   return (
     <Modal title={detail.name} onClose={onClose} wide>
       <div className="workout-detail-meta">
@@ -145,7 +163,7 @@ export default function WorkoutDetailModal({
         </span>
         <span>
           <Clock3 size={16} aria-hidden="true" />
-          {detail.duration} мин
+          {totals.minutes > 0 ? `${totals.minutes} мин` : "—"}
         </span>
         <span title={totals.tonnage > 0 ? "Свободные веса, включая разминку" : VolumeLabel.reason(totals.omittedSets)}>
           <Dumbbell size={16} aria-hidden="true" />
@@ -156,15 +174,16 @@ export default function WorkoutDetailModal({
           {totals.sets} подх.
         </span>
       </div>
+      <SessionProgress accountId={demo ? undefined : account.id} workout={detail} history={history} timeZone={timeZone} onStrength={onStrength} />
       {previous && before ? (
         <section className="detail-compare" aria-label="Сравнение с прошлой тренировкой">
           <p>
-            С прошлой «{DeloadEngine.baseName(previous.name)}» · {DateText.dayInYear(previous.date, currentYear)}
+            С прошлой «{previous.name}» · {DateText.dayInYear(previous.date, currentYear)}
           </p>
           <div className="detail-compare-row">
             {totals.tonnage > 0 && before.tonnage > 0 ? (
               <span className={tone(totals.tonnage - before.tonnage)}>
-                <small>Тоннаж</small>
+                <small>Тоннаж с разминкой</small>
                 <b>{tonnageDelta(totals.tonnage - before.tonnage)}</b>
               </span>
             ) : null}
@@ -172,18 +191,19 @@ export default function WorkoutDetailModal({
               <small>Подходы</small>
               <b>{signed(totals.sets - before.sets, "")}</b>
             </span>
-            <span className={`is-neutral ${tone(detail.duration - previous.duration)}`}>
-              <small>Время</small>
-              <b>{signed(detail.duration - previous.duration, "мин")}</b>
-            </span>
+            {totals.minutes > 0 && before.minutes > 0 ? (
+              <span className={`is-neutral ${tone(totals.minutes - before.minutes)}`}>
+                <small>Время</small>
+                <b>{signed(totals.minutes - before.minutes, "мин")}</b>
+              </span>
+            ) : null}
           </div>
         </section>
       ) : null}
       {detail.exercises.map((e, i) => {
         const note = entryNote(e);
         const insight = insights[i];
-        const sets = e.sets.filter((s) => s.done);
-        const droppedStopSets = e.sets.filter((s) => !s.done && s.droppedBy === "stop_set").length;
+        const sets = rows.get(e) ?? [];
         let n = 0;
         return (
           <article className={`detail-exercise${insight?.record ? " is-record" : ""}`} key={`${e.exerciseId}-${i}`}>
@@ -198,14 +218,14 @@ export default function WorkoutDetailModal({
             <div className="detail-sets">
               {sets.length ? (
                 sets.map((s) => (
-                  <SetLine key={s.id} entry={e} set={s} n={s.warmup ? 0 : ++n} best={insight?.best?.setId === s.id} />
+                  <SetLine
+                    key={s.id} entry={e} set={s} n={s.warmup ? 0 : ++n}
+                    best={insight?.best?.setId === s.id} isSource={sourceSetId !== undefined && sourceSetId === s.id}
+                  />
                 ))
               ) : (
-                <span className="detail-sets-empty">Подходы не отмечены</span>
+                <span className="detail-sets-empty">Нет подтверждённых подходов</span>
               )}
-              {droppedStopSets > 0 ? (
-                <span className="detail-sets-empty">Снято по Stop-Set: {droppedStopSets} подх.</span>
-              ) : null}
             </div>
           </article>
         );
@@ -218,7 +238,7 @@ export default function WorkoutDetailModal({
             для проверки старых расчётов и не используется как измерение
             роста.
           </p>
-          {legacyMuscleLoad([detail])
+          {legacyMuscleLoad([{ ...detail, exercises: Array.from(rows, ([entry, sets]) => ({ ...entry, sets })) }])
             .filter((m) => m.total > 0)
             .map((m) => (
               <p key={m.id}>
@@ -235,7 +255,7 @@ export default function WorkoutDetailModal({
       </p>
       <details className="detail-insights">
         <summary>Итоги, мышцы и карточка для сторис</summary>
-        <SessionInsights workout={detail} settings={settings} account={account} allWorkouts={history} />
+        <SessionInsights workout={detail} settings={settings} account={account} allWorkouts={history} readOnly={demo} />
       </details>
       <Suspense fallback={<p className="tiny">Открываем показатели часов…</p>}>
         <AppleHealthPanel workout={detail} readOnly={demo} onSaved={onHealthSaved} />

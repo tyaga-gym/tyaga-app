@@ -6,7 +6,8 @@ type Store = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "lengt
  * офлайн-копия профиля и данных, а также `tyaga-cloud` (токен облачной синхронизации).
  * Настройки оформления, звука и режима зала (`tyaga_theme_accent`, `tyaga_sound_muted`,
  * `tyaga_workout_view_mode`, `tyaga_wake_lock`) личными не считаются и сохраняются при выходе.
- * Cache Storage личного не содержит: туда попадают только файлы оболочки приложения (service worker).
+ * Карточку подходов и её очередь в Cache Storage очищает сервис уведомлений
+ * через CLEAR_REST_SESSION. Это не часть общего кэша оболочки.
  */
 export class DeviceAccountData {
   /** Ключи, у которых после префикса стоит id аккаунта. */
@@ -14,8 +15,8 @@ export class DeviceAccountData {
     "tyaga-draft-account:", "tyaga-bodyweight-sync:", "tyaga-bodyweight-bound:", "tyaga-bodyweight-goal:",
     "tyaga-bodyweight:", "tyaga-last-import:", "tyaga-offline:data:", "tyaga-offline-mutations:", "tyaga-pending-workouts:", "tyaga-deload:", "tyaga-live-finished:",
     "tyaga-nutrition-v5:", "tyaga-nutrition-sync-v5:", "tyaga-nutrition-checkins-v5:", "tyaga-avoid-exercises:", "tyaga-joint-pain-logs-v3:", "tyaga-biomechanics-profile-v1:",
-    "tyaga-dots-sex-v1:", "tyaga-lift-targets-v1:", "tyaga-supplements:", "tyaga-exercise-notes-v1:",
-    "tyaga-gym-inventory-v1:", "tyaga-prefs-sync-v1:", "tyaga-body-measurements-v1:",
+    "tyaga-dots-sex-v1:", "tyaga-lift-targets-v1:", "tyaga-series-goals-v1:", "tyaga-supplements:", "tyaga-exercise-notes-v1:",
+    "tyaga-session-feel-v1:", "tyaga-gym-inventory-v1:", "tyaga-prefs-sync-v1:", "tyaga-body-measurements-v1:", "tyaga-muted-friend-feed:",
   ];
   private static readonly legacyUnscoped = [
     "tyaga-gym-inventory-v1",
@@ -24,6 +25,23 @@ export class DeviceAccountData {
     "tyaga-dots-sex-v1",
     "tyaga-lift-targets-v1",
   ];
+
+  /** Strict boot scan: an unreadable store is not an empty installation. */
+  static installation(store: Pick<Storage, "length" | "key">) {
+    const shared: string[] = [];
+    const owners = new Set<string>();
+    const count = store.length;
+    for (let i = 0; i < count; i++) {
+      const key = store.key(i);
+      if (key === null) throw new Error("Хранилище изменилось во время запуска");
+      const prefix = this.perAccount.find(p => key.startsWith(p));
+      if (prefix) owners.add(key.slice(prefix.length).split(":")[0]);
+      else if (this.legacyUnscoped.includes(key) || key === "tyaga-draft-v1" || key === "tyaga-offline:session" ||
+        key === "tyaga-cloud" || key === "tyaga-cloud-owner-v1" || key.startsWith("tyaga-import-run:")) shared.push(key);
+    }
+    if (store.length !== count) throw new Error("Хранилище изменилось во время запуска");
+    return { shared, owners };
+  }
 
   constructor(private storage: () => Store | null = () => (typeof localStorage === "undefined" ? null : localStorage)) {}
 

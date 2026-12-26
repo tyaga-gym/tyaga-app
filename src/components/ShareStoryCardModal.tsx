@@ -1,13 +1,11 @@
 import { setsWord, workingSets } from "@tyaga-app/core/lib/quantity";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Download, Image as ImageIcon, Share2, Smartphone } from "lucide-react";
-import type { Workout } from "@tyaga-app/core/lib/model";
 import type { AccountProfile } from "@tyaga-app/core/lib/account";
-import { volumeSummary, fmt } from "@tyaga-app/core/lib/model";
+import { fmt, muscleLoad, recordingLabel, recordedLoad, type Workout, type SetEntry, type Muscle } from "@tyaga-app/core/lib/model";
 import { TextFitter } from "@tyaga-app/core/domain/TextFitter";
-import { LivePrDetector } from "@tyaga-app/core/domain/LivePrDetector";
-import { WorkoutPreview } from "@tyaga-app/core/domain/WorkoutPreview";
-import type { Muscle } from "@tyaga-app/core/data/muscles";
+import { sessionResults, type ExerciseResults } from "@tyaga-app/core/domain/ExerciseResults";
+import { achievements, storyRows, workLines, workSummary } from "@tyaga-app/core/domain/SessionOutcome";
 
 const DISPLAY = '"Sofia Sans Condensed", "Arial Narrow", sans-serif';
 const BODY = '"Golos Text", system-ui, sans-serif';
@@ -35,17 +33,38 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
+function setLabel({ spec, entry }: ExerciseResults, set: SetEntry) {
+  if (spec.type === "duration") return `${set.durationSeconds} с`;
+  const load = recordedLoad(entry, set);
+  if (spec.loadMode === "bodyweight" || (spec.loadMode === "added_bodyweight" && !load)) return `${set.reps} повт.`;
+  return `${fmt(load)} ${recordingLabel(entry)} × ${set.reps}`;
+}
+
+/** В подписи рекорда — только его собственное упражнение и подход. В отсутствие
+ * рекорда показываем лучший подход по допустимой оценке, не называя его PR. */
+function highlight(results: ExerciseResults[]) {
+  let strongest: { series: ExerciseResults; set: SetEntry; value: number } | undefined;
+  for (const series of results) {
+    const { labels, best, recordSet } = achievements(series);
+    if (recordSet) return { title: labels[0], name: series.name, value: setLabel(series, recordSet) };
+    if (best && (!strongest || best.value > strongest.value)) strongest = { ...best, series };
+  }
+  if (!strongest) return null;
+  const { series, set, value } = strongest;
+  return { title: "Лучший подход по расчётному 1ПМ", name: series.name, value: `${setLabel(series, set)} · 1ПМ ≈ ${fmt(value)} кг` };
+}
+
 function drawMiniBodyCanvas(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   scale: number,
-  bodyMap: Partial<Record<Muscle, { level: "primary" | "secondary"; intensity: number }>>,
+  bodyMap: ReadonlyMap<Muscle, "primary" | "secondary">,
 ) {
   const fillFor = (m: Muscle) => {
-    const entry = bodyMap[m];
+    const entry = bodyMap.get(m);
     if (!entry) return "rgba(255, 255, 255, 0.12)";
-    if (entry.level === "primary") return "#cafa64";
+    if (entry === "primary") return "#cafa64";
     return "rgba(202, 250, 100, 0.48)";
   };
   const headFill = "rgba(255, 255, 255, 0.16)";
@@ -110,39 +129,37 @@ function drawMiniBodyCanvas(
 export function ShareStoryCardModal({
   workout,
   allWorkouts,
+  timeZone,
   account,
 }: {
   workout: Workout;
   allWorkouts?: Workout[];
+  timeZone?: string;
   account: AccountProfile;
   onClose: () => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [format, setFormat] = useState<"story" | "post">("story");
-  const [downloading, setDownloading] = useState(false);
+  const [exporting, setExporting] = useState<"download" | "share" | null>(null);
+  const [error, setError] = useState(false);
   const [fontsReady, setFontsReady] = useState(false);
 
-  const summary = volumeSummary([workout]);
-  const workingSetsCount = workout.exercises.reduce(
-    (acc, e) => acc + e.sets.filter((s) => !s.warmup && s.done).length,
-    0,
-  );
-
-  // Самый сильный рабочий подход по оценке 1ПМ
-  const bestSet = workout.exercises
-    .flatMap((e) =>
-      e.sets
-        .filter((s) => !s.warmup && s.done && s.weight > 0)
-        .map((s) => ({
-          name: e.displayNameSnapshot || e.exerciseId,
-          weight: s.weight,
-          reps: s.reps,
-          e1rm: Math.round(s.weight * (1 + s.reps / 30)),
-        })),
-    )
-    .sort((a, b) => b.e1rm - a.e1rm)[0];
-
-  const durationMin = Math.max(1, workout.duration || 1);
+  const zone = workout.timeZone ?? timeZone ?? account.timeZone;
+  const { work, rows, result, bodyMap, muscles } = useMemo(() => {
+    const work = workSummary([workout], zone);
+    const rows = storyRows(work);
+    const first = rows[0];
+    const result = highlight(sessionResults(workout, allWorkouts ?? [], zone)) ?? (first && {
+      title: "Рабочая серия", name: first.name, value: `${workingSets(first.count)} · ${first.mark}`,
+    });
+    const zones = muscleLoad([workout], undefined, { timeZone: zone, setKind: "working" });
+    const bodyMap = new Map<Muscle, "primary" | "secondary">();
+    for (const z of zones) if (z.direct || z.indirect) bodyMap.set(z.id, z.direct ? "primary" : "secondary");
+    const muscles = zones.filter(z => z.direct).sort((a, b) => b.direct - a.direct).slice(0, 3).map(z => z.short).join(" · ");
+    return { work, rows, result, bodyMap, muscles };
+  }, [workout, allWorkouts, zone]);
+  const durationMin = Number.isFinite(workout.duration) && workout.duration > 0 ? fmt(workout.duration) : null;
+  const shareText = [workingSets(work.sets), ...workLines(work), durationMin && `${durationMin} мин`].filter(Boolean).join(" • ");
 
   useEffect(() => {
     let live = true;
@@ -167,8 +184,9 @@ export function ShareStoryCardModal({
       return ctx.measureText(text).width;
     });
 
+    const story = format === "story";
     const width = 1080;
-    const height = format === "story" ? 1920 : 1350;
+    const height = story ? 1920 : 1350;
     const inner = width - 160;
     canvas.width = width;
     canvas.height = height;
@@ -233,19 +251,28 @@ export function ShareStoryCardModal({
     ctx.font = font(800, titleSize, DISPLAY);
     ctx.fillText(fitter.ellipsize(titleText, inner, font(800, titleSize, DISPLAY)), 80, 215 + titleSize * 0.95);
 
+    const counts = [
+      work.reps && `${fmt(work.reps)} повт.${work.perSide ? " по записи" : ""}`,
+      work.seconds && `${fmt(work.seconds)} с на время`,
+    ].filter(Boolean).join(" · ");
     ctx.fillStyle = "#cafa64";
     ctx.font = font(700, 28);
-    ctx.fillText("Силовая тренировка завершена", 80, 215 + titleSize * 0.95 + 56);
+    const caption = counts ? `Рабочие подходы · ${counts}` : "Нет выполненных рабочих подходов";
+    ctx.fillText(caption, 80, 215 + titleSize * 0.95 + 52, inner);
 
-    // Три крупные метрики
-    const cardY = 440;
+    // Не выдаём отсутствие тоннажа (вес тела, время, тренажёр) за нулевую нагрузку.
+    const cardY = story ? 440 : 393;
     const cardW = 280;
     const cardH = 220;
     const gap = (inner - cardW * 3) / 2;
+    const primary = work.kg > 0 ? { val: fmt(work.kg), unit: "кг", label: "Тоннаж · своб. веса" }
+      : work.reps ? { val: fmt(work.reps), unit: "повт.", label: "Сумма повторов" }
+      : work.seconds ? { val: fmt(work.seconds), unit: "с", label: "На время" }
+      : { val: "—", unit: "", label: "Повторы" };
     const metrics = [
-      { val: `${fmt(summary.total)}`, unit: "кг", label: "Тоннаж", accent: "#cafa64" },
-      { val: `${durationMin}`, unit: "мин", label: "Время", accent: "#ffffff" },
-      { val: `${workingSetsCount}`, unit: setsWord(workingSetsCount), label: "Рабочий объём", accent: "#58c0ff" },
+      { ...primary, accent: "#cafa64" },
+      { val: durationMin ?? "—", unit: durationMin ? "мин" : "не указано", label: "Время", accent: "#ffffff" },
+      { val: String(work.sets), unit: setsWord(work.sets), label: "Рабочий объём", accent: "#58c0ff" },
     ];
     metrics.forEach((m, i) => {
       const cx = 80 + i * (cardW + gap);
@@ -260,87 +287,61 @@ export function ShareStoryCardModal({
       ctx.fillStyle = m.accent;
       const valueSize = fitter.fitSize(m.val, cardW - 40, 92, 48, (size) => font(800, size, DISPLAY));
       ctx.font = font(800, valueSize, DISPLAY);
-      ctx.fillText(m.val, cx + cardW / 2, cardY + 108);
+      ctx.fillText(m.val, cx + cardW / 2, cardY + 108, cardW - 40);
 
       ctx.fillStyle = "#a4af9e";
       ctx.font = font(600, 24);
-      ctx.fillText(m.unit, cx + cardW / 2, cardY + 148);
+      ctx.fillText(m.unit, cx + cardW / 2, cardY + 148, cardW - 32);
 
-      ctx.fillStyle = "#768271";
+      ctx.fillStyle = "#a4af9e";
       ctx.font = font(600, 22);
-      ctx.fillText(m.label, cx + cardW / 2, cardY + 188);
+      ctx.fillText(m.label, cx + cardW / 2, cardY + 188, cardW - 32);
     });
 
-    // Главный результат + силуэт мышц и PR
-    const preview = WorkoutPreview.analyze(workout, allWorkouts ?? [], workout.date, workout.timeZone, {
-      accountId: account.id,
-      bodyMassKg: account.bodyMassKg,
-    });
-    const prDetector = allWorkouts?.length ? new LivePrDetector(allWorkouts, workout.id) : null;
-    const prHitsCount = prDetector
-      ? workout.exercises.filter((ex) => prDetector.bestPrSetId(ex) !== null).length
-      : 0;
-
-    if (bestSet || preview.muscles.length > 0) {
-      const prY = 700;
+    const panelY = cardY + cardH + (story ? 44 : 27);
+    if (result) {
       ctx.fillStyle = "rgba(202, 250, 100, 0.08)";
       ctx.strokeStyle = "rgba(202, 250, 100, 0.36)";
       ctx.lineWidth = 2;
-      roundRect(ctx, 80, prY, inner, 210, 24);
+      roundRect(ctx, 80, panelY, inner, 210, 24);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = "#cafa64";
-      roundRect(ctx, 80, prY, 10, 210, 5);
+      roundRect(ctx, 80, panelY, 10, 210, 5);
       ctx.fill();
-
-      // Силуэт мышц справа внутри блока
-      drawMiniBodyCanvas(ctx, width - 80 - 210, prY + 20, 1.08, preview.bodyMap);
-
-      const copyMaxW = inner - 270;
+      if (bodyMap.size) drawMiniBodyCanvas(ctx, width - 80 - 210, panelY + 22, 1.08, bodyMap);
+      const copyMaxW = inner - (bodyMap.size ? 270 : 76);
       ctx.textAlign = "left";
-      ctx.fillStyle = "#cafa64";
       ctx.font = font(700, 25);
-      const tag = prHitsCount > 0 ? `НОВЫЙ PR (${prHitsCount}) · ЛУЧШИЙ ПОДХОД` : "ЛУЧШИЙ ПОДХОД";
-      ctx.fillText(tag, 118, prY + 54);
+      ctx.fillText(result.title.toUpperCase(), 118, panelY + 52, copyMaxW);
 
-      if (bestSet) {
-        ctx.fillStyle = "#ffffff";
-        const result = `${bestSet.name}: ${bestSet.weight} кг × ${bestSet.reps}`;
-        const resultSize = fitter.fitSize(result, copyMaxW, 42, 26, (size) => font(700, size, BODY));
-        ctx.font = font(700, resultSize, BODY);
-        ctx.fillText(fitter.ellipsize(result, copyMaxW, font(700, resultSize, BODY)), 118, prY + 114);
-      }
-
-      ctx.fillStyle = "#a4af9e";
-      ctx.font = font(600, 24);
-      const muscleNames = preview.muscles
-        .filter((m) => m.role === "primary")
-        .slice(0, 3)
-        .map((m) => m.name)
-        .join(" · ");
-      const funLine = [muscleNames, preview.tonnageComparison].filter(Boolean).join("  •  ");
-      if (funLine) {
-        ctx.fillText(fitter.ellipsize(funLine, copyMaxW, font(600, 24)), 118, prY + 168);
-      }
+      // Величина всегда на отдельной строке: даже у длинного названия она не теряется.
+      ctx.fillStyle = "#ffffff";
+      const nameSize = fitter.fitSize(result.name, copyMaxW, 42, 28, size => font(700, size));
+      ctx.font = font(700, nameSize);
+      ctx.fillText(fitter.ellipsize(result.name, copyMaxW, ctx.font), 118, panelY + 112);
+      ctx.fillStyle = "#d8e2d4";
+      ctx.font = font(600, 32);
+      ctx.fillText(result.value, 118, panelY + 169, copyMaxW);
     }
 
-    // Выполненные упражнения: название режем по месту, чтобы не налезало на вес
-    const exY = 970;
-    // Упражнение без единого выполненного подхода на карточку не попадает
-    const shown = workout.exercises
-      .filter((e) => e.sets.some((s) => !s.warmup && s.done))
-      .slice(0, format === "story" ? 6 : 4);
+    // В формате 4:5 последняя из четырёх строк заканчивается на y=1201, до подписи.
+    const exY = panelY + 210 + (story ? 85 : 55);
+    const shown = rows.slice(0, story ? 8 : 4);
     if (shown.length) {
       ctx.textAlign = "left";
       ctx.fillStyle = "#a4af9e";
       ctx.font = font(700, 26);
-      ctx.fillText("Упражнения", 80, exY);
+      const heading = rows.length > shown.length ? `Упражнения · ${shown.length} из ${rows.length}` : "Упражнения";
+      ctx.fillText(heading, 80, exY);
+      const room = inner - ctx.measureText(heading).width - 24;
+      ctx.textAlign = "right";
+      ctx.font = font(600, 24);
+      if (muscles) ctx.fillText(fitter.ellipsize(muscles, room, ctx.font), width - 80, exY);
     }
     shown.forEach((e, idx) => {
-      const ey = exY + 60 + idx * 75;
-      const doneSets = e.sets.filter((s) => !s.warmup && s.done);
-      const topWeight = Math.max(...doneSets.map((s) => s.weight), 0);
+      const ey = exY + 60 + idx * (story ? 90 : 72);
 
       ctx.fillStyle = "rgba(255, 255, 255, 0.03)";
       roundRect(ctx, 80, ey - 40, inner, 60, 14);
@@ -351,84 +352,75 @@ export function ShareStoryCardModal({
       ctx.font = font(700, 26, MONO);
       ctx.fillText(String(idx + 1).padStart(2, "0"), 105, ey);
 
-      // Правая часть: «N подх.» и вес; левая — название в оставшемся месте
+      // Резервируем место для двух числовых колонок до подгонки имени.
       ctx.textAlign = "right";
       ctx.fillStyle = "#cafa64";
       ctx.font = font(700, 30);
-      const weightText = `${topWeight} кг`;
-      ctx.fillText(weightText, width - 110, ey);
-      const weightWidth = ctx.measureText(weightText).width;
+      const markWidth = Math.min(ctx.measureText(e.mark).width, 360);
+      ctx.fillText(e.mark, width - 110, ey, 360);
 
       ctx.fillStyle = "#a4af9e";
       ctx.font = font(600, 24);
-      const setsText = `${doneSets.length} подх.`;
-      ctx.fillText(setsText, width - 110 - weightWidth - 28, ey);
+      const setsText = `${e.count} подх.`;
+      ctx.fillText(setsText, width - 110 - markWidth - 28, ey);
       const setsWidth = ctx.measureText(setsText).width;
 
       ctx.textAlign = "left";
       ctx.fillStyle = "#ffffff";
       ctx.font = font(600, 30);
-      const room = width - 110 - weightWidth - 28 - setsWidth - 24 - 170;
-      ctx.fillText(fitter.ellipsize(e.displayNameSnapshot || e.exerciseId, room, font(600, 30)), 170, ey);
+      const room = width - 110 - markWidth - 28 - setsWidth - 24 - 170;
+      ctx.fillText(fitter.ellipsize(e.name, room, ctx.font), 170, ey);
     });
 
-    // Подпись
     ctx.textAlign = "center";
-    ctx.fillStyle = "#5f6b5c";
+    ctx.fillStyle = "#a4af9e";
     ctx.font = font(600, 24);
-    ctx.fillText("Тяга · силовой журнал", width / 2, height - 100);
-  }, [workout, allWorkouts, account.displayName, account.bodyMassKg, account.id, format, fontsReady, summary.total, durationMin, workingSetsCount, bestSet]);
+    ctx.fillText("Тяга · силовой журнал", width / 2, height - (story ? 100 : 78));
+  }, [workout, account.displayName, format, fontsReady, work, rows, result, bodyMap, muscles, durationMin]);
 
-  const handleDownload = () => {
+  const exportCard = async (action: "download" | "share") => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    setDownloading(true);
-
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        setDownloading(false);
-        return;
+    if (!canvas || exporting || !fontsReady) return;
+    setError(false);
+    setExporting(action);
+    try {
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
+      if (!blob) { setError(true); return; }
+      const name = `tyaga-${workout.date}-${format}.png`;
+      if (action === "share" && typeof navigator.canShare === "function" && typeof navigator.share === "function") {
+        const file = new File([blob], name, { type: "image/png" });
+        const data = { files: [file], title: `Тренировка в Тяге: ${workout.name}`, text: shareText };
+        if (navigator.canShare(data)) {
+          await navigator.share(data);
+          return;
+        }
       }
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `tyaga-${workout.date}-${format}.png`;
-      a.click();
-      URL.revokeObjectURL(url);
-      setDownloading(false);
-    }, "image/png");
-  };
-
-  const handleShare = async () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    canvas.toBlob(async (blob) => {
-      if (!blob) return;
-
-      const file = new File([blob], `tyaga-${workout.date}.png`, { type: "image/png" });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: `Тренировка в Тяге: ${workout.name}`,
-            text: `Тоннаж: ${fmt(summary.total)} кг • ${workingSets(workingSetsCount)}`,
-          });
-        } catch {
-          // человек закрыл окно «Поделиться»
-        }
-      } else {
-        handleDownload();
+      try {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.click();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
-    }, "image/png");
+    } catch (reason) {
+      if (!(reason instanceof DOMException && reason.name === "AbortError")) setError(true);
+    } finally {
+      setExporting(null);
+    }
   };
+  const busy = exporting !== null;
+  const actionStyle = { flex: "1 1 11rem", minWidth: 0, whiteSpace: "normal", overflowWrap: "anywhere" } as const;
+  const pillStyle = { ...actionStyle, minHeight: 44, justifyContent: "center", flex: "1 1 auto" };
 
   return (
     <div className="story-card-modal-content">
-      <div className="story-format-pills">
+      <div className="story-format-pills" style={{ maxWidth: "100%", flexWrap: "wrap", gap: 8 }}>
         <button
           type="button"
+          style={pillStyle}
+          disabled={busy}
           className={`format-pill ${format === "story" ? "active" : ""}`}
           aria-pressed={format === "story"}
           onClick={() => setFormat("story")}
@@ -437,6 +429,8 @@ export function ShareStoryCardModal({
         </button>
         <button
           type="button"
+          style={pillStyle}
+          disabled={busy}
           className={`format-pill ${format === "post" ? "active" : ""}`}
           aria-pressed={format === "post"}
           onClick={() => setFormat("post")}
@@ -446,20 +440,24 @@ export function ShareStoryCardModal({
       </div>
 
       <div className="story-canvas-preview-wrap">
-        <canvas ref={canvasRef} className={`story-render-canvas ${format}`} role="img" aria-label="Предпросмотр карточки тренировки" />
+        <canvas ref={canvasRef} className={`story-render-canvas ${format}`} role="img" aria-label="Предпросмотр карточки тренировки"
+          aria-description={result ? `${shareText}. ${result.title}: ${result.name}, ${result.value}` : shareText} />
       </div>
 
-      <div className="story-card-actions">
-        <button type="button" className="button primary story-action-btn" onClick={handleShare} disabled={!fontsReady}>
-          <Share2 size={18} />
+      <div className="story-card-actions" style={{ flexWrap: "wrap" }}>
+        <button type="button" className="button primary story-action-btn" style={actionStyle}
+          onClick={() => void exportCard("share")} disabled={busy || !fontsReady}>
+          <Share2 size={18} aria-hidden="true" />
           <span>Поделиться карточкой</span>
         </button>
 
-        <button type="button" className="button secondary story-action-btn" onClick={handleDownload} disabled={downloading || !fontsReady}>
-          <Download size={18} />
-          <span>{downloading ? "Сохраняем…" : "Скачать PNG"}</span>
+        <button type="button" className="button secondary story-action-btn" style={actionStyle}
+          onClick={() => void exportCard("download")} disabled={busy || !fontsReady}>
+          <Download size={18} aria-hidden="true" />
+          <span>{exporting === "download" ? "Сохраняем…" : "Скачать PNG"}</span>
         </button>
       </div>
+      {error && <p role="alert">Не удалось отправить или сохранить карточку. Попробуй скачать PNG ещё раз.</p>}
     </div>
   );
 }

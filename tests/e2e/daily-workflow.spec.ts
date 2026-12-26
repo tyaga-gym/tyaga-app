@@ -378,7 +378,8 @@ test("profile and new bodyweight sets share the weighing journal; complete expor
     .click();
   const file = await download;
   const backup = JSON.parse(await readFile((await file.path())!, "utf8"));
-  expect(backup.version).toBe(5);
+  expect(backup.version).toBe(6);
+  expect(backup.sha256).toMatch(/^[a-f0-9]{64}$/);
   expect(backup.machines).toBeInstanceOf(Array);
   expect(backup.workouts[0].exercises[0].bodyMassKg).toBe(74.5);
   expect(backup.bodyweight.entries.at(-1).weightKg).toBe(75);
@@ -634,6 +635,9 @@ test("Android notification controls are opt-in and a native action restores the 
       ...command,
       type: "extend",
       id: "extend-30",
+      // RestTimerReceiver.extend links the tap to this exact previous alarm.
+      previousUntil: command.until,
+      previousDeadlines: [command.until],
       until: command.until + 30000,
     };
     t.notify();

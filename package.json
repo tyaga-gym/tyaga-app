@@ -19,6 +19,7 @@
     "check:deps": "node scripts/check-deps.mjs",
     "test": "tsx --test tests/*.test.ts",
     "test:e2e": "playwright test",
+    "test:device": "playwright test --config playwright.device.config.ts",
     "test:e2e:visual": "TYAGA_PLAYWRIGHT_MODE=visual playwright test tests/e2e/design.spec.ts tests/e2e/visual-extra.spec.ts"
   },
   "dependencies": {

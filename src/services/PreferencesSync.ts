@@ -19,6 +19,7 @@ function hasAnyLocalContent(p: UserPreferencesPayload): boolean {
     p.supplements.stack.length > 0 ||
     Object.keys(p.supplements.logs).length > 0 ||
     Object.keys(p.liftTargets).length > 0 ||
+    !!p.seriesGoals?.length ||
     p.dotsSex !== "male" ||
     p.longLevers ||
     p.biacromialCm !== null ||
@@ -41,7 +42,7 @@ export class PreferencesSync {
 
   constructor(
     private readonly accountId: string,
-    private readonly client: Pick<ApiClient, "request"> = cloudAwareClient(),
+    private readonly client: Pick<ApiClient, "request"> = cloudAwareClient(accountId),
     private readonly adapter?: StorageLike | null,
   ) {
     this.metaKey = `tyaga-prefs-sync-v1:${accountId}`;
@@ -98,12 +99,9 @@ export class PreferencesSync {
         accountId: this.accountId,
         preferences,
       });
-      if (
-        res.accountId === this.accountId &&
-        PreferencesSync.writeSeq.get(this.accountId) === seq
-      ) {
-        this.writeMeta({ pending: false, updatedAt: res.updatedAt });
-      }
+      if (res.accountId !== this.accountId || PreferencesSync.writeSeq.get(this.accountId) !== seq)
+        return { ok: false, updatedAt: null };
+      this.writeMeta({ pending: false, updatedAt: res.updatedAt });
       return { ok: true, updatedAt: res.updatedAt };
     } catch {
       return { ok: false, updatedAt: null };
