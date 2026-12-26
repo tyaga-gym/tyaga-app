@@ -14,7 +14,6 @@ import {
   Pin,
   Plus,
   RotateCcw,
-  ShieldAlert,
   StickyNote,
   Trash2,
   TrendingUp,
@@ -26,15 +25,8 @@ import { DeloadEngine, type DeloadMode } from "@tyaga-app/core/domain/DeloadEngi
 import { detectExerciseEquipment } from "@tyaga-app/core/domain/ExerciseAlternatives";
 import { ExerciseCardSummary } from "@tyaga-app/core/domain/ExerciseCardSummary";
 import { ExerciseNotesStore } from "@tyaga-app/core/domain/ExerciseNotesStore";
-import { ExerciseSwap } from "@tyaga-app/core/domain/ExerciseSwap";
 import { ExecutionIdentity } from "@tyaga-app/core/domain/ExecutionIdentity";
 import { GymInventoryStore } from "@tyaga-app/core/domain/GymInventory";
-import {
-  JointGuardEngine,
-  JointPainStore,
-  OPTIONAL_WARMUP_PROTOCOLS,
-  STANDARD_GYM_INVENTORY_ADAPTER,
-} from "@tyaga-app/core/domain/JointGuardEngine";
 import { LaidDupPlan, type LaidDayPlan } from "@tyaga-app/core/domain/LaidDupPlan";
 import { LaidV2Log } from "@tyaga-app/core/domain/LaidV2Log";
 import { toProgressionInventory } from "@tyaga-app/core/domain/ProgressionEngine";
@@ -48,9 +40,7 @@ import type { Draft } from "@tyaga-app/core/lib/draft";
 import {
   MUSCLES,
   entryName,
-  exerciseById,
   exerciseForEntry,
-  fmt,
   recordsLoadedPlates,
   type Exercise,
   type SetEntry,
@@ -74,6 +64,7 @@ type Props = {
   exerciseIndex: number;
   orderControl?: ReactNode;
   seriesGoal?: ReactNode;
+  jointNotice?: ReactNode;
   draft: Draft;
   workout: Workout;
   settings: Settings;
@@ -148,6 +139,7 @@ export function WorkoutExerciseCard({
   exerciseIndex: ei,
   orderControl,
   seriesGoal,
+  jointNotice,
   draft,
   workout: w,
   settings,
@@ -598,110 +590,11 @@ export function WorkoutExerciseCard({
             ) : null}
 
             {(() => {
-              const cue = BiomechanicsProfileStore.techniqueCue(exercise, biomechanicsProfile);
+              const cue = BiomechanicsProfileStore.workoutCue(exercise, biomechanicsProfile, we);
               return cue ? <p className="lever-cue">{cue}</p> : null;
             })()}
 
-            {(() => {
-              const painLogs = JointPainStore.read(undefined, Date.now(), accountId);
-              if (!painLogs.length) return null;
-              const jg = new JointGuardEngine();
-              const longLevers = biomechanicsProfile.longLevers;
-              const nowMs = Date.now();
-              const safety = jg.evaluateExerciseSafety(we.exerciseId, painLogs, longLevers, nowMs);
-              if (safety.action === "allow") return null;
-              const sourceWeight =
-                we.sets.find((s) => !s.warmup && s.weight > 0)?.weight ?? before?.working?.[0]?.weight ?? 0;
-              const swaps =
-                safety.action === "swap_recommended" || safety.action === "block_swap_required"
-                  ? jg.recommendSwap(
-                      we.exerciseId,
-                      sourceWeight,
-                      painLogs,
-                      longLevers,
-                      nowMs,
-                      STANDARD_GYM_INVENTORY_ADAPTER,
-                      2,
-                    )
-                  : [];
-              const warmup = safety.optionalWarmupProtocol
-                ? OPTIONAL_WARMUP_PROTOCOLS[safety.optionalWarmupProtocol]
-                : null;
-              return (
-                <div className={`wv-jg-banner is-${safety.action}`} role="status">
-                  <div className="wv-jg-top">
-                    <ShieldAlert size={15} aria-hidden="true" />
-                    <strong>
-                      {safety.action === "block_swap_required"
-                        ? "Защита суставов: нужна безопасная замена"
-                        : safety.action === "swap_recommended"
-                          ? "Защита суставов: лучше заменить движение"
-                          : `Защита суставов: ×${Math.round(safety.loadMultiplier * 100)}% веса · темп ${safety.tempoPrescription ?? "3-1-1-0"} · RIR ${safety.targetRirFloor ?? 2}+`}
-                    </strong>
-                  </div>
-                  {warmup ? (
-                    <span className="wv-jg-warmup">
-                      Разминка: {warmup.title} ({warmup.prescription})
-                    </span>
-                  ) : null}
-                  {!readOnly && swaps.length > 0 ? (
-                    <div className="wv-jg-swaps">
-                      {swaps.map((sw) => {
-                        const targetEx = exerciseById(sw.targetExerciseId);
-                        if (!targetEx) return null;
-                        return (
-                          <button
-                            key={sw.targetExerciseId}
-                            type="button"
-                            className="wv-jg-swap-btn"
-                            onClick={() => {
-                              const oldEx = exerciseForEntry(we);
-                              const oldSpec = oldEx?.recording;
-                              const swapped = ExerciseSwap.sets(
-                                we.sets,
-                                oldSpec?.loadMode,
-                                oldSpec?.type,
-                                targetEx,
-                                [],
-                                oldEx,
-                              );
-                              const targetMode = targetEx.recording.loadMode;
-                              const nextSets = swapped.sets.map((s) => {
-                                if (s.done || s.warmup) return s;
-                                if (targetMode === "bodyweight") return { ...s, weight: 0 };
-                                if (targetMode === "assisted_bodyweight") {
-                                  return {
-                                    ...s,
-                                    weight: 0,
-                                    assistanceKg:
-                                      oldSpec?.loadMode === "assisted_bodyweight" && sw.estimatedWorkingWeightKg > 0
-                                        ? sw.estimatedWorkingWeightKg
-                                        : (s.assistanceKg ?? 0),
-                                  };
-                                }
-                                return sw.estimatedWorkingWeightKg > 0
-                                  ? { ...s, weight: sw.estimatedWorkingWeightKg }
-                                  : s;
-                              });
-                              const renamed = ExerciseSwap.rename(we, targetEx);
-                              onSetWorkout({
-                                ...w,
-                                exercises: w.exercises.map((item, idx) =>
-                                  idx === ei ? { ...ExerciseSwap.entry(renamed, swapped.carried), sets: nextSets } : item,
-                                ),
-                              });
-                            }}
-                          >
-                            Заменить → {targetEx.name}
-                            {sw.estimatedWorkingWeightKg > 0 ? ` (${fmt(sw.estimatedWorkingWeightKg)} кг)` : ""}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : null}
-                </div>
-              );
-            })()}
+            {jointNotice}
 
             {renderDdpGoalLine(we, exercise, before, isLaidTopLift)}
             {renderIntraAutoregBar(we, ei, exercise, before, isLaidTopLift)}

@@ -71,6 +71,7 @@ import Modal from "./Modal";
 import WorkoutGym from "./WorkoutGym";
 import WorkoutPhaseBanner from "./WorkoutPhaseBanner";
 import { WorkoutExerciseCard } from "./workout/WorkoutExerciseCard";
+import { WorkoutJointGuard, WorkoutPainAlert } from "./workout/WorkoutJointGuard";
 import { WorkoutGymExtras } from "./workout/WorkoutGymExtras";
 import { WorkoutHeader } from "./workout/WorkoutHeader";
 import { WorkoutAutoDuration } from "./workout/WorkoutLiveClock";
@@ -585,6 +586,18 @@ export default function WorkoutView({
     isPeriodicDeload && !DeloadEngine.isDeloadName(w.name) ? (activeRoutine?.cycle?.deloadRir ?? 4) : null;
 
   const setWorkout = (workout: Workout) => update({ ...draft, workout });
+  const jointNow = Date.now();
+  const jointLogs = liveSession ? JointPainStore.read(undefined, jointNow, accountId) : [];
+  const excludedSwaps = new Set([...avoidedIds, ...w.exercises.map(entry => entry.exerciseId)]);
+  const jointNotice = (entry: WorkoutExercise, index: number) => !jointLogs.length ? null : (
+    <WorkoutJointGuard entry={entry} logs={jointLogs} now={jointNow} longLevers={biomechanicsProfile.longLevers}
+      excluded={excludedSwaps}
+      onReplace={readOnly || saving ? undefined : replacement => {
+        if (!canEdit() || w.exercises[index] !== entry) return;
+        setWorkout({ ...w, exercises: w.exercises.map((item, i) => i === index ? replacement : item) });
+        if (gymMode) selectGymSet(replacement.sets[0].id);
+      }} />
+  );
   const patchExercise = (ei: number, patch: Partial<WorkoutExercise>) =>
     setWorkout({
       ...w,
@@ -1578,6 +1591,7 @@ export default function WorkoutView({
         onToast={onToast}
       />
 
+      {jointLogs.length > 0 && <WorkoutPainAlert logs={jointLogs} now={jointNow} />}
       {notificationError && (
         <p className="inline-error" role="alert">
           {notificationError}. Таймер на экране продолжает работать.
@@ -1720,9 +1734,11 @@ export default function WorkoutView({
             renderOrder={renderOrder}
             onSelect={selectGymSet}
             editor={({ entry, exerciseIndex, setIndex }) => renderSet(entry, exerciseIndex, setIndex, true)}
-            headerExtra={({ entry, exerciseIndex }) => (
+            headerExtra={({ entry, exerciseIndex, set }) => (
               <WorkoutGymExtras
                 entry={entry}
+                selectedSet={set}
+                jointNotice={jointNotice(entry, exerciseIndex)}
                 exerciseIndex={exerciseIndex}
                 readOnly={readOnly}
                 accountId={accountId}
@@ -1759,6 +1775,7 @@ export default function WorkoutView({
               exerciseIndex={ei}
               orderControl={renderOrder(ei)}
               seriesGoal={<LiveSeriesGoal rows={liveGoals} sets={we.sets} />}
+              jointNotice={jointNotice(we, ei)}
               draft={draft}
               workout={w}
               settings={settings}

@@ -56,6 +56,7 @@ export default function BiomechanicalAgentPanel({
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AgentResolveResponse | null>(null);
   const [applied, setApplied] = useState(false);
+  const [baseDescriptor, setBaseDescriptor] = useState<AgentResolveResponse["descriptor"]>();
   const [execOverride, setExecOverride] = useState<ExecutionProfileV4>({});
 
   const agent = useMemo(() => new BiomechanicalMuscleAgent(), []);
@@ -81,6 +82,7 @@ export default function BiomechanicalAgentPanel({
         machineBrandHint: brandHint.trim() || undefined,
         longLevers,
       });
+      setBaseDescriptor(res.descriptor);
       setResult(res);
     } finally {
       setBusy(false);
@@ -97,9 +99,12 @@ export default function BiomechanicalAgentPanel({
       verification: refined.verification,
       confidence: Math.min(0.95, Math.max(result.confidence, 0.86)),
       clarifyingQuestions: result.clarifyingQuestions.filter(
-        (q) => !q.chips.some((c) => c.id === chip.id),
+        (q) => !q.chips.some((c) => c.id === chip.id) &&
+          !(q.param === "shoulderPlaneDeg" && chip.id === "pull-high"),
       ),
     };
+    setBaseDescriptor(next.descriptor);
+    setExecOverride({});
     setResult(next);
     setApplied(false);
     // Асинхронная фиксация персонализации (не блокирует UI)
@@ -121,7 +126,7 @@ export default function BiomechanicalAgentPanel({
     const merged: ExecutionProfileV4 = { ...execOverride, ...patch };
     setExecOverride(merged);
     setApplied(false);
-    const nextDesc = KinematicMuscleSolver.applyExecutionProfile(result.descriptor, patch);
+    const nextDesc = KinematicMuscleSolver.applyExecutionProfile(baseDescriptor ?? result.descriptor, merged);
     const refined = agent.applyClarifyingChip(nextDesc, { id: "live-exec", label: "live" });
     setResult({
       ...result,
@@ -170,10 +175,7 @@ export default function BiomechanicalAgentPanel({
     result &&
     ((result.descriptor.actions.shoulder_horizontal_adduction ?? 0) >= 0.4 ||
       (result.descriptor.actions.shoulder_flexion ?? 0) >= 0.65);
-  const isRow =
-    result &&
-    ((result.descriptor.actions.shoulder_extension_sagittal ?? 0) >= 0.4 ||
-      (result.descriptor.actions.scapular_retraction ?? 0) >= 0.4);
+  const isRow = result && KinematicMuscleSolver.isHorizontalRow(result.descriptor);
   const isLegPressOrSquat =
     result &&
     (result.descriptor.actions.knee_extension ?? 0) >= 0.6 &&
@@ -366,14 +368,14 @@ export default function BiomechanicalAgentPanel({
                     <button
                       type="button"
                       className={`bma-exec-chip${result.descriptor.geometry.shoulderPlaneDeg <= 30 ? " is-active" : ""}`}
-                      onClick={() => applyLiveExecution({ grip: "narrow neutral tucked 15°" })}
+                      onClick={() => applyLiveExecution({ shoulderPlaneDeg: 15 })}
                     >
                       Локти 15° к поясу (широчайшие)
                     </button>
                     <button
                       type="button"
                       className={`bma-exec-chip${result.descriptor.geometry.shoulderPlaneDeg >= 60 ? " is-active" : ""}`}
-                      onClick={() => applyLiveExecution({ grip: "wide pronated flared 75°" })}
+                      onClick={() => applyLiveExecution({ shoulderPlaneDeg: 75 })}
                     >
                       Локти 75° к груди (верх спины)
                     </button>

@@ -1,4 +1,4 @@
-import { Suspense, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { Suspense, useId, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { Download, Dumbbell, RotateCcw, Shield, Sparkles } from "lucide-react";
 import { AVOID_REASON_LABELS, ExerciseAvoidStore } from "@tyaga-app/core/domain/SubstitutionPolicy";
 import {
@@ -163,23 +163,36 @@ function GymInventorySettings() {
 }
 
 function BiomechanicsProfileSettings({ accountId }: { accountId: string }) {
+  const hintId = useId();
+  const errorId = useId();
   const [profile, setProfile] = useState<BiomechanicsProfile>(() => BiomechanicsProfileStore.read(undefined, accountId));
-  const [shoulderInput, setShoulderInput] = useState(() =>
-    profile.biacromialCm !== null ? String(profile.biacromialCm) : "",
-  );
-  const grip = BiomechanicsProfileStore.optimalBenchGripCm(profile.biacromialCm);
+  const savedInput = profile.biacromialCm === null ? "" : String(profile.biacromialCm).replace(".", ",");
+  const [shoulderInput, setShoulderInput] = useState(savedInput);
+  const [invalid, setInvalid] = useState(false);
+  const [writeFailed, setWriteFailed] = useState(false);
+  const [status, setStatus] = useState("");
+  const grip = BiomechanicsProfileStore.flatBenchGripReferenceCm(profile.biacromialCm);
 
-  const toggleLongLevers = (checked: boolean) => {
-    setProfile((prev) => BiomechanicsProfileStore.save({ ...prev, longLevers: checked }, undefined, accountId));
+  const persist = (patch: Partial<BiomechanicsProfile>) => {
+    const next = BiomechanicsProfileStore.trySave({ ...BiomechanicsProfileStore.read(undefined, accountId), ...patch }, undefined, accountId);
+    setWriteFailed(!next);
+    setStatus("");
+    if (next) setProfile(next);
+    return next;
   };
 
-  const updateShoulder = (raw: string) => {
-    setShoulderInput(raw);
-    const cleaned = raw.trim().replace(",", ".");
-    const parsed = cleaned === "" ? null : Number(cleaned);
-    if (parsed === null || (Number.isFinite(parsed) && parsed >= 30 && parsed <= 60)) {
-      setProfile((prev) => BiomechanicsProfileStore.save({ ...prev, biacromialCm: parsed }, undefined, accountId));
+  const saveShoulder = () => {
+    const raw = shoulderInput.trim();
+    const value = raw === "" ? null : Number(raw.replace(",", "."));
+    if (value !== null && (!/^\d{2}(?:[.,]\d)?$/.test(raw) || value < 30 || value > 60)) {
+      setInvalid(true);
+      return;
     }
+    const next = persist({ biacromialCm: value });
+    if (!next) return;
+    setShoulderInput(next.biacromialCm === null ? "" : String(next.biacromialCm).replace(".", ","));
+    setInvalid(false);
+    setStatus(value === null ? "Ширина плеч удалена." : "Ширина плеч сохранена.");
   };
 
   return (
@@ -188,35 +201,47 @@ function BiomechanicsProfileSettings({ accountId }: { accountId: string }) {
         <input
           type="checkbox"
           checked={profile.longLevers}
-          onChange={(e) => toggleLongLevers(e.target.checked)}
+          onChange={(e) => persist({ longLevers: e.target.checked })}
         />
         <span>
-          <b>Длинные рычаги (высокий рост / эктоморф)</b>
-          <small>
-            Показывает короткую 1-строчную подсказку по технике в базовых упражнениях (хват, углы, пауза в растяжении).
-          </small>
+          <b>Учитывать длинные конечности</b>
+          <small>Меняет подсказки по технике и оценку нагрузки. Один только рост не определяет пропорции тела.</small>
         </span>
       </label>
+      {writeFailed && <p className="tiny" role="alert">Не удалось сохранить настройку на устройстве. Повтори попытку.</p>}
       {profile.longLevers ? (
         <div className="settings-inventory-row">
           <label>
-            Ширина плеч по акромионам, см (опционально)
+            Ширина плеч между костными выступами, см (необязательно)
             <input
-              type="number"
-              min="30"
-              max="60"
-              step="0.5"
+              type="text"
               inputMode="decimal"
-              placeholder="Например, 40"
+              placeholder="Например, 40,5"
               value={shoulderInput}
-              onChange={(e) => updateShoulder(e.target.value)}
+              aria-invalid={invalid || undefined}
+              aria-describedby={invalid ? `${errorId} ${hintId}` : hintId}
+              onChange={(e) => {
+                setShoulderInput(e.target.value);
+                setInvalid(false);
+                setWriteFailed(false);
+                setStatus("");
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                if (shoulderInput !== savedInput) saveShoulder();
+              }}
             />
           </label>
-          <small className="tiny">
-            {grip
-              ? `Оптимальный хват в жиме лёжа (1,4–1,5×): ${grip.min}–${grip.max} см между указательными пальцами.`
-              : "Если указать ширину плеч (30–60 см), рассчитаю безопасный хват для жима лёжа в см."}
-          </small>
+          <small className="tiny" id={hintId}>30–60 см, до одной цифры после запятой. Чтобы удалить замер, сохрани пустое поле.</small>
+          {invalid && <p className="tiny" id={errorId} role="alert">Укажи число от 30 до 60, например 40,5.</p>}
+          <button type="button" className="button secondary" onClick={saveShoulder} disabled={shoulderInput === savedInput}>
+            Сохранить ширину плеч
+          </button>
+          {status && <p className="tiny" role="status">{status}</p>}
+          {grip !== null && <small className="tiny">
+            По сохранённому замеру: ориентир хвата для жима на горизонтальной скамье около {grip} см между руками (1,5× ширины плеч). Это не персональная норма и не гарантия безопасности.
+          </small>}
         </div>
       ) : null}
     </section>
@@ -495,7 +520,7 @@ export function AppModals({
           <button type="button" className="button secondary" onClick={() => setModal("machines")}>
             Мои тренажёры
           </button>
-          <BiomechanicsProfileSettings accountId={account.id} />
+          <BiomechanicsProfileSettings key={account.id} accountId={account.id} />
           <label className="settings-safety-toggle">
             <input
               type="checkbox"

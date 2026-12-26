@@ -4,6 +4,7 @@ import { sessionMuscleLoad, withSetRom, type MuscleContribution, type SessionZon
 import { entryName, fmt } from "@tyaga-app/core/lib/model";
 import type { ExecutionProfile, Settings, Workout, WorkoutExercise } from "@tyaga-app/core/lib/types";
 import Modal from "../Modal";
+import { WorkoutSetTechnique } from "./WorkoutSetTechnique";
 
 const romLabels = {
   full: "Полная",
@@ -84,7 +85,7 @@ export function WorkoutMuscleModal({ workout, history, settings, onClose, onEdit
           {load.unmapped > 0 && <p>Без разметки мышц: {load.unmapped}. Эти подходы входят только в общее число.</p>}
           {load.editable.length > 0 && <details className="session-load-rom">
             <summary>Амплитуда по подходам <ChevronDown size={18} aria-hidden="true" /></summary>
-            <p>Выбери амплитуду выполненного подхода. Частичные повторы не участвуют в расчёте 1ПМ.</p>
+            <p>Для частичных повторов укажи положение целевой мышцы, а не высоту снаряда. Если не уверен, выбери «Другая амплитуда». Частичная и другая амплитуда не участвуют в расчёте 1ПМ.</p>
             {load.editable.map(({ entry, set, number }) => (
               <label key={set.id}>
                 {entryName(entry)} · подход {number}
@@ -98,6 +99,7 @@ export function WorkoutMuscleModal({ workout, history, settings, onClose, onEdit
               </label>
             ))}
           </details>}
+          <WorkoutSetTechnique rows={load.editable} onEdit={onEdit} />
           {load.zones.map(zone => <MuscleRow key={zone.id} zone={zone} />)}
           {load.stabilization.length > 0 && <p>Стабилизация отдельно: {load.stabilization.map(m => `${m.name} — ${m.count}`).join(" · ")}. В объём не входит.</p>}
           {load.zones.length > 0 && <details className="session-load-info">

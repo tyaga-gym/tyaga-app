@@ -5,6 +5,7 @@ import SessionInsights from "./SessionInsights";
 import SessionProgress from "./SessionProgress";
 import { AppleHealthPanel } from "./chunks";
 import { DateText } from "@tyaga-app/core/domain/DateText";
+import { recordedTechnique, techniqueNote } from "@tyaga-app/core/domain/SetTechnique";
 import { ExecutionIdentity } from "@tyaga-app/core/domain/ExecutionIdentity";
 import { HistoryInsights, type ExerciseInsight } from "@tyaga-app/core/domain/HistoryInsights";
 import { AnalyticsFacts } from "@tyaga-app/core/domain/AnalyticsFacts";
@@ -66,7 +67,9 @@ function SetLine({ entry, set, n, best, isSource }: {
   const exercise = exerciseForEntry(entry);
   const spec = exercise?.recording;
   const timed = AnalyticsFacts.isTimed(set, exercise);
-  const rom = set.execution?.rom ?? entry.execution?.rom;
+  const execution = ExecutionIdentity.profile(entry, set);
+  const rom = execution?.rom;
+  const technique = !timed && recordedTechnique(exercise, execution);
   return (
     <span
       className={`detail-set${set.warmup ? " is-warmup" : ""}${best ? " is-best" : ""}${isSource ? " is-detector-source" : ""}`}
@@ -93,6 +96,7 @@ function SetLine({ entry, set, n, best, isSource }: {
             </>
           )}
         </b>
+        {technique && <small>{techniqueNote(technique)}</small>}
         {!timed ? (
           <small>RIR {set.rir ?? "—"}</small>
         ) : set.distanceKm !== undefined ? (

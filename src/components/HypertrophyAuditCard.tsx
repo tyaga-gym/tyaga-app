@@ -168,7 +168,7 @@ export default function HypertrophyAuditCard({
       {report.totalSets > 0 && (
         <details className="ha-model" key={`model:${effectiveSource}`}>
           <summary>Оценка по модели <ChevronDown size={16} aria-hidden="true" /></summary>
-          <p>Баллы не измеряют рост мышц, нагрузку на суставы или вероятность травмы. Ориентиры — не обязательные нормы.</p>
+          <p>Баллы не измеряют рост мышц, нагрузку на суставы или вероятность травмы. Для оценки объёма модель учитывает сторону, амплитуду, повторы и запас сил. Число подходов в журнале не меняется.</p>
           <div className="ha-score-grid">
             <div className={`ha-total-box ${scoreTone}`}>
               <span className="ha-total-label">Балл модели</span>
@@ -176,7 +176,7 @@ export default function HypertrophyAuditCard({
                 {fmt(report.totalScore)}
                 <small>/100</small>
               </strong>
-              <span className="ha-total-sub">{report.totalSets} раб. подх.</span>
+              <span className="ha-total-sub">Объём: {fmt(report.totalSets)} усл. ед.</span>
             </div>
 
             <div className="ha-submetrics">
@@ -193,11 +193,14 @@ export default function HypertrophyAuditCard({
               <div className="ha-sub-row">
                 <div className="ha-sub-meta">
                   <span>Доля работы в растяжении по модели</span>
-                  <b>{fmt(report.stretchStimulusShare)}%</b>
+                  <b>{report.unratedStretchSets === report.workingSets ? "Нет данных" : `${fmt(report.stretchStimulusShare)}%`}</b>
                 </div>
-                <div className="ha-bar" aria-hidden="true">
+                {report.unratedStretchSets < report.workingSets && <div className="ha-bar" aria-hidden="true">
                   <span style={{ width: `${Math.min(100, report.stretchStimulusShare)}%` }} />
-                </div>
+                </div>}
+                <small>По отмеченной части движения или профилю упражнения. Длина мышцы не измеряется.
+                  {report.unratedStretchSets > 0 && ` Без оценки: ${fmt(report.unratedStretchSets)} из ${fmt(report.workingSets)}.`}
+                </small>
               </div>
 
               <div className="ha-sub-row">

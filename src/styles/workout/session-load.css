@@ -78,5 +78,8 @@
   .session-load-rom summary, .session-load-info summary { color: var(--accent); font-weight: 600; }
   .session-load-rom label { margin-top: .75rem; gap: .25rem; }
   .session-load-rom select { min-width: 0; width: 100%; min-height: 44px; font-size: 1rem; }
+  .session-technique-row { padding-block: .8rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  .session-technique-row:first-of-type { margin-top: .75rem; }
+  .session-technique-row small { display: block; margin-top: .5rem; color: var(--text-soft); }
   .session-load-info p + p { margin-top: .7rem; }
 }

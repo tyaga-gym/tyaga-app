@@ -14,6 +14,7 @@ test("Мышцы: прямые и косвенные подходы, реаль�
   const modal = page.getByRole("dialog", { name: "Нагрузка по мышцам" });
   const chest = modal.locator(".session-load-row").filter({ has: page.getByText("Грудь", { exact: true }) });
   const tri = modal.locator(".session-load-row").filter({ has: page.getByText("Трицепс", { exact: true }) });
+  await expect(page.getByRole("button", { name: `Отметить выполненным: ${bench}, подход 1`, exact: true })).toBeVisible();
   await trigger.tap();
   await expect(modal).toContainText("Рабочие подходы: 0 из 6");
   await expect(chest).toContainText("Прямые: 0 из 3");

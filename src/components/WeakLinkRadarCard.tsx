@@ -31,7 +31,7 @@ const exclusionLabel: Record<EvidenceExclusion, string> = {
   time: "записи на время",
   highReps: "больше 15 повторений",
   unknownUnits: "неизвестны единицы старой записи",
-  partialRom: "указана частичная амплитуда",
+  partialRom: "указана частичная или другая амплитуда",
   oneSide: "не подтверждены обе стороны с повторами на сторону",
   invalidWeight: "в записи нет допустимого веса",
   invalidReps: "в записи нет допустимого числа повторов",

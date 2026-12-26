@@ -77,12 +77,12 @@ export default function JointGuardCard({ accountId, onLogsChange }: Props) {
           <div className="jg-head-copy">
             <strong>
               {activeCount === 0
-                ? "Суставы · всё чисто"
+                ? "Суставы · нет активных отметок боли"
                 : `Защита суставов · зон под контролем: ${activeCount}`}
             </strong>
             <small>
               {activeCount === 0
-                ? "Если что-то ноет — отметь зону для безопасных замен в тренировке"
+                ? "Отметь зону дискомфорта, чтобы видеть предупреждения в тренировке"
                 : JOINT_ZONES.filter((z) => active[z] > 0)
                     .map((z) => `${JOINT_ZONE_LABELS[z]} (${active[z] === 3 ? "острая" : active[z] === 2 ? "4–5/10" : "1–3/10"})`)
                     .join(" · ")}
@@ -102,7 +102,7 @@ export default function JointGuardCard({ accountId, onLogsChange }: Props) {
             <div className="jg-red-banner" role="alert">
               <AlertTriangle size={15} aria-hidden="true" />
               <span>
-                Красная зона: нагрузка на проблемный сегмент заблокирована. При ночной, отдающей или острой боли рекомендуется очный осмотр спортивного врача.
+                Останови нагрузку на болезненную зону. При сильной, острой, ночной или отдающей боли обратись к врачу.
               </span>
             </div>
           ) : null}
@@ -132,7 +132,7 @@ export default function JointGuardCard({ accountId, onLogsChange }: Props) {
             })}
           </div>
 
-          {warmupHints.length > 0 ? (
+          {!hasRedFlag && warmupHints.length > 0 ? (
             <div className="jg-warmup-list">
               {warmupHints.map((proto) => (
                 <div className="jg-warmup-chip" key={proto.id}>

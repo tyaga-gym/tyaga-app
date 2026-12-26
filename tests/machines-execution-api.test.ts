@@ -138,7 +138,7 @@ test("set-level sides, ROM, superset kind and execution survive API and backup r
     done: true,
     performedSides: "left",
     kind: "dropset",
-    execution: { rom: "lengthened_partial" },
+    execution: { rom: "lengthened_partial", elbowPath: "tucked" },
   };
   e.sets = e.sets.slice(0, 2);
   const result = await call<{ workout: Workout }>(
@@ -155,6 +155,8 @@ test("set-level sides, ROM, superset kind and execution survive API and backup r
   assert.equal(restored.sets[1].performedSides, "left");
   assert.equal(restored.sets[1].kind, "dropset");
   assert.equal(restored.sets[1].execution?.rom, "lengthened_partial");
+  assert.equal(restored.sets[1].execution?.elbowPath, "tucked");
+  assert.equal(restored.sets[0].execution?.elbowPath, undefined);
   assert.equal(volumeSummary(data.data.workouts).total, 600);
   const exported = JournalBackup.create(
     data.data.workouts,
@@ -180,6 +182,7 @@ test("set-level sides, ROM, superset kind and execution survive API and backup r
   assert.equal(copied.sets[1].performedSides, "left");
   assert.equal(copied.execution?.grip, "нейтральный");
   assert.equal(copied.sets[1].kind, "dropset");
+  assert.deepEqual(copied.sets[1].execution, { rom: "lengthened_partial", elbowPath: "tucked" });
   assert.equal(copied.supersetId, "ss-1");
 });
 

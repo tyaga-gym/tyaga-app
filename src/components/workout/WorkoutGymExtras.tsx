@@ -21,6 +21,8 @@ import {
 
 type Props = {
   entry: WorkoutExercise;
+  selectedSet: SetEntry;
+  jointNotice?: ReactNode;
   exerciseIndex: number;
   readOnly: boolean;
   accountId: string;
@@ -60,6 +62,8 @@ type Props = {
 /** Context strip inside Focus/Gym Mode: history, pinned note, biomechanics cue, DUP/DDP guidance, smart warmup. */
 export function WorkoutGymExtras({
   entry,
+  selectedSet,
+  jointNotice,
   exerciseIndex,
   readOnly,
   accountId,
@@ -129,7 +133,7 @@ export function WorkoutGymExtras({
       ? new WarmupPlanner(entry).createForTopSet(inv.barWeightKg)
       : new WarmupPlanner(entry).create()
     : [];
-  const gymCue = exDef ? BiomechanicsProfileStore.techniqueCue(exDef, biomechanicsProfile) : null;
+  const gymCue = BiomechanicsProfileStore.workoutCue(exDef, biomechanicsProfile, entry, selectedSet);
   const gymPinnedNote = (() => {
     void notesRevision;
     return ExerciseNotesStore.get(entry.exerciseId, accountId, entry.machineInstanceId);
@@ -238,6 +242,7 @@ export function WorkoutGymExtras({
         </button>
       ) : null}
 
+      {jointNotice}
       {gymCue ? <p className="lever-cue">{gymCue}</p> : null}
 
       {!readOnly && exDef?.recording.laterality === "unilateral" ? (

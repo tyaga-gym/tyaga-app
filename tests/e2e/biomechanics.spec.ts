@@ -121,12 +121,12 @@ test("volume tool uses a full rolling week and assistance despite the atlas week
     exact: true,
   });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText(/последние 7 дней/)).toBeVisible();
+  await expect(dialog.getByText(/^Скользящее окно: последние 7 дней .*Для сравнения — предыдущие 21 день/)).toBeVisible();
   const biceps = dialog
     .locator(".rp-muscle-item")
     .filter({ hasText: "Сгибатели рук" });
   await expect(biceps.locator(".rp-sets-counter b")).toHaveText("2");
-  await expect(biceps).toContainText("0 прям. + 0,5 × 4 косв. · RIR ≤ 3: 1");
+  await expect(biceps).toContainText("0 прям. + 0,5 × 4 косв.; из них при RIR ≤ 3: 1 экв. подх.");
   await expect(dialog).toContainText("Без RIR: 1 из 4 рабочих подходов");
   const chest = dialog.locator(".rp-muscle-item").filter({ hasText: "Грудь" });
   await expect(chest.locator(".rp-sets-counter b")).toHaveText("0");

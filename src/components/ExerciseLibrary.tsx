@@ -33,6 +33,7 @@ import { matchesSearch } from "@tyaga-app/core/lib/search";
 import { ExerciseSearchRank } from "@tyaga-app/core/domain/ExerciseSearchRank";
 import { quantity } from "@tyaga-app/core/lib/quantity";
 import { exerciseLibraryService, type LibraryPage } from "../services/ExerciseLibraryService";
+import { CHEST_HEADS, DELTOID_HEADS } from "@tyaga-app/core/data/muscles";
 import { MuscleParticipation } from "@tyaga-app/core/domain/MuscleParticipation";
 import { MuscleCoverage } from "@tyaga-app/core/domain/MuscleCoverage";
 import { PersonalExerciseMarking, type Marking } from "@tyaga-app/core/domain/PersonalExerciseMarking";
@@ -53,16 +54,8 @@ const EQUIPMENT_OPTIONS = [
   { value: "bodyweight", label: "Вес тела" },
 ];
 const MUSCLE_HEADS = {
-  chest: [
-    { id: "chest-upper", label: "Верх груди" },
-    { id: "chest-mid", label: "Середина груди" },
-    { id: "chest-lower", label: "Низ груди" },
-  ],
-  shoulders: [
-    { id: "deltoid-anterior", label: "Передняя дельта" },
-    { id: "deltoid-middle", label: "Средняя дельта" },
-    { id: "deltoid-posterior", label: "Задняя дельта" },
-  ],
+  chest: CHEST_HEADS.map(head => ({ id: head.slug, label: head.name })),
+  shoulders: DELTOID_HEADS.map(head => ({ id: head.slug, label: head.name })),
 };
 type CatalogRequest = {
   key: string;
@@ -823,10 +816,12 @@ function LibraryContent({
               const added = selectedIds.includes(e.id);
               const undo = picker && added && undoableIds.includes(e.id) ? onUndoAdd : undefined;
               const isFav = favorites.includes(e.id);
-              const muscleLabels = zones(e)
-                .slice(0, 2)
-                .map((z) => MUSCLES.find((m) => m.id === z)?.short)
-                .filter(Boolean);
+              const roles = e.source || e.custom ? [] : MuscleParticipation.roles(e);
+              const muscleLabels = zones(e).slice(0, 2).map(zone => {
+                const heads = zone === "chest" ? CHEST_HEADS : zone === "shoulders" ? DELTOID_HEADS : [];
+                const primary = heads.filter(head => roles.some(r => r.muscleId === head.id && r.role === "primary"));
+                return primary.length ? primary.map(head => head.name).join(" / ") : MUSCLES.find(m => m.id === zone)?.short;
+              }).filter(Boolean);
 
               return (
                 <article key={e.id} data-exercise-id={e.id} className="exlib-card">
