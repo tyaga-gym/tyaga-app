@@ -80,7 +80,7 @@ test("R05-REQ01: годовой файл Strong — названия узнаю�
   assert.equal(id("Leg Press (Machine)"), "legpress");
   assert.equal(id("Face Pull (Cable)"), "facepull-er");
   assert.equal(id("Calf Raise (Machine)"), "calf-standing-machine");
-  assert.equal(id("Back Extension"), "back-extension");
+  assert.equal(id("Back Extension"), "back-extension-weighted");
   // Контуры: оборудование решает, а не «похоже».
   assert.equal(id("Bench Press (Barbell)"), "bench");
   assert.equal(id("Incline Bench Press (Dumbbell)"), "incline-db");
@@ -369,9 +369,9 @@ test("R05-REQ01: годовой файл на воркере — «Мои» не
     // Машинам из файла поставлена метка, а не ошибка «Укажи тренажёр».
     const press = journal.flatMap((w) => w.exercises).find((e) => e.exerciseId === "legpress");
     assert.equal(press?.equipmentNote, "Из файла (Machine)");
-    // Вес у «только вес тела» не пропал молча: максимум записан в заметку.
-    const back = journal.flatMap((w) => w.exercises).find((e) => e.exerciseId === "back-extension");
-    assert.match(back?.equipmentNote ?? "", /Доп\. вес в файле до 2.5 кг не учтён/);
+    // «Back Extension» с доп. весом 2.5 кг в файле маппится на back-extension-weighted, сохраняя вес.
+    const back = journal.flatMap((w) => w.exercises).find((e) => e.exerciseId === "back-extension-weighted");
+    assert.ok(back && back.sets.some((s) => s.weight > 0), "доп. вес Back Extension сохранён в back-extension-weighted");
   } finally {
     await mf.dispose();
   }

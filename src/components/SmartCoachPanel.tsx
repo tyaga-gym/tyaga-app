@@ -4,7 +4,6 @@ import {
   Activity,
   AlertTriangle,
   ArrowRight,
-  BatteryCharging,
   Brain,
   CheckCircle2,
   ChevronRight,
@@ -58,20 +57,10 @@ const READINESS_STATUS_LABEL = {
   fatigued: "Устала",
 } as const;
 
-function parseMetricPct(metric?: string): number | null {
-  if (!metric) return null;
-  const match = metric.match(/(\d+(?:[.,]\d+)?)\s*%/);
-  if (!match) return null;
-  const num = Number(match[1].replace(",", "."));
-  return Number.isFinite(num) ? Math.max(0, Math.min(100, num)) : null;
-}
-
 function ActionKindIcon({ kind }: { kind: CoachActionV2["kind"] }) {
   switch (kind) {
     case "deload":
       return <ShieldAlert size={16} aria-hidden="true" />;
-    case "readiness":
-      return <BatteryCharging size={16} aria-hidden="true" />;
     case "detraining":
       return <RefreshCw size={16} aria-hidden="true" />;
     case "plateau":
@@ -310,9 +299,7 @@ export default function SmartCoachPanel({
       {v2.actions.length > 0 && (
         <div className="coach-v2-actions-wrap">
           <section className="coach-v2-actions" aria-label="Главные действия">
-            {v2.actions.map((act) => {
-              const recoveryPct = act.kind === "readiness" ? parseMetricPct(act.metric) : null;
-              return (
+            {v2.actions.map((act) => (
                 <article key={act.id} className={`coach-v2-action-card kind-${act.kind}`}>
                   <div className="coach-v2-action-head">
                     <span className="coach-v2-action-title">
@@ -325,18 +312,9 @@ export default function SmartCoachPanel({
                       <span className={`coach-insight-metric kind-${act.kind}`}>{act.metric}</span>
                     )}
                   </div>
-                  {recoveryPct !== null ? (
-                    <div className="coach-action-meter" aria-hidden="true">
-                      <span
-                        className={`coach-action-meter-fill${recoveryPct < 45 ? " is-low" : recoveryPct < 75 ? " is-mid" : " is-ok"}`}
-                        style={{ width: `${Math.max(4, recoveryPct)}%` }}
-                      />
-                    </div>
-                  ) : null}
                   <p>{act.detail}</p>
                 </article>
-              );
-            })}
+              ))}
           </section>
         </div>
       )}

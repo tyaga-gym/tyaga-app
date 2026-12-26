@@ -61,6 +61,8 @@ function AnalysisSection({
 }
 
 const compactPeriod: Record<OverviewPeriod, string> = {
+  "30d": "30 дн",
+  "90d": "90 дн",
   "4w": "4 нед",
   "8w": "8 нед",
   "12w": "12 нед",

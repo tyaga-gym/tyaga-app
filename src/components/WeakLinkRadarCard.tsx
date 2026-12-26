@@ -35,7 +35,9 @@ function RadarSvg({
 }) {
   const n = axes.length;
   const rings = [0.4, 0.7, 1.0];
-  const dataRadii = axes.map((a) => (a.status === "missing" ? MAX_R * 0.14 : (a.score / 100) * MAX_R));
+  const dataRadii = axes.map((a) =>
+    a.status === "missing" || a.score === null ? MAX_R * 0.14 : (a.score / 100) * MAX_R,
+  );
 
   return (
     <svg

@@ -104,9 +104,11 @@ export default function SessionInsights({
   const comparisonCard = comparison ? (
         <section className="session-compare" aria-label="Сравнение с прошлой тренировкой">
           <div className="session-compare-head">
-            <strong>Сегодня vs {DateText.day(comparison.previousDate)}</strong>
+            <strong>
+              Сегодня vs {comparison.previousDate ? DateText.day(comparison.previousDate) : "прошлой"}
+            </strong>
             <span className="session-compare-summary">
-              {comparison.setsDelta !== 0
+              {comparison.setsDelta !== null && comparison.setsDelta !== 0
                 ? `${comparison.setsDelta > 0 ? "+" : ""}${comparison.setsDelta} подх.`
                 : "подходы без изменений"}
               {comparison.volumeDeltaPct !== null

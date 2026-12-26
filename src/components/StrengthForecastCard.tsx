@@ -7,6 +7,8 @@ import {
   type LiftForecast,
 } from "@tyaga-app/core/domain/StrengthForecast";
 import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
+import { BodyweightTracker } from "@tyaga-app/core/domain/BodyweightTracker";
+import { OneRepMaxFormulas } from "@tyaga-app/core/domain/OneRepMaxFormulas";
 import type { BigLiftId } from "@tyaga-app/core/domain/StrengthTotal";
 import { daysBetween } from "@tyaga-app/core/lib/calendar";
 import { DateText } from "@tyaga-app/core/domain/DateText";
@@ -69,14 +71,11 @@ function outlook(lift: LiftForecast): string {
       return (lift.weeklyRateKg ?? 0) < 0
         ? "Темп снижается · без даты"
         : "Без заметного роста · без даты";
-    case "beyond_horizon":
-      return "Больше двух лет · срок ненадёжен";
-    case "stale":
-      return "Обнови результат: прошло больше четырёх недель";
-    case "unstable":
-      return "Результаты слишком разнятся для прогноза";
     default:
-      return "Для прогноза нужны три дня с записями за период от двух недель";
+      if (lift.limitation === "distant") return "Больше года · срок ненадёжен";
+      if (lift.limitation === "stale") return "Обнови результат: прошло больше трёх недель";
+      if (lift.limitation === "unstable") return "Результаты слишком разнятся для прогноза";
+      return "Для прогноза нужны четыре дня с записями за период от двух недель";
   }
 }
 
@@ -198,16 +197,27 @@ export default function StrengthForecastCard({
     return BiomechanicsProfileStore.read(undefined, accountId);
   }, [accountId, bioRev]);
 
+  const weighIns = useMemo(() => {
+    void bioRev;
+    if (!accountId) return [];
+    try {
+      return BodyweightTracker.fromSyncedCache(accountId, timeZone).getEntries();
+    } catch {
+      return [];
+    }
+  }, [accountId, timeZone, bioRev]);
+
   const report = useMemo(
     () =>
       new StrengthForecast(workouts, {
         timeZone,
         today,
         bodyMassKg,
+        weighIns,
         sex,
         longLevers: profile.longLevers,
       }).build(targets),
-    [workouts, timeZone, today, bodyMassKg, sex, profile.longLevers, targets],
+    [workouts, timeZone, today, bodyMassKg, weighIns, sex, profile.longLevers, targets],
   );
 
   const changeSex = (next: BiologicalSex) => {
@@ -228,6 +238,12 @@ export default function StrengthForecastCard({
     "bench";
   const lift = report.lifts[selectedLift];
   const { dots, total } = report;
+  const tier = StrengthForecast.classifyTier(dots.dots);
+  const displayMassKg = dots.mass?.weightKg ?? bodyMassKg ?? null;
+  const allometricTotal =
+    total.countedLifts === 3 && total.totalKg > 0 && displayMassKg
+      ? OneRepMaxFormulas.allometricStrength(total.totalKg, displayMassKg)
+      : null;
   const last = lift.history.at(-1);
   const missing = (["squat", "bench", "deadlift"] as const).filter(
     (id) => !total.lifts[id].e1rmKg,
@@ -271,34 +287,34 @@ export default function StrengthForecastCard({
       </header>
       <div className="sf-board">
         <div className="sf-index">
-          {dots.tier && dots.dots !== null ? (
+          {tier && dots.dots !== null ? (
             <>
               <div className="sf-score">
                 <strong>
                   {fmt(dots.dots)} <small>DOTS</small>
                 </strong>
-                <span>{dots.tier.label}</span>
+                <span>{tier.label}</span>
               </div>
               <div className="sf-scale" aria-hidden="true">
                 <m.div
                   initial={false}
-                  animate={{ scaleX: dots.tier.progress }}
+                  animate={{ scaleX: tier.progress }}
                   transition={{ duration: reduced ? 0 : 0.32 }}
                 />
               </div>
               <div className="sf-boundaries">
-                <span>{dots.tier.minDots}</span>
-                {dots.tier.nextDots !== null ? (
+                <span>{tier.minDots}</span>
+                {tier.nextDots !== null ? (
                   <span>
-                    {dots.tier.nextDots} · {dots.tier.nextLabel}
+                    {tier.nextDots} · {tier.nextLabel}
                   </span>
                 ) : (
                   <span>Верхняя ступень</span>
                 )}
               </div>
-              {dots.tier.dotsToNext !== null && (
+              {tier.dotsToNext !== null && (
                 <p>
-                  До следующего уровня <b>{fmt(dots.tier.dotsToNext)} DOTS</b>
+                  До следующего уровня <b>{fmt(tier.dotsToNext)} DOTS</b>
                 </p>
               )}
             </>
@@ -314,7 +330,7 @@ export default function StrengthForecastCard({
                   .
                 </p>
               )}
-              {dots.bodyMassKg === null && (
+              {dots.mass === null && (
                 <p>Добавь замер в разделе «Вес тела».</p>
               )}
             </div>
@@ -334,8 +350,9 @@ export default function StrengthForecastCard({
           </dl>
           <p>
             Лучшие 1ПМ · <b>{fmt(total.totalKg)} кг</b>
-            {dots.bodyMassKg !== null && ` при весе ${fmt(dots.bodyMassKg)} кг`}
-            {dots.allometricTotal !== null && ` · отн. индекс ${fmt(dots.allometricTotal)}`}
+            {displayMassKg !== null && ` при весе ${fmt(displayMassKg)} кг`}
+            {dots.wilks !== null && ` · Wilks ${fmt(dots.wilks)}`}
+            {allometricTotal !== null && ` · отн. индекс ${fmt(allometricTotal)}`}
           </p>
           <details>
             <summary>Как считается уровень</summary>
@@ -426,8 +443,7 @@ export default function StrengthForecastCard({
                     ` · ${pace.format(lift.weeklyRateKg)} кг/нед.`}
                 </p>
               )}
-              {lift.projectionRateKg !== null &&
-                lift.projectionRateKg !== lift.weeklyRateKg && (
+              {lift.status === "on_track" && lift.weeklyRateKg === 3.5 && (
                   <p>Для прогноза темп ограничен до +3,5 кг/нед.</p>
                 )}
             </div>

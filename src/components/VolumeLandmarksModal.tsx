@@ -118,7 +118,9 @@ export function VolumeLandmarksModal({ workouts, today, mapping, timeZone }: {
               </div>
               <p className="tiny">
                 {fmt(item.directSets)} прям. + 0,5 × {fmt(item.indirectSets)} косв. · RIR ≤ 3: {fmt(item.knownHardSets)}
-                {bioZone && bioZone.effectiveSets > 0 ? ` · стимул: ${fmt(bioZone.effectiveSets)}` : ""}
+                {bioZone && bioZone.effectiveSets !== null && bioZone.effectiveSets > 0
+                  ? ` · стимул: ${fmt(bioZone.effectiveSets)}`
+                  : ""}
               </p>
               <div className="rp-bar-track">
                 <div
