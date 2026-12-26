@@ -848,15 +848,15 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
       setModal(null);
       return;
     }
-    const workout =
-      template ?? makeWorkout(ids, DeloadEngine.regular(workouts), settings.timeZone, true);
+    const startedAt = new Date();
+    const workout = template ? { ...template } : makeWorkout(ids, DeloadEngine.regular(workouts), settings.timeZone, true, startedAt);
     workout.exercises = BodyMass.workout(
       workout,
       workout.exercises.some((e) => e.sets.some((s) => s.laidV2?.plan)) ? weights.massAt(workout.date, null, 30) : weights.massAt(workout.date, account.bodyMassKg),
     ).exercises;
     if (name) workout.name = name;
     AppModals.preload();
-    setDraft({ ...newDraft(workout), ...(retro ? { retro: true } : {}) });
+    setDraft({ ...newDraft(WorkoutInput.proposal(workout), false, startedAt.getTime()), ...(retro ? { retro: true } : {}) });
     setConflict(null);
     setDemo(false);
     setSaveError("");

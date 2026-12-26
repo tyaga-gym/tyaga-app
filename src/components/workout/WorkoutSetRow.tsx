@@ -134,6 +134,7 @@ export function WorkoutSetRow({
   onBumpReps,
   quickControls,
 }: WorkoutSetRowProps) {
+  const [gymActions, setGymActions] = useState(readGymActions);
   const set = entry.sets[si];
   if (set.droppedBy === "stop_set") {
     return (
@@ -232,7 +233,6 @@ export function WorkoutSetRow({
     if (!set.done && (gym || gymSetId === set.id)) onSelectGymSet(next?.set.id ?? set.id);
     return true;
   };
-  const [gymActions, setGymActions] = useState(readGymActions);
   const inventory = toProgressionInventory(GymInventoryStore.read(accountId));
   const weightStep = equipmentStepKg(set.weight || inventory.barbellWeightKg, spec.loadMode, inventory);
   const shift = (field: MissingField, delta: number) => {

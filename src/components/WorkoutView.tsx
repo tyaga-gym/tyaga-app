@@ -1246,15 +1246,11 @@ export default function WorkoutView({
   const bumpWeight = (ei: number, si: number, delta: number) => {
     const s = w.exercises[ei].sets[si];
     const spec = exerciseForEntry(w.exercises[ei])!.recording;
-    if (spec.loadMode === "assisted_bodyweight") {
-      const cur = s.assistanceKg ?? 0;
-      const next = Math.max(0, Math.round((cur + delta) * 10) / 10);
-      changeSet(ei, si, { assistanceKg: next }, true);
-    } else {
-      const cur = s.weight;
-      const next = Math.max(0, Math.round((cur + delta) * 10) / 10);
-      changeSet(ei, si, { weight: next }, true);
-    }
+    const assisted = spec.loadMode === "assisted_bodyweight";
+    const current = assisted ? s.assistanceKg ?? 0 : s.weight;
+    const next = WorkoutInput.shiftLoad(current, delta);
+    if (next !== current) audioHaptics.vibrateLight();
+    changeSet(ei, si, assisted ? { assistanceKg: next } : { weight: next }, true);
   };
 
   const bumpReps = (ei: number, si: number, delta: number) => {
