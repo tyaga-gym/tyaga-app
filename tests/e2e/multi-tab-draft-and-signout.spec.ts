@@ -1068,15 +1068,22 @@ test("R11-QA-06: одновременное «Начать» в двух вкл�
     await expect(start(page)).toBeEnabled();
     await expect(start(tab2)).toBeEnabled();
     try {
-      // DOM click не переводит вкладку на передний план: иначе focus сам перечитает черновик.
-      await Promise.all([page, tab2].map(p => start(p).evaluate((button: HTMLButtonElement) => button.click())));
+      // Доставляем событие на текущую кнопку без перевода вкладки на передний план.
+      await Promise.all([page, tab2].map(p => start(p).dispatchEvent("click")));
     } finally {
       await Promise.all(releases.map(async handle => {
         await handle.evaluate(release => release());
         await handle.dispose();
       }));
     }
-    await page.waitForTimeout(1200);
+    await Promise.all([page, tab2].map(async p => {
+      // На медленной вкладке подписка может принять общий черновик до перехода в редактор.
+      const continueButton = p.getByRole("button", { name: "Продолжить тренировку", exact: true }).first();
+      await expect(editor(p).or(continueButton).first()).toBeVisible();
+      if (!(await editor(p).isVisible())) await continueButton.dispatchEvent("click");
+      await expect(editor(p)).toBeVisible();
+    }));
+    await expect.poll(async () => await follower(page).count() + await follower(tab2).count()).toBe(1);
     const [a, b] = [await follower(page).count(), await follower(tab2).count()];
     const keys = await draftKeys(page);
     const [left, right] = await Promise.all([page, tab2].map(p => editor(p).evaluate((el: HTMLElement) => el.inert)));

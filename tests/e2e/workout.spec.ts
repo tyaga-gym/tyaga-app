@@ -494,16 +494,22 @@ test("warmup-only is blocked and timer completion is announced after restoration
   await expect(
     page.getByRole("button", { name: "Завершить тренировку", exact: true }),
   ).toBeDisabled();
-  await page.evaluate(() => {
+  const startedAt = await page.evaluate(() => Date.now());
+  await page.clock.setFixedTime(new Date(startedAt));
+  await page.evaluate((now) => {
     const key = Object.keys(localStorage).find(k => k.startsWith("tyaga-draft-account:"))!;
     const d = JSON.parse(localStorage.getItem(key)!);
-    d.restUntil = Date.now() + 1200;
+    d.restStartedAt = now;
+    d.restPlannedSec = 90;
+    d.restUntil = now + 90_000;
     localStorage.setItem(key, JSON.stringify(d));
-  });
+  }, startedAt);
   await page.reload();
   await page
     .getByRole("button", { name: "Продолжить тренировку", exact: true })
     .click();
+  await expect(page.getByRole("region", { name: "Таймер отдыха" })).toBeVisible();
+  await page.clock.setFixedTime(new Date(startedAt + 91_000));
   await expect(page.locator('.sr-only[role="status"]')).toHaveText(
     "Отдых завершён",
   );
