@@ -26,6 +26,7 @@ async function setup(page: Page, empty = false) {
     const w = makeWorkout(["bench"], [], "UTC");
     w.date = date;
     w.id = `workout-${i}`;
+    w.createdAt = `${date}T10:00:00.000Z`;
     w.exercises[0].sets[0] = {
       ...w.exercises[0].sets[0],
       done: true,
@@ -297,9 +298,9 @@ test("statistics and strength share volume rules, keyboard navigation and settle
   const summary = page.getByRole("region", { name: "Сводка прогресса" });
   await expect(summary).toBeVisible();
   await expect(summary).toHaveCSS("opacity", "1");
-  await expect(
-    summary.getByText("Тоннаж", { exact: true }).locator(".."),
-  ).toContainText("790 кг");
+  const tonnage = summary.getByText("Тоннаж", { exact: true }).locator("..");
+  await expect(tonnage).toContainText("0,8 т");
+  await expect(tonnage).toContainText("Свободные веса");
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await noOverflow(page);
@@ -320,6 +321,16 @@ test("statistics and strength share volume rules, keyboard navigation and settle
   await expect(page.locator(".progress-chart-readout b")).toContainText(
     "8 повторений",
   );
+  // Сводка округляет до десятых тонны. Проверяем точные слагаемые на графике.
+  const volume = page.getByRole("group", { name: "Метрика графика" }).getByRole("button", { name: "Объём", exact: true });
+  await volume.press("Enter");
+  await expect(volume).toHaveAttribute("aria-pressed", "true");
+  const select = page.getByLabel("Выбрать запись", { exact: true });
+  const value = page.locator(".progress-chart-readout strong");
+  await select.selectOption("workout-0");
+  await expect(value).toContainText("480 кг");
+  await select.selectOption("workout-1");
+  await expect(value).toContainText("310 кг");
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await noOverflow(page);

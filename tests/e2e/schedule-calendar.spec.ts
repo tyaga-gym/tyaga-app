@@ -200,7 +200,7 @@ test("starts the exact occurrence, saves its original date, and shows completed 
   await page.reload();
   await expect(overview(page).getByText("Выполнено", { exact: true })).toBeVisible();
   await expect(startToday(page)).toHaveCount(0);
-  await expect(overview(page).getByRole("button", { name: "Пустая тренировка", exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Другие действия" }).getByRole("button", { name: "Пустая тренировка", exact: true })).toBeVisible();
   await expect(overview(page).getByRole("button", { name: /^Следующая: Вс/ })).toBeVisible();
   await overview(page).getByRole("button", { name: "Посмотреть запись", exact: true }).click();
   await expect(page.getByRole("dialog", { name: PLAN })).toContainText(/70 кг × 8/);

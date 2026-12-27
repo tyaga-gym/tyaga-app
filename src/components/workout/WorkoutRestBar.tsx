@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { m } from "motion/react";
-import { Clock, Pause, Play, X } from "lucide-react";
+import { ChevronDown, Clock, Pause, Play, X } from "lucide-react";
+import type { DraftRestRecommendation } from "@tyaga-app/core/lib/draft";
 import { audioHaptics } from "../../lib/audioHaptics";
 import { WorkoutRestTimer } from "@tyaga-app/core/domain/WorkoutRestTimer";
 import { restChronographState } from "../../features/workout/gymTelemetry";
@@ -18,6 +19,8 @@ export const WorkoutRestBar = memo(function WorkoutRestBar({
   restStartedAt,
   restPlannedSec,
   restSeconds,
+  recommendation,
+  sourceSetId,
   restLabel,
   nextUpLabel,
   isNewExercise = false,
@@ -33,6 +36,8 @@ export const WorkoutRestBar = memo(function WorkoutRestBar({
   restStartedAt?: number | null;
   restPlannedSec?: number | null;
   restSeconds: number;
+  recommendation?: DraftRestRecommendation;
+  sourceSetId?: string;
   restLabel?: string | null;
   nextUpLabel?: string | null;
   isNewExercise?: boolean;
@@ -52,15 +57,29 @@ export const WorkoutRestBar = memo(function WorkoutRestBar({
     announcedTimer.current = null;
     lastTickSecond.current = null;
     if (paused || restUntil === null) return;
-    const sync = () => setNow(Date.now());
-    const id = setInterval(sync, 500);
-    sync();
-    const onVis = () => {
-      if (document.visibilityState === "visible") sync();
-    };
+    const deadline = restUntil;
+    let timer: number | undefined;
+    function sync() {
+      const time = Date.now();
+      setNow(time);
+      // Draw only at changes to the displayed second. Keep an expired
+      // deadline in the draft for the notification's +30 action.
+      const left = deadline - time;
+      if (left > 0) timer = window.setTimeout(sync, left % 1000 || 1000);
+      else if (left > -3601_000) timer = window.setTimeout(sync, 1000 + (left % 1000));
+    }
+    function onVis() {
+      window.clearTimeout(timer);
+      if (document.visibilityState !== "visible") return;
+      // Do not play a second alarm on return from a native notification,
+      // or chime when opening a previously finished rest from history.
+      if (deadline <= Date.now()) announcedTimer.current = deadline;
+      sync();
+    }
+    onVis();
     document.addEventListener("visibilitychange", onVis);
     return () => {
-      clearInterval(id);
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVis);
     };
   }, [paused, restUntil]);
@@ -76,14 +95,14 @@ export const WorkoutRestBar = memo(function WorkoutRestBar({
   const phase = WorkoutRestTimer.phase(timerSlice, now, isNewExercise);
 
   useEffect(() => {
-    const audible = soundEnabled && document.visibilityState === "visible";
+    const visible = document.visibilityState === "visible";
     if (!paused && restUntil !== null && remaining === 0 && announcedTimer.current !== restUntil) {
       announcedTimer.current = restUntil;
       onAnnounce("Отдых завершён");
-      if (audible) audioHaptics.playTimerAlert();
+      if (visible) audioHaptics.playTimerAlert();
     } else if (remaining > 0) {
       onAnnounce("");
-      if (!paused && remaining <= 3 && audible && lastTickSecond.current !== remaining) {
+      if (!paused && remaining <= 3 && visible && soundEnabled && lastTickSecond.current !== remaining) {
         lastTickSecond.current = remaining;
         audioHaptics.playCountdownTick();
       }
@@ -151,6 +170,15 @@ export const WorkoutRestBar = memo(function WorkoutRestBar({
           }}
         />
       </div>
+      {recommendation?.reason && (
+        <details key={sourceSetId} className="rest-advice">
+          <summary>
+            <span>{recommendation.label}</span>
+            <span>Почему?<ChevronDown size={16} aria-hidden="true" /></span>
+          </summary>
+          <p>{recommendation.reason}</p>
+        </details>
+      )}
       <div className="rest-body">
         <div className="rest-dial-wrap">
           <svg className="rest-dial" viewBox="0 0 38 38" width="38" height="38" aria-hidden="true">
@@ -165,11 +193,9 @@ export const WorkoutRestBar = memo(function WorkoutRestBar({
             />
           </svg>
           <div className="rest-copy">
-            <span>
-              {paused
-                ? "Отдых на паузе"
-                : restLabel || "Отдых"}
-            </span>
+            {(paused || !recommendation?.reason) && (
+              <span className="rest-status">{paused ? "Отдых на паузе" : recommendation?.label || restLabel || "Отдых"}</span>
+            )}
             <span className="rest-digits active" aria-live="off">
               {formatWorkoutClock(remaining)}
             </span>

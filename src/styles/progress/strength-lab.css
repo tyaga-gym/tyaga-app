@@ -37,6 +37,336 @@
     color: var(--stabilize);
   }
 
+  .sf-tier-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px;
+    border-radius: var(--r-pill);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    color: var(--accent);
+  }
+
+  .sf-tier-badge.is-kms,
+  .sf-tier-badge.is-elite {
+    background: color-mix(in oklab, #f59e0b 16%, var(--surface-2));
+    border-color: color-mix(in oklab, #f59e0b 48%, var(--line));
+    color: #fbbf24;
+  }
+
+  .sf-tier-badge.is-advanced {
+    background: color-mix(in oklab, #22c55e 15%, var(--surface-2));
+    border-color: color-mix(in oklab, #22c55e 42%, var(--line));
+    color: #4ade80;
+  }
+
+  .sf-tier-bar-wrap {
+    display: grid;
+    gap: 6px;
+  }
+
+  .sf-tier-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .sf-tier-meta b {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sf-tier-track {
+    height: 7px;
+    border-radius: var(--r-pill);
+    background: var(--surface-3);
+    overflow: hidden;
+  }
+
+  .sf-tier-fill {
+    display: block;
+    height: 100%;
+    border-radius: var(--r-pill);
+    background: linear-gradient(90deg, var(--accent) 0%, #f59e0b 100%);
+    transition: width 260ms ease;
+  }
+
+  .sf-dots-empty {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 0.86rem;
+    line-height: 1.4;
+  }
+
+  .sf-lift-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .sf-lift-tab {
+    display: grid;
+    gap: 3px;
+    justify-items: start;
+    padding: 10px 11px;
+    border-radius: 13px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    min-height: 44px;
+    transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+  }
+
+  .sf-lift-tab.is-selected {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+  }
+
+  .sf-lift-tab-name {
+    font-size: 0.76rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .sf-lift-tab-val {
+    font-size: 1.05rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+  }
+
+  .sf-lift-tab-eta {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .sf-lift-tab-eta.is-on_track {
+    color: var(--accent);
+  }
+
+  .sf-lift-tab-eta.is-achieved {
+    color: #4ade80;
+  }
+
+  .sf-lift-tab-eta.is-plateau {
+    color: var(--warn);
+  }
+
+  .sf-detail {
+    display: grid;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--line-soft);
+  }
+
+  .sf-detail-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .sf-target-control {
+    display: grid;
+    gap: 6px;
+  }
+
+  .sf-target-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .sf-target-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sf-detail-top, .sf-detail, .sf-target-control, .sf-eta-summary, .sf-target-stepper {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .sf-target-stepper { flex-wrap: wrap; }
+  .sf-target-label svg { flex: none; }
+  .sf-eta-summary { flex: 1 1 15rem; }
+  .sf-step-btn {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .sf-step-btn:hover {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+  }
+
+  .sf-target-kg {
+    font-size: 1.05rem;
+    min-width: 68px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sf-eta-summary {
+    display: grid;
+    gap: 4px;
+    justify-items: end;
+    text-align: right;
+  }
+
+  .sf-eta-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: var(--r-pill);
+    font-size: 0.8rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sf-eta-pill.is-track {
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    color: var(--accent);
+  }
+
+  .sf-eta-pill.is-achieved {
+    background: color-mix(in oklab, #22c55e 16%, var(--surface-2));
+    border: 1px solid color-mix(in oklab, #22c55e 42%, var(--line));
+    color: #4ade80;
+  }
+
+  .sf-eta-pill.is-plateau {
+    background: color-mix(in oklab, var(--warn) 16%, var(--surface-2));
+    border: 1px solid color-mix(in oklab, var(--warn) 42%, var(--line));
+    color: var(--warn);
+  }
+
+  .sf-eta-pill.is-muted {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+
+  .sf-pace-note {
+    font-size: 0.76rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sf-mini-chart {
+    width: 100%;
+    height: auto;
+    max-height: 130px;
+    display: block;
+    overflow: visible;
+  }
+
+  .sf-target-line {
+    stroke: color-mix(in oklab, #22c55e 65%, var(--muted));
+    stroke-width: 1.2;
+  }
+
+  .sf-hist-line {
+    stroke: var(--text);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .sf-hist-dot {
+    fill: var(--text);
+  }
+
+  .sf-proj-line {
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .sf-proj-dot {
+    fill: var(--accent);
+    stroke: var(--surface);
+    stroke-width: 1.5;
+  }
+
+  .sf-axis-label {
+    fill: var(--muted);
+    font-size: 9.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sf-axis-label.is-target {
+    fill: #4ade80;
+    font-weight: 700;
+  }
+
+  .sf-chart-empty {
+    padding: 16px 12px;
+    border-radius: 10px;
+    border: 1px dashed var(--line);
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .sf-detail-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .sf-forecast-9w {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--text-soft);
+  }
+
+  .sf-forecast-9w b {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sf-open-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
   /* =====================================================================
    * WeakLinkRadarCard (#6: Радар пропорций силы и детектор слабых звеньев)
    * ===================================================================== */

@@ -665,6 +665,16 @@
     border-color: var(--danger);
     background: color-mix(in oklab, var(--danger) 9%, var(--surface));
   }
+  .workout-screen .set-row .set-previous {
+    overflow: visible;
+    font-size: 0.6875rem;
+    white-space: normal;
+  }
+  /* The workout is the width container. A second inline-size container on the
+     flex table can leave its rows without layout after adding a second card. */
+  @container workout (width < 320px) {
+    .workout-screen .sets-table { margin-inline: -10px; }
+  }
 
   /* Completed rows settle into calm inked ledger cells */
   .workout-screen .set-row.done input {
@@ -1001,12 +1011,18 @@
     }
 
     .workout-screen :is(.sets-header, .set-row) {
-      grid-template-columns: 44px minmax(0, 0.9fr) minmax(0, 1.05fr) minmax(0, 0.95fr) minmax(0, 0.85fr) 44px;
+      grid-template-columns: 44px minmax(44px, 0.9fr) minmax(44px, 1.05fr) minmax(44px, 0.95fr) minmax(44px, 0.85fr) 44px;
       gap: 2px;
     }
 
-    .workout-screen .set-previous {
-      min-width: 0;
+    .workout-screen .stepper-weights-group {
+      gap: 2px;
+    }
+
+    .workout-screen .add-set:not(.remove-last) {
+      padding-inline: 6px;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
 
     .workout-screen .autofill-pill-btn.repeat {
@@ -1016,8 +1032,113 @@
     }
   }
 
-  /* At 320px viewport (~288px container), wrap 6 weight steppers cleanly into 2 balanced rows while preserving 1-row at 360px+ */
-  @container workout (max-width: 20rem) {
+  /* Six 44px targets + five 2px gaps need 274px. With the negative margins
+     below 320px, the borders and padding use another 6px of workout width. */
+  @container workout (width < max(280px, calc(16rem + 6px))) {
+    .workout-screen :is(.sets-header, .set-row) {
+      grid-template-columns: 44px minmax(44px, 1.35fr) minmax(44px, 1fr) minmax(44px, 0.8fr) 44px;
+      gap: 3px;
+    }
+    .workout-screen .sets-header > :nth-child(2),
+    .workout-screen .set-row .set-previous:disabled { display: none; }
+    .workout-screen .set-row .set-previous {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      height: auto;
+      overflow-wrap: anywhere;
+    }
+    .workout-screen .set-row .set-previous::before { content: "Прошлый: "; }
+  }
+
+  .workout-screen .workout-order-tools {
+    display: contents;
+  }
+  /* Keep touch scrolling on the entire row except the explicit grip. */
+  .workout-screen .workout-grip {
+    display: grid;
+    place-items: center;
+    min-inline-size: 44px;
+    min-block-size: 48px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text-soft);
+    font: 650 0.75rem/1.1 var(--font-mono);
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .workout-screen .workout-grip:is(:focus-visible, :hover, [aria-expanded="true"], [data-drop], [data-drag]) {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .workout-screen .workout-grip > * { pointer-events: none; }
+  .workout-screen .workout-grip[data-drag] { cursor: grabbing; }
+  .workout-screen [data-exercise-hold] {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .workout-screen :is(.gym-exercise-item, .exercise-card-head):has(.workout-grip[data-drag]) {
+    background: var(--accent-soft);
+    border-radius: 10px;
+  }
+  .exercise-drag-preview {
+    position: fixed;
+    z-index: 55;
+    top: clamp(8px, calc(var(--drag-y) - 72px), calc(100% - 56px));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+    max-width: min(26rem, 92vw);
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: var(--shadow-card);
+    font: 650 0.875rem/1.3 var(--font-body);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .exercise-drag-preview span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .exercise-drag-preview strong {
+    flex: none;
+    font: 700 0.8125rem/1.3 var(--font-mono);
+  }
+  .workout-screen :is(.gym-exercise-item, .exercise-card-head):has(.workout-grip[data-drop="before"]) {
+    box-shadow: 0 -3px var(--accent);
+  }
+  .workout-screen :is(.gym-exercise-item, .exercise-card-head):has(.workout-grip[data-drop="after"]) {
+    box-shadow: 0 3px var(--accent);
+  }
+  .workout-screen :is(.workout-order-picker, .workout-order-undo) {
+    display: flex;
+    grid-column: 1 / -1;
+    order: 1;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    min-block-size: 44px;
+    gap: 4px;
+    font: 600 0.85rem/1.3 var(--font-body);
+  }
+  .workout-screen .workout-order-picker > .icon-button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  /* The card and tray use 36px around six 44px buttons and five 2px gaps. */
+  @container workout (width < 310px) {
     .workout-screen .stepper-weights-group {
       grid-template-columns: repeat(3, minmax(44px, 1fr));
     }

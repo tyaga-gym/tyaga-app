@@ -1,3 +1,4 @@
+export const inputNumber = (n: number) => String(n).replace(".", ",");
 import { exerciseForEntry, fmt, type SetEntry, type WorkoutExercise } from "@tyaga-app/core/lib/model";
 
 export const GYM_MODE_KEY = "tyaga_workout_view_mode";
@@ -36,12 +37,13 @@ export function cycleSetKind(s: SetEntry): { kind: "normal" | "warmup" | "dropse
   return { kind: "normal", warmup: false };
 }
 
+export function workoutViewMode(saved: string | null, touchPhone: boolean) {
+  return saved === "gym" || (saved !== "list" && touchPhone);
+}
 export function savedGymMode(): boolean {
-  try {
-    return localStorage.getItem(GYM_MODE_KEY) === "gym";
-  } catch {
-    return false;
-  }
+  let saved: string | null = null;
+  try { saved = localStorage.getItem(GYM_MODE_KEY); } catch { /* use the device default */ }
+  return workoutViewMode(saved, typeof matchMedia === "function" && matchMedia("(max-width: 700px) and (pointer: coarse)").matches);
 }
 
 export function readWakeLock(): boolean {

@@ -32,6 +32,15 @@ import { PreviousSets } from "@tyaga-app/core/domain/PreviousSets";
 import { ProgressionEngine, toProgressionInventory } from "@tyaga-app/core/domain/ProgressionEngine";
 import type { MissingField } from "@tyaga-app/core/domain/SetCompleteness";
 import { SetPropagation, type SetFollowers } from "@tyaga-app/core/domain/SetPropagation";
+import { WorkoutInput } from "@tyaga-app/core/domain/WorkoutInput";
+import { WorkoutSetRest } from "@tyaga-app/core/domain/WorkoutSetRest";
+import { RestLoadHistory } from "@tyaga-app/core/domain/RestLoadHistory";
+import { liveGoalRows } from "@tyaga-app/core/domain/LiveSeriesGoals";
+import { useSeriesGoals } from "../hooks/useSeriesGoals";
+import { exerciseOrderKey, moveExerciseBlock, undoExerciseMove, type ExerciseMoveUndo } from "@tyaga-app/core/domain/WorkoutOrder";
+import { ExerciseGrip } from "./workout/ExerciseGrip";
+import { WorkoutMuscleModal } from "./workout/WorkoutMuscleModal";
+import { LiveSeriesGoal } from "./workout/LiveSeriesGoal";
 import { SessionTelemetry } from "@tyaga-app/core/domain/SessionTelemetry";
 import { SmartRestPlanner } from "@tyaga-app/core/domain/SmartRestPlanner";
 import { ExerciseAvoidStore, type AvoidReason, type SwapScope } from "@tyaga-app/core/domain/SubstitutionPolicy";
@@ -65,6 +74,7 @@ import Modal from "./Modal";
 import WorkoutGym from "./WorkoutGym";
 import WorkoutPhaseBanner from "./WorkoutPhaseBanner";
 import { WorkoutExerciseCard } from "./workout/WorkoutExerciseCard";
+import { WorkoutJointGuard, WorkoutPainAlert } from "./workout/WorkoutJointGuard";
 import { WorkoutGymExtras } from "./workout/WorkoutGymExtras";
 import { WorkoutHeader } from "./workout/WorkoutHeader";
 import { WorkoutAutoDuration } from "./workout/WorkoutLiveClock";
@@ -89,10 +99,13 @@ export type { Draft } from "@tyaga-app/core/lib/draft";
 type Props = {
   focusRequest?: { exerciseId: string; setId: string; id: string } | null;
   notificationError?: string;
+  onLockSelection?: (id: string | null) => void;
   notificationState?: RestTimerState | null;
   onOpenRestNotifications?: () => void;
   draft: Draft | null;
   update: (draft: Draft) => void;
+  commitSet: (expected: Draft, next: Draft) => "saved" | "stale" | "failed";
+  canEdit: () => boolean;
   settings: Settings;
   history: Workout[];
   readOnly?: boolean;
@@ -131,11 +144,14 @@ type Props = {
 export default function WorkoutView({
   focusRequest,
   notificationError,
+  onLockSelection,
   notificationState,
   onOpenRestNotifications,
   readOnly = false,
   draft,
   update,
+  commitSet,
+  canEdit,
   settings,
   history,
   saving,
@@ -201,6 +217,7 @@ export default function WorkoutView({
     (setId: string | null) => {
       if (!workoutId) return;
       setGymSelection({ workoutId, setId });
+      onLockSelection?.(setId);
       try {
         if (setId) sessionStorage.setItem(gymSelectionKey(workoutId), setId);
         else sessionStorage.removeItem(gymSelectionKey(workoutId));
@@ -208,7 +225,7 @@ export default function WorkoutView({
         /* The in-memory choice still works if storage is blocked. */
       }
     },
-    [workoutId],
+    [workoutId, onLockSelection],
   );
 
   const gymMode = preferGym && !draft?.editing;
@@ -235,7 +252,9 @@ export default function WorkoutView({
   const [dismissedAutoreg, setDismissedAutoreg] = useState<Record<string, boolean>>({});
   const [detrainingAppliedFor, setDetrainingAppliedFor] = useState<string | null>(null);
   const [detrainingDismissedFor, setDetrainingDismissedFor] = useState<string | null>(null);
-  const [smartRestMeta, setSmartRestMeta] = useState<{ seconds: number; label: string } | null>(null);
+  const goals = useSeriesGoals(accountId);
+  const goalWorkout = draft?.workout;
+  const liveGoals = useMemo(() => liveGoalRows(goalWorkout, goals), [goalWorkout, goals]);
   const [idleToast, setIdleToast] = useState<IdleGapToastNotice | null>(null);
   const timingProfile = useMemo(
     () => SessionTelemetry.computeUserTimingProfile(history),
@@ -305,6 +324,15 @@ export default function WorkoutView({
   }, []);
 
   const [soundEnabled, setSoundEnabled] = useState(() => !audioHaptics.isMuted());
+  const [vibrationEnabled, setVibrationEnabled] = useState(() => audioHaptics.isVibrationEnabled());
+  const [muscleWorkoutId, setMuscleWorkoutId] = useState<string>();
+  const [lastMove, setLastMove] = useState<ExerciseMoveUndo | null>(null);
+  const [failedMark, setFailedMark] = useState<string>();
+  useEffect(() => { audioHaptics.setVibrationEnabled(vibrationEnabled); }, [vibrationEnabled]);
+  const restId = draft?.workout.id, restDate = draft?.workout.date, restZone = draft?.workout.timeZone ?? settings.timeZone;
+  const restLoads = useMemo(() => restId && restDate && !draft?.editing
+    ? new RestLoadHistory(history, { id: restId, date: restDate, timeZone: restZone }) : undefined,
+    [history, restId, restDate, restZone, draft?.editing]);
   useEffect(() => {
     audioHaptics.setMuted(!soundEnabled);
   }, [soundEnabled]);
@@ -545,10 +573,21 @@ export default function WorkoutView({
   const w = draft.workout;
   const isLaidV2 =
     activeLaidPeriodization?.version === "v2" || w.exercises.some((entry) => entry.sets.some((set) => !!set.laidV2?.plan));
+  const manualClock = BackdatedWorkout.manualDuration(draft, settings.timeZone);
+  const liveSession = !draft.editing && !manualClock;
   const liveV2 = isLaidV2 && !draft.editing && !draft.retro;
+  const repeatRir = !isLaidV2 && draft.repeatRir === true;
+  const end = draft.lastSetEnd;
+  const previousSet = end && !liveV2 && liveSession && Date.now() - end.at <= 3600_000
+    ? flow.positions.find(({ set }) => set.done && !set.warmup && set.id === end.setId) : undefined;
+  const started = flow.positions.find(({ set }) => !set.done && set.laidV2?.startedAt)?.set;
   const nextV2RestSet = draft.restFocus
     ? flow.positions.find(({ set }) => set.id === draft.restFocus?.setId && !set.done)
     : undefined;
+  const nextStartId = nextV2RestSet?.set.id ?? flow.current(null)?.set.id;
+  const canStart = (entry: WorkoutExercise, set: SetEntry) => (liveSession || liveV2) && !set.done && !set.droppedBy &&
+    (started ? started.id === set.id : liveV2 || (!set.warmup && set.id === nextStartId && !!previousSet &&
+      LaidV2Log.context(previousSet.entry, previousSet.set) === LaidV2Log.context(entry, set)));
 
   const deloadNow: DeloadMode | undefined = DeloadEngine.isDeloadName(w.name)
     ? (deloadMode ?? "volume")
@@ -561,6 +600,18 @@ export default function WorkoutView({
     isPeriodicDeload && !DeloadEngine.isDeloadName(w.name) ? (activeRoutine?.cycle?.deloadRir ?? 4) : null;
 
   const setWorkout = (workout: Workout) => update({ ...draft, workout });
+  const jointNow = Date.now();
+  const jointLogs = liveSession ? JointPainStore.read(undefined, jointNow, accountId) : [];
+  const excludedSwaps = new Set([...avoidedIds, ...w.exercises.map(entry => entry.exerciseId)]);
+  const jointNotice = (entry: WorkoutExercise, index: number) => !jointLogs.length ? null : (
+    <WorkoutJointGuard entry={entry} logs={jointLogs} now={jointNow} longLevers={biomechanicsProfile.longLevers}
+      excluded={excludedSwaps}
+      onReplace={readOnly || saving ? undefined : replacement => {
+        if (!canEdit() || w.exercises[index] !== entry) return;
+        setWorkout({ ...w, exercises: w.exercises.map((item, i) => i === index ? replacement : item) });
+        if (gymMode) selectGymSet(replacement.sets[0].id);
+      }} />
+  );
   const patchExercise = (ei: number, patch: Partial<WorkoutExercise>) =>
     setWorkout({
       ...w,
@@ -1300,143 +1351,68 @@ export default function WorkoutView({
   };
 
   const beginV2Set = (ei: number, si: number) => {
-    if (!liveV2 || readOnly) return;
-    const entry = w.exercises[ei];
-    const set = entry.sets[si];
-    if (
-      set.done ||
-      set.laidV2?.startedAt ||
-      w.exercises.some((e) => e.sets.some((s) => !s.done && s.laidV2?.startedAt))
-    ) {
-      return;
-    }
-    const laidV2 = LaidV2Log.begin(w, entry, set, Date.now());
-    update({
-      ...WorkoutRestTimer.stop(draft),
-      workout: {
-        ...w,
-        exercises: w.exercises.map((e, i) =>
-          i === ei ? { ...e, sets: e.sets.map((s, j) => (j === si ? { ...s, laidV2 } : s)) } : e,
-        ),
-      },
-    });
+    const entry = w.exercises[ei], set = entry.sets[si];
+    if (readOnly || saving || !canEdit() || !canStart(entry, set) || started) return;
+    const now = Date.now();
+    const laidV2 = liveV2 ? LaidV2Log.begin(w, entry, set, now) : end && LaidV2Log.beginAfter(end.at, now);
+    if (!laidV2) return;
+    update({ ...WorkoutRestTimer.stop(draft), resumeSet: { exerciseId: entry.exerciseId, setId: set.id },
+      workout: { ...w, exercises: w.exercises.map((e, i) => i !== ei ? e :
+        { ...e, sets: e.sets.map((row, j) => j === si ? { ...row, laidV2 } : row) }) } });
   };
 
-  const changeSet = (
-    ei: number,
-    si: number,
-    patch: Partial<SetEntry>,
-    propagate = false,
-    rirCopied = false,
-  ) => {
-    if (patch.done && soundEnabled) {
-      audioHaptics.playSetDone();
+  const changeSet = (ei: number, si: number, patch: Partial<SetEntry>, propagate = false, rirCopied = false) => {
+    const targetEx = w.exercises[ei], targetSet = targetEx.sets[si];
+    if (patch.done !== undefined && (readOnly || saving || patch.done === targetSet.done)) return false;
+    const now = Date.now();
+    if (rirCopied && !repeatRir && "rir" in patch) {
+      const { rir: _copiedRir, ...rest } = patch;
+      patch = rest;
     }
-
-    const targetEx = w.exercises[ei];
-    const targetSet = targetEx.sets[si];
-    if (isLaidV2 && ("rir" in patch || "done" in patch)) {
+    if ((isLaidV2 && ("rir" in patch || "done" in patch)) || (targetSet.laidV2 && patch.done !== undefined)) {
       const details = { ...targetSet.laidV2 };
-      if ("rir" in patch) {
+      if (isLaidV2 && "rir" in patch) {
         if (patch.rir != null && !rirCopied) details.rirSource = "explicit";
         else delete details.rirSource;
-        if (rirCopied) patch = { ...patch, rir: null };
       }
-      if (patch.done === true && details.rirSource !== "explicit") patch = { ...patch, rir: null };
-      if (patch.done === true && liveV2) {
-        const now = Date.now();
-        const painLogs = JointPainStore.read(undefined, now, accountId);
-        if (
-          readiness === "worse" ||
-          readiness === "hard" ||
-          (painLogs.length &&
-            new JointGuardEngine().evaluateExerciseSafety(
-              targetEx.exerciseId,
-              painLogs,
-              biomechanicsProfile.longLevers,
-              now,
-            ).action !== "allow")
-        ) {
-          details.suppressed = true;
+      if (isLaidV2 && patch.done === true && details.rirSource !== "explicit") patch = { ...patch, rir: null };
+      if (patch.done === true && (liveSession || liveV2)) {
+        if (liveV2) {
+          const painLogs = JointPainStore.read(undefined, now, accountId);
+          if (readiness === "worse" || readiness === "hard" || painLogs.length && new JointGuardEngine()
+            .evaluateExerciseSafety(targetEx.exerciseId, painLogs, biomechanicsProfile.longLevers, now).action !== "allow") details.suppressed = true;
         }
         details.endedAt = now;
         if (details.startedAt !== undefined && (now < details.startedAt || now - details.startedAt > 10 * 60_000)) {
           delete details.startedAt;
+          if (details.rest?.source === "measured") delete details.rest;
         }
       } else if (patch.done === false) {
-        delete details.startedAt;
-        delete details.endedAt;
-        if (readiness !== "worse" && readiness !== "hard") {
-          const painLogs = JointPainStore.read(undefined, Date.now(), accountId);
-          if (
-            !painLogs.length ||
-            new JointGuardEngine().evaluateExerciseSafety(
-              targetEx.exerciseId,
-              painLogs,
-              biomechanicsProfile.longLevers,
-              Date.now(),
-            ).action === "allow"
-          ) {
-            delete details.suppressed;
-          }
-        }
+        delete details.startedAt; delete details.endedAt; delete details.rest;
+        const painLogs = liveV2 ? JointPainStore.read(undefined, now, accountId) : [];
+        if (!liveV2 || (readiness !== "worse" && readiness !== "hard" && (!painLogs.length || new JointGuardEngine()
+          .evaluateExerciseSafety(targetEx.exerciseId, painLogs, biomechanicsProfile.longLevers, now).action === "allow"))) delete details.suppressed;
       }
-      patch = { ...patch, laidV2: details };
+      patch = { ...patch, laidV2: isLaidV2 || details.startedAt !== undefined ? details : undefined };
     }
-
     const transition = patch.done ? flow.after(targetSet.id) : undefined;
     const next = transition?.position;
-    const isSupersetTransition = transition?.shortTransition === true;
-    const workingIdx = targetEx.sets.slice(0, si).filter((s) => !s.warmup).length;
-    const laidRest =
-      activeLaidPlan && activeLaidPeriodization && !targetSet.warmup
-        ? LaidDupPlan.restSecondsForSet(activeLaidPeriodization.day, targetEx.exerciseId, activeLaidPlan, {
-            isTopSet: workingIdx === 0,
-            reps: targetSet.reps || undefined,
-            substitutions: activeLaidPeriodization.substitutions,
-            deload: inDeload,
-          })
-        : null;
-    const smartRest = new SmartRestPlanner({ fallbackSeconds: restSeconds, inDeload }).recommend(
-      exerciseForEntry(targetEx),
-      targetSet,
-    );
-    const nextTarget = next ? LaidV2Log.target(next.set) : undefined;
-    const isAxialSuperset =
-      isSupersetTransition &&
-      (DeloadEngine.axialLoadMultiplier(exerciseForEntry(targetEx)) >= 1.0 ||
-        (next ? DeloadEngine.axialLoadMultiplier(exerciseForEntry(next.entry)) >= 1.0 : false));
-    const supersetRest = isAxialSuperset ? 45 : 15;
-    const effectiveRest = isSupersetTransition
-      ? supersetRest
-      : (nextTarget?.restSeconds ?? laidRest ?? smartRest.seconds);
-
-    if (patch.done) {
-      setSmartRestMeta({
-        seconds: effectiveRest,
-        label: isSupersetTransition
-          ? `Суперсет · ${SmartRestPlanner.formatShort(effectiveRest)}`
-          : nextTarget || laidRest !== null
-            ? `План DUP · ${SmartRestPlanner.formatShort(effectiveRest)}`
-            : smartRest.label,
-      });
-    }
-
-    const shouldAutoResume =
-      !draft.editing && !draft.manualDuration && draft.restored === true && draft.clock.runningSince === null;
-
-    const now = Date.now();
+    const entry = { ...targetEx, sets: WorkoutInput.edit(targetEx.sets, si, patch, propagate, repeatRir, followersRef.current) };
+    const rest = patch.done && !draft.editing ? WorkoutSetRest.forSet(entry, si, transition?.shortTransition === true, {
+      fallbackSeconds: restSeconds, inDeload, plan: activeLaidPlan, periodization: activeLaidPeriodization,
+      loads: restLoads, exercises: w.exercises, v2: isLaidV2, nextEntry: next?.entry,
+    }, next?.set) : null;
     // Универсальная запись персистентной временной метки на каждом выполненном подходе (Блок 1.2 + Блок 3.1)
-    if (!draft.editing && !manualClock) {
+    if (liveSession) {
       if (patch.done === true) {
         const existingTiming = targetSet.timing;
-        patch = {
-          ...patch,
+        entry.sets[si] = {
+          ...entry.sets[si],
           timing: {
-            startedAtMs: existingTiming?.startedAtMs ?? targetSet.laidV2?.startedAt ?? null,
+            startedAtMs: existingTiming?.startedAtMs ?? patch.laidV2?.startedAt ?? null,
             completedAtMs: now,
             estimatedWorkSec: existingTiming?.estimatedWorkSec ?? 30,
-            plannedRestSec: effectiveRest,
+            plannedRestSec: rest?.seconds ?? restSeconds,
             localRestSec: null,
             systemicRestSec: null,
             effectiveRestSec: null,
@@ -1450,31 +1426,12 @@ export default function WorkoutView({
           },
         };
       } else if (patch.done === false && targetSet.timing) {
-        patch = { ...patch, timing: undefined };
+        entry.sets[si] = { ...entry.sets[si], timing: undefined };
       }
     }
 
-    const rawUpdatedExercises = w.exercises.map((e, i) =>
-      i === ei
-        ? {
-            ...e,
-            sets: propagate
-              ? SetPropagation.apply(
-                  e.sets,
-                  si,
-                  isLaidV2 && "rir" in patch
-                    ? (() => {
-                        const { rir: _rir, ...nonRir } = patch;
-                        return nonRir;
-                      })()
-                    : patch,
-                  followersRef.current,
-                ).map((s, j) => (j === si && isLaidV2 ? { ...s, ...patch } : s))
-              : e.sets.map((s, j) => (j === si ? { ...s, ...patch } : s)),
-          }
-        : e,
-    );
-
+    const rawUpdatedExercises = w.exercises.map((e, i) => i === ei ? entry : e);
+    let notice: IdleGapToastNotice | undefined;
     let finalExercises = rawUpdatedExercises;
     let computedSummary = w.sessionTiming;
     const affectsTelemetry =
@@ -1486,7 +1443,7 @@ export default function WorkoutView({
           "assistanceKg" in patch ||
           "durationSeconds" in patch ||
           "kind" in patch));
-    if (!draft.editing && !manualClock && affectsTelemetry) {
+    if (liveSession && affectsTelemetry) {
       const telemetry = SessionTelemetry.computeSessionTiming(
         { ...w, exercises: rawUpdatedExercises },
         {
@@ -1510,39 +1467,35 @@ export default function WorkoutView({
           (s) => s.beforeSetId === targetSet.id && !s.overriddenByUser && s.classifiedIdleSec >= 60,
         );
         if (updatedSet?.timing && seg) {
-          setIdleToast({
+          notice = {
             setId: targetSet.id,
             totalGapMin: Math.max(1, Math.round(seg.totalGapSec / 60)),
             idleMin: Math.max(1, Math.round(seg.classifiedIdleSec / 60)),
-          });
+          };
         }
       }
     }
 
-    const nextDraft = patch.done
-      ? WorkoutRestTimer.start(
-          draft,
-          effectiveRest,
-          now,
-          next ? { exerciseId: next.entry.exerciseId, setId: next.set.id } : undefined,
-        )
-      : draft;
-
-    update({
-      ...nextDraft,
+    const nextDraft = rest ? WorkoutRestTimer.start(draft, rest.seconds, now,
+      next ? { exerciseId: next.entry.exerciseId, setId: next.set.id } : undefined, targetSet.id, rest)
+      : patch.done === false && draft.restSourceSetId === targetSet.id ? WorkoutRestTimer.stop(draft) : draft;
+    const resume = !draft.editing && !draft.manualDuration && draft.restored && draft.clock.runningSince === null;
+    const edited: Draft = { ...nextDraft,
+      lastSetEnd: patch.done === true ? liveSession && !liveV2 && !targetSet.warmup ? { setId: targetSet.id, at: now } : undefined
+        : patch.done === false && targetSet.id === end?.setId ? undefined : end,
+      resumeSet: patch.done ? nextDraft.restFocus : { exerciseId: targetEx.exerciseId, setId: targetSet.id },
       manualSetEdits: ManualSetEdits.record(draft.manualSetEdits, targetEx.exerciseId, targetSet, patch),
-      ...(shouldAutoResume
-        ? {
-            restored: false,
-            clock: { ...draft.clock, runningSince: now },
-          }
-        : {}),
-      workout: {
-        ...w,
-        exercises: finalExercises,
-        ...(computedSummary ? { sessionTiming: computedSummary } : {}),
-      },
-    });
+      ...(resume ? { restored: false, clock: { ...draft.clock, runningSince: now } } : {}),
+      workout: { ...w, exercises: finalExercises, sessionTiming: computedSummary },
+    };
+    if (patch.done === undefined) update(edited);
+    else {
+      const result = commitSet(draft, edited);
+      if (result !== "saved") { if (result === "failed") setFailedMark(targetSet.id); return false; }
+      setFailedMark(undefined);
+      if (notice) setIdleToast(notice);
+      if (patch.done) audioHaptics.playSetDone();
+    }
     return next;
   };
 
@@ -1588,15 +1541,11 @@ export default function WorkoutView({
   const bumpWeight = (ei: number, si: number, delta: number) => {
     const s = w.exercises[ei].sets[si];
     const spec = exerciseForEntry(w.exercises[ei])!.recording;
-    if (spec.loadMode === "assisted_bodyweight") {
-      const cur = s.assistanceKg ?? 0;
-      const next = Math.max(0, Math.round((cur + delta) * 10) / 10);
-      changeSet(ei, si, { assistanceKg: next }, true);
-    } else {
-      const cur = s.weight;
-      const next = Math.max(0, Math.round((cur + delta) * 10) / 10);
-      changeSet(ei, si, { weight: next }, true);
-    }
+    const assisted = spec.loadMode === "assisted_bodyweight";
+    const current = assisted ? s.assistanceKg ?? 0 : s.weight;
+    const next = WorkoutInput.shiftLoad(current, delta);
+    if (next !== current) audioHaptics.vibrateLight();
+    changeSet(ei, si, assisted ? { assistanceKg: next } : { weight: next }, true);
   };
 
   const bumpReps = (ei: number, si: number, delta: number) => {
@@ -1661,7 +1610,6 @@ export default function WorkoutView({
     );
   };
 
-  const manualClock = BackdatedWorkout.manualDuration(draft, settings.timeZone);
   const toggleSessionClock = () => {
     const now = Date.now();
     const existingPauses = draft.manualPauses ?? [];
@@ -1837,6 +1785,10 @@ export default function WorkoutView({
       hintPrefix={hintPrefix}
       reducedMotion={reducedMotion}
       liveV2={liveV2}
+      showMeasuredStart={!liveV2 && canStart(entry, entry.sets[si])}
+      goal={gym ? <LiveSeriesGoal rows={liveGoals} sets={[entry.sets[si]]} /> : undefined}
+      failedMark={failedMark === entry.sets[si].id}
+      repeatRir={repeatRir}
       nextV2RestSet={nextV2RestSet}
       inDeload={inDeload}
       deloadNow={deloadNow}
@@ -1856,6 +1808,34 @@ export default function WorkoutView({
       quickControls={quickControls}
     />
   );
+
+  const moveBlock = (from: number, to: number) => {
+    if (readOnly || saving || !canEdit()) return;
+    const result = moveExerciseBlock(w.exercises, from, to);
+    if (!result) return;
+    const selected = gymMode ? flow.current(gymSetId) : undefined;
+    if (selected) selectGymSet(selected.set.id);
+    update({ ...draft, workout: { ...w, exercises: result.exercises } });
+    setLastMove(result.undo);
+    setAnnouncement(`${entryName(result.exercises[result.undo.index])}: место ${result.undo.index + 1} из ${result.exercises.length}`);
+    requestAnimationFrame(() => {
+      const grip = document.querySelectorAll<HTMLButtonElement>(".workout-screen .workout-grip")[result.undo.index];
+      grip?.focus({ preventScroll: true });
+      grip?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    });
+  };
+  const orderKey = exerciseOrderKey(w.exercises);
+  const renderOrder = (index: number) => <ExerciseGrip key={orderKey} entries={w.exercises} index={index} onMove={moveBlock}
+    onUndo={lastMove?.order === orderKey && lastMove.index === index ? () => {
+      if (!canEdit()) return;
+      const restored = undoExerciseMove(w.exercises, lastMove);
+      if (restored) update({ ...draft, workout: { ...w, exercises: restored } });
+      setLastMove(null);
+    } : undefined} />;
+  const finish = () => {
+    if (uncheckedEdits.length) setReviewWorkoutId(w.id);
+    else onSave();
+  };
 
   const requestDiscard = () => {
     if (WorkoutDiscard.needsConfirmation(draft)) setShowCancelConfirm(true);
@@ -1905,6 +1885,10 @@ export default function WorkoutView({
         manualClock={manualClock}
         soundEnabled={soundEnabled}
         onToggleSound={() => setSoundEnabled((v) => !v)}
+        vibrationEnabled={vibrationEnabled}
+        onToggleVibration={() => setVibrationEnabled(v => !v)}
+        onToggleRepeatRir={isLaidV2 ? undefined : () => update({ ...draft, repeatRir: !repeatRir })}
+        onOpenMuscles={() => setMuscleWorkoutId(w.id)}
         wakeLockSupported={wakeLock.supported}
         keepAwake={keepAwake}
         onToggleWakeLock={() =>
@@ -1940,10 +1924,7 @@ export default function WorkoutView({
         onToggleClock={toggleSessionClock}
         onMinimize={onMinimize}
         onRequestDiscard={requestDiscard}
-        onSave={() => {
-          if (uncheckedEdits.length) setReviewWorkoutId(w.id);
-          else onSave();
-        }}
+        onSave={finish}
         onSaveAsTemplate={onSaveAsTemplate ? () => void handleSaveAsTemplate() : undefined}
         savingTemplate={savingTemplate}
         notificationState={notificationState}
@@ -1952,15 +1933,19 @@ export default function WorkoutView({
         onToast={onToast}
       />
 
+      {jointLogs.length > 0 && <WorkoutPainAlert logs={jointLogs} now={jointNow} />}
       {notificationError && (
         <p className="inline-error" role="alert">
           {notificationError}. Таймер на экране продолжает работать.
         </p>
       )}
       {error ? (
-        <p className="inline-error" role="alert" ref={errorRef}>
+        <div className="inline-error" role="alert" ref={errorRef}>
           {error}
-        </p>
+          {!readOnly && doneWorking > 0 && <button className="text-button" type="button" disabled={saving} onClick={finish}>
+            Повторить сохранение
+          </button>}
+        </div>
       ) : null}
       {persistence === "failed" ? (
         <div className="inline-error" role="alert">
@@ -2088,11 +2073,14 @@ export default function WorkoutView({
           <WorkoutGym
             flow={flow}
             selected={gymSetId}
+            renderOrder={renderOrder}
             onSelect={selectGymSet}
             editor={({ entry, exerciseIndex, setIndex }) => renderSet(entry, exerciseIndex, setIndex, true)}
             headerExtra={({ entry, exerciseIndex, set }) => (
               <WorkoutGymExtras
                 entry={entry}
+                selectedSet={set}
+                jointNotice={jointNotice(entry, exerciseIndex)}
                 exerciseIndex={exerciseIndex}
                 currentSet={set}
                 readOnly={readOnly}
@@ -2130,6 +2118,9 @@ export default function WorkoutView({
               key={`${we.exerciseId}-${ei}`}
               entry={we}
               exerciseIndex={ei}
+              orderControl={renderOrder(ei)}
+              seriesGoal={<LiveSeriesGoal rows={liveGoals} sets={we.sets} />}
+              jointNotice={jointNotice(we, ei)}
               draft={draft}
               workout={w}
               settings={settings}
@@ -2201,8 +2192,7 @@ export default function WorkoutView({
         dockRef={dockRef}
         draft={draft}
         removalKey={removalKey}
-        restSeconds={smartRestMeta?.seconds ?? restSeconds}
-        restLabel={smartRestMeta?.label}
+        restSeconds={restSeconds}
         nextUpLabel={(() => {
           const nextPos = flow.current(draft.restFocus?.setId ?? gymSetId);
           if (!nextPos || nextPos.set.done) return null;
@@ -2211,6 +2201,10 @@ export default function WorkoutView({
         })()}
         isNewExercise={(() => {
           if (!draft.restFocus?.exerciseId) return false;
+          if (draft.restSourceSetId) {
+            const source = w.exercises.find(ex => ex.sets.some(s => s.id === draft.restSourceSetId));
+            if (source) return source.exerciseId !== draft.restFocus.exerciseId;
+          }
           let latestMs = 0;
           let latestExId: string | null = null;
           for (const ex of w.exercises) {
@@ -2244,6 +2238,8 @@ export default function WorkoutView({
               onOpenRestNotifications?.();
             } else if (next.enabled && next.permission) {
               onToast?.(next.channel === "web-push" ? "Фоновый push подключён" : "Уведомления отдыха включены");
+            } else if (next.channel === "android") {
+              onOpenRestNotifications?.();
             }
           } catch (e) {
             onToast?.(e instanceof Error ? e.message : "Не удалось включить уведомления");
@@ -2259,6 +2255,8 @@ export default function WorkoutView({
         {announcement}
       </span>
 
+      {muscleWorkoutId === w.id && <WorkoutMuscleModal workout={w} history={history} settings={settings} onClose={() => setMuscleWorkoutId(undefined)}
+        onEdit={(entry, sets) => { const i = w.exercises.indexOf(entry); if (i >= 0 && !saving && canEdit()) patchExercise(i, { sets }); }} />}
       {!readOnly && reviewWorkoutId === w.id && (
         <Modal title="Есть неотмеченные подходы" onClose={() => setReviewWorkoutId(null)}>
           <p>Ты менял эти подходы, но не отметил их. В итог тренировки они не войдут.</p>

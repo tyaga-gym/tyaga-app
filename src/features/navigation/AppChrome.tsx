@@ -1,22 +1,18 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { AnimatePresence, LayoutGroup, m } from "motion/react";
 import {
-  BarChart3,
-  CalendarDays,
   Check,
   ChevronRight,
-  Dumbbell,
-  History,
-  House,
-  Moon,
   Pill,
   LayoutGrid,
+  RotateCcw,
+  Moon,
   Sparkles,
   Sun,
   TriangleAlert,
-  Users,
   X,
 } from "lucide-react";
+import { browserTabs, deviceJournal, deviceSections, deviceTabs } from "./journalNavigation";
 import {
   getResolvedColorScheme,
   subscribeColorScheme,
@@ -47,15 +43,6 @@ function Wordmark() {
     <span className="brand-type">Тяга</span>
   </>;
 }
-
-const NAV = [
-  { id: "overview", label: "Сегодня", icon: House },
-  { id: "history", label: "История", icon: History },
-  { id: "progress", label: "Прогресс", icon: BarChart3 },
-  { id: "programs", label: "Программы", icon: CalendarDays },
-  { id: "library", label: "Упражнения", icon: Dumbbell },
-  { id: "friends", label: "Друзья", icon: Users },
-] as const;
 
 function ResumePillClock({ draft, timeZone }: { draft: Draft; timeZone?: string }) {
   const manual = BackdatedWorkout.manualDuration(draft, timeZone);
@@ -90,14 +77,37 @@ export function AppSidebar({
   reduceMotion,
   onNavigate,
   onOpenTools,
+  onStartWorkout,
+  hasDraft,
+  workoutDisabled,
 }: {
   view: ProductView;
   reduceMotion: boolean | null;
   onNavigate: (v: ProductView) => void;
   onOpenTools: () => void;
+  onStartWorkout: () => void;
+  hasDraft?: boolean;
+  workoutDisabled?: boolean;
 }) {
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = nav.current;
+    const shell = bar?.closest<HTMLElement>(".app-shell");
+    if (!deviceJournal || !bar || !shell || typeof ResizeObserver === "undefined") return;
+    // При крупном шрифте подписи переносятся. Нижний отступ нужен и странице, и таймеру.
+    const observer = new ResizeObserver(() => {
+      shell.style.setProperty("--device-nav-height", `${bar.offsetHeight}px`);
+    });
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      shell.style.removeProperty("--device-nav-height");
+    };
+  }, []);
+  const tabs = deviceJournal ? deviceTabs : browserTabs;
+  const active = deviceJournal && deviceSections.some((item) => item.id === view) ? "more" : view;
   return (
-    <m.aside className="sidebar" layoutRoot layoutScroll>
+    <m.aside className={deviceJournal ? "sidebar device-sidebar" : "sidebar"} layoutRoot layoutScroll>
       <div className="sidebar-brand-row">
         <a
           className="brand"
@@ -112,16 +122,23 @@ export function AppSidebar({
         <ThemeToggleButton className="sidebar-theme-toggle" />
       </div>
       <LayoutGroup id="journal-nav">
-        <m.nav aria-label="Основная навигация" layoutScroll>
-          {NAV.map((item) => (
+        <m.nav ref={nav} aria-label="Основная навигация" layoutScroll>
+          {tabs.map((item) => (
             <button
               type="button"
-              className={`nav-item ${view === item.id ? "active" : ""}`}
+              className={`nav-item${active === item.id ? " active" : ""}${item.id === "workout" ? " device-start" : ""}`}
               key={item.id}
-              onClick={() => onNavigate(item.id)}
-              aria-current={view === item.id ? "page" : undefined}
+              disabled={item.id === "workout" && workoutDisabled}
+              onClick={() => {
+                if (item.id === "workout") onStartWorkout();
+                else if (item.id === "more") onOpenTools();
+                else onNavigate(item.id);
+              }}
+              aria-current={active === item.id ? "page" : undefined}
+              aria-description={item.id === "workout" && hasDraft ? "Продолжить начатую тренировку" : undefined}
+              aria-haspopup={item.id === "more" ? "dialog" : undefined}
             >
-              {view === item.id && (
+              {active === item.id && (
                 <m.span
                   className="journal-tab-marker"
                   aria-hidden="true"
@@ -132,36 +149,40 @@ export function AppSidebar({
                   }}
                 />
               )}
-              <item.icon size={20} aria-hidden="true" />
+              {item.id === "workout" && hasDraft
+                ? <RotateCcw size={20} aria-hidden="true" />
+                : <item.icon size={20} aria-hidden="true" />}
               <span>{item.label}</span>
             </button>
           ))}
         </m.nav>
       </LayoutGroup>
-      <div className="sidebar-bottom">
-        <button
-          type="button"
-          className={`nav-item nav-item-ai ${view === "ai_coach" ? "active" : ""}`}
-          aria-current={view === "ai_coach" ? "page" : undefined}
-          onClick={() => onNavigate("ai_coach")}
-        >
-          <Sparkles size={20} aria-hidden="true" />
-          <span>ИИ-коуч</span>
-        </button>
-        <button
-          type="button"
-          className={`nav-item ${view === "supplements" ? "active" : ""}`}
-          aria-current={view === "supplements" ? "page" : undefined}
-          onClick={() => onNavigate("supplements")}
-        >
-          <Pill size={20} aria-hidden="true" />
-          <span>Добавки</span>
-        </button>
-        <button type="button" className="nav-item" onClick={onOpenTools}>
-          <LayoutGrid size={20} aria-hidden="true" />
-          <span>Ещё</span>
-        </button>
-      </div>
+      {!deviceJournal && (
+        <div className="sidebar-bottom">
+          <button
+            type="button"
+            className={`nav-item nav-item-ai ${view === "ai_coach" ? "active" : ""}`}
+            aria-current={view === "ai_coach" ? "page" : undefined}
+            onClick={() => onNavigate("ai_coach")}
+          >
+            <Sparkles size={20} aria-hidden="true" />
+            <span>ИИ-коуч</span>
+          </button>
+          <button
+            type="button"
+            className={`nav-item ${view === "supplements" ? "active" : ""}`}
+            aria-current={view === "supplements" ? "page" : undefined}
+            onClick={() => onNavigate("supplements")}
+          >
+            <Pill size={20} aria-hidden="true" />
+            <span>Добавки</span>
+          </button>
+          <button type="button" className="nav-item" onClick={onOpenTools}>
+            <LayoutGrid size={20} aria-hidden="true" />
+            <span>Ещё</span>
+          </button>
+        </div>
+      )}
     </m.aside>
   );
 }
@@ -203,14 +224,16 @@ export function AppTopbar({
             <span>ИИ</span>
           </button>
           <ThemeToggleButton className="topbar-theme-toggle" />
-          <button
-            type="button"
-            className="button secondary journal-more"
-            aria-haspopup="dialog"
-            onClick={onOpenTools}
-          >
-            <LayoutGrid size={18} aria-hidden="true" /> Ещё
-          </button>
+          {!deviceJournal && (
+            <button
+              type="button"
+              className="button secondary journal-more"
+              aria-haspopup="dialog"
+              onClick={onOpenTools}
+            >
+              <LayoutGrid size={18} aria-hidden="true" /> Ещё
+            </button>
+          )}
           <button
             type="button"
             className="profile-button journal-profile"

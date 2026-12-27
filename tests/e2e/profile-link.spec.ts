@@ -183,9 +183,9 @@ test("Сегодня: фото отдельно от DUP, статус напа�
     extras: true,
     light: false,
   });
-  const workouts = ["2026-10-24", "2026-10-31", "2026-11-07"].map((date, i) =>
+  const workouts = ["2026-10-17", "2026-10-24", "2026-10-31", "2026-11-07"].map((date, i) =>
     doneWorkout("База", date, [
-      ["bench", 80 + 2 * i, 4, 3],
+      ["bench", 78 + 2 * i, 4, 3],
       ["squat", 100, 4, 3],
       ["deadlift-bar", 125 + i, 4, 3],
     ]),
@@ -194,6 +194,14 @@ test("Сегодня: фото отдельно от DUP, статус напа�
   const fixture = await round01Fixture(page, { routines, workouts });
   await (await firstStatus).finished();
   fixture.profile.bodyMassKg = 83;
+  // Для DOTS нужен замер не позднее последнего рекорда, не текущий вес из профиля.
+  const date = "2026-11-07";
+  const updatedAt = date + "T06:00:00.000Z";
+  const key = "weight:" + date;
+  fixture.weights.documents.set(key, {
+    key, revision: 1, mutationId: "dots-weight", updatedAt,
+    value: { id: "weigh-in", date, weightKg: 82, createdAt: Date.parse(updatedAt) },
+  });
   await page.route("**/api/friends?presence=1", (r) =>
     r.fulfill({ json: { serverTime: +NOW, friends: [athlete] } }),
   );
@@ -232,11 +240,11 @@ test("Сегодня: фото отдельно от DUP, статус напа�
   await expect(button(page, "Удалить из друзей")).toBeVisible();
   await nav(page, "Прогресс").click();
   await page
-    .getByText("Разряд DOTS и прогноз целей", { exact: false })
-    .first()
+    .getByText("Тренировочный DOTS и прогноз целей", { exact: true })
     .click();
   const score = page.locator(".sf-score strong");
   await expect(score).toBeVisible();
+  await expect(page.locator(".sf-index")).toContainText("Вес из журнала: 82 кг");
   const male = await score.innerText();
   await button(page, "Женская шкала").click();
   await expect(score).not.toHaveText(male);
@@ -244,7 +252,8 @@ test("Сегодня: фото отдельно от DUP, статус напа�
   await expect(page.locator(".sf-target-stepper strong")).toHaveText(
     "102,5 кг",
   );
-  await expect(page.locator(".sf-summary")).toContainText("нед.");
+  await expect(page.locator(".sf-summary .sf-eta-pill.is-track")).toHaveText(/\d.+ – \d/);
+  await expect(page.locator(".sf-summary")).toContainText("кг/нед.");
   await fits(page);
   await button(page, "Сбросить цель").click();
   await expect(page.locator(".sf-target-stepper strong")).toHaveText("100 кг");

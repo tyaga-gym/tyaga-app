@@ -16,15 +16,22 @@ test("Главная, чистые Инструменты и активная т
   await page.setViewportSize({ width: 1280, height: 900 });
   await round01Fixture(page, { workouts: history });
 
-  // 1. Главная «Сегодня»: компактная раскрывающаяся готовность мышц, силовой тотал, без дублей калькуляторов
-  await expect(page.getByRole("heading", { name: "Готовность мышц", exact: true })).toBeVisible();
+  // 1. Главная «Сегодня»: раскрывающаяся нагрузка из журнала, силовой тотал, быстрые действия
+  await expect(page.getByRole("heading", { name: "Недавняя нагрузка на мышцы", exact: true })).toBeVisible();
   await page.locator(".today-readiness-summary").click();
   await expect(page.locator(".readiness-tile")).toHaveCount(12);
-  await expect(page.locator(".readiness-tile").filter({ hasText: "Грудь" })).toContainText("%");
-  await expect(page.locator(".readiness-tile").filter({ hasText: "Квадрицепс" })).toContainText("%");
-  await expect(page.locator(".readiness-tile").filter({ hasText: "Поясница" })).toContainText("%");
+  for (const muscle of ["Грудь", "Квадрицепс", "Поясница"]) {
+    const tile = page.locator(".readiness-tile").filter({ hasText: muscle });
+    await expect(tile.locator(".readiness-state")).toHaveText(/^\d+(?:,\d+)? усл\. ед\.$/);
+    await expect(tile).toContainText("прямые: 3");
+  }
+  await expect(page.locator(".today-readiness-body")).toContainText("Журнал не измеряет восстановление");
   await expect(page.locator(".today-telemetry-card")).toContainText("Силовой тотал");
-  await expect(page.locator(".today-quick-tools")).toHaveCount(0);
+  const quick = page.locator(".today-quick-tools");
+  await expect(quick.getByRole("button")).toHaveText(["Разминка", "Блины", "1ПМ"]);
+  await quick.getByRole("button", { name: "Блины" }).click();
+  await expect(page.getByRole("dialog", { name: "Калькулятор блинов" })).toBeVisible();
+  await page.keyboard.press("Escape");
 
   if (process.env.SHOTS) {
     await page.screenshot({ path: `${process.env.SHOTS}/today-1280.png`, fullPage: true });

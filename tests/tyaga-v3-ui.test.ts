@@ -32,7 +32,7 @@ test("v3 UI surfaces SessionTiming breakdown in SessionInsights and ProgramRouti
   const enriched = { ...w, exercises: computed.exercises, sessionTiming: computed.summary! };
 
   const insightsHtml = renderToStaticMarkup(
-    createElement(SessionInsights, { workout: enriched, settings: DEFAULT_SETTINGS }),
+    createElement(SessionInsights, { workout: enriched, allWorkouts: [enriched], onStrength: () => {}, settings: DEFAULT_SETTINGS }),
   );
   assert.match(insightsHtml, /Активно/);
   assert.match(insightsHtml, /Работа/);
@@ -51,6 +51,7 @@ test("v3 UI surfaces SessionTiming breakdown in SessionInsights and ProgramRouti
       onCreateProgram: () => {},
       onRepeat: () => {},
       onEdit: () => {},
+      onStrength: () => {},
       onHealthSaved: () => {},
     }),
   );
@@ -127,6 +128,7 @@ test("v3 UI renders UnifiedAthleteState trainingLevel in BodyweightStrengthCard,
       settings: DEFAULT_SETTINGS,
       bodyMassKg: 80,
       onStrength: () => {},
+      onOpenWorkoutSource: () => {},
       onOpenExerciseDetail: () => {},
       openAnalysis: true,
       coach: createElement("div", null, "Умный коуч"),

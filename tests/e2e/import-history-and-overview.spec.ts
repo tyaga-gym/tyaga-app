@@ -300,7 +300,7 @@ test("R05-REQ02: «Мышцы» говорят «не учтено», «Мои»
   await nav(page, "Прогресс").click();
   await page.getByRole("tab", { name: "Мышцы", exact: true }).click();
   // Выбранная неделя (19–25 окт.) сохраняется: возвращаться по неделям заново не нужно.
-  await expect(page.locator(".week-selector")).toContainText("19 окт");
+  await expect(page.locator(".week-selector")).toContainText("19.10–25.10");
   await expect(page.locator(".zones-unmarked")).toHaveCount(0);
   expect(await page.locator(".mv-row-card", { hasText: "Пресс" }).locator(".mv-row-nums").innerText()).toMatch(/^6\s*\/\s*цель\s*8/);
   expect(await overflow(page)).toBeLessThanOrEqual(0);

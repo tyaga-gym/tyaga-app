@@ -140,5 +140,10 @@ test("Intra-session Stop-Set marks dropped future set with droppedBy='stop_set' 
 
   await nav(page, "История").click();
   await page.getByTestId("session-item").filter({ hasText: "Жим Stop-Set" }).click();
-  await expect(page.getByRole("dialog")).toContainText("Снято по Stop-Set: 1 подх.");
+  const exercise = page.getByRole("dialog").locator(".detail-exercise").filter({
+    has: page.getByRole("heading", { name: "Жим штанги лёжа", exact: true }),
+  });
+  await expect(exercise.getByText("Снято по Stop-Set: 1 подх.", { exact: true })).toBeVisible();
+  await expect(exercise.locator(".detail-set.is-warmup")).toHaveCount(1);
+  await expect(exercise.locator(".detail-set:not(.is-warmup)")).toHaveCount(2);
 });

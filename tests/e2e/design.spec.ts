@@ -301,6 +301,13 @@ test("mobile tool dialogs and workout inputs retain their exact set targets", as
   await noOverflow(page);
   await page.setViewportSize({ width: 390, height: 844 });
   const first = page.locator(".exercise-card").first();
+  const settings = page.getByRole("button", { name: "Параметры тренировки", exact: true });
+  await settings.click();
+  const repeat = page.getByRole("menuitemcheckbox", { name: /^Повторять RIR в следующих подходах/ });
+  await expect(repeat).toHaveAttribute("aria-checked", "false");
+  await repeat.click();
+  await expect(repeat).toHaveAttribute("aria-checked", "true");
+  await settings.click();
   const weights = first.locator("input[aria-label$=', вес']");
   await expect(weights.first()).toBeVisible();
   const dock = first.locator(".set-quick-controls-dock");

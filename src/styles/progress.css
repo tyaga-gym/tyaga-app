@@ -8,3 +8,10 @@
 @import "./progress/nutrition-v5.css";
 @import "./progress/anatomy-and-volume.css";
 @import "./progress/journal-overview.css";
+@import "./progress/workspace.css";
+@import "./progress/exercise-changes.css";
+@import "./progress/series-goals.css";
+@import "./progress/progress-calendar.css";
+@import "./progress/personal-trends.css";
+@import "./progress/week-in-review.css";
+@import "./progress/photo-comparison.css";

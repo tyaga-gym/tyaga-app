@@ -107,7 +107,7 @@ test("TrainingVolume.e1rm, StrengthTotal and StrengthForecast share unified vali
   assert.equal(forecast.lifts.squat.currentE1rm, null);
 });
 
-test("StrengthForecast classifies DOTS tier strictly by official raw DOTS even with longLevers", () => {
+test("Тренировочный DOTS использует датированный замер, без надбавок, уровень считается отдельно", () => {
   // Total = 395 kg at 80 kg male -> raw DOTS ~ 269 (< 275 "intermediate"), never inflated by longLevers.
   const workouts = [
     makeDoneWorkout("Тяжёлая база", "2026-11-08", [
@@ -120,12 +120,16 @@ test("StrengthForecast classifies DOTS tier strictly by official raw DOTS even w
     timeZone: "Europe/Saratov",
     today: "2026-11-10",
     bodyMassKg: 80,
-    weighIns: [{ date: "2026-11-08", weightKg: 80 }],
     sex: "male",
     longLevers: true,
+    weighIns: [{ date: "2026-11-08", weightKg: 80 }, { date: "2026-11-10", weightKg: 83 }],
     now: new Date("2026-11-10T12:00:00Z"),
   }).build();
 
+  assert.equal(report.total.totalKg, 395);
+  assert.equal(report.dots.dots, StrengthForecast.computeDots(395, 80, "male"));
+  assert.equal(report.dots.mass?.date, "2026-11-08");
+  assert.ok(!("tier" in report.dots || "adjustedDots" in report.dots));
   assert.ok(report.dots.dots !== null && report.dots.dots < 275, `expected rawDots < 275, got ${report.dots.dots}`);
   assert.ok(report.dots.wilks !== null && report.dots.wilks > 250);
   const tier = StrengthForecast.classifyTier(report.dots.dots);

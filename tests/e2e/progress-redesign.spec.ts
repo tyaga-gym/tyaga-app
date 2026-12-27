@@ -74,7 +74,7 @@ test("Обзор отделяет записи от расчётного раз�
   await nav(page, "Прогресс").click();
   await expect(page.getByRole("heading", { name: "Сводка за период" })).toBeVisible();
   const analysis = page.getByText("Дополнительный анализ", { exact: true });
-  const report = page.getByRole("region", { name: "Контроль усталости" });
+  const report = page.getByRole("region", { name: "Нагрузка по журналу", exact: true });
   await expect(report).toBeHidden();
   await analysis.focus();
   await page.keyboard.press("Enter");
@@ -121,7 +121,7 @@ test("Ссылка с экрана Сегодня открывает разбо�
   await round01Fixture(page, { workouts: [doneWorkout("Жим", "2026-11-09", [["bench", 60, 5, 2]])] });
   await page.getByRole("button", { name: /Умный коуч/ }).click();
   await expect(page.getByRole("tab", { name: "Обзор", exact: true })).toHaveAttribute("aria-selected", "true");
-  const report = page.getByRole("region", { name: "Контроль усталости" });
+  const report = page.getByRole("region", { name: "Нагрузка по журналу", exact: true });
   await expect(report).toBeVisible();
   await page.getByText("Дополнительный анализ", { exact: true }).click();
   await expect(report).toBeHidden();

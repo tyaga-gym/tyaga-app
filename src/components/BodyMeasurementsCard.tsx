@@ -8,6 +8,7 @@ import {
 } from "@tyaga-app/core/domain/BodyMeasurements";
 import { DateText } from "@tyaga-app/core/domain/DateText";
 import { fmt } from "@tyaga-app/core/lib/model";
+import PhotoComparison from "./PhotoComparison";
 
 type DraftValues = Record<BodyMeasurementField, string>;
 
@@ -31,6 +32,7 @@ export function BodyMeasurementsCard({
   today: string;
 }) {
   const idPrefix = useId();
+  const [expanded, setExpanded] = useState(false);
   const [entries, setEntries] = useState<BodyMeasurementEntry[]>(() =>
     BodyMeasurementsStore.read(accountId),
   );
@@ -79,7 +81,7 @@ export function BodyMeasurementsCard({
   };
 
   return (
-    <details className="tel-card bw-measurements-fold">
+    <details className="tel-card bw-measurements-fold" onToggle={event => setExpanded(event.currentTarget.open)}>
       <summary className="bw-measurements-summary">
         <span className="bw-measurements-title">
           <Ruler size={15} aria-hidden="true" />
@@ -91,6 +93,7 @@ export function BodyMeasurementsCard({
       </summary>
 
       <div className="bw-measurements-body">
+        {expanded && <PhotoComparison key={accountId} entries={entries} today={today} />}
         {deltas.length > 0 ? (
           <div className="bw-measurements-grid" aria-label="Последние замеры тела">
             {deltas.map(({ field, stat }) => (

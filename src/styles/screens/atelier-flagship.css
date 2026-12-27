@@ -140,14 +140,17 @@
   }
 
   @media (max-width: 420px) {
-    .journal-topbar-actions {
+    .journal-topbar .journal-topbar-inner { gap: 4px; padding-inline: 8px; }
+    .journal-topbar .mobile-brand { min-inline-size: 44px; flex: none; padding: 0; gap: 4px; }
+    .journal-topbar .journal-topbar-actions {
       flex-wrap: nowrap;
       gap: 6px;
     }
 
     .journal-topbar .journal-more {
-      padding: 0 10px;
-      gap: 5px;
+      padding: 0 5px;
+      flex: none;
+      gap: 3px;
       font-size: 0.78rem;
     }
 
@@ -159,6 +162,12 @@
     .topbar-ai-pill span {
       display: none;
     }
+  }
+
+  @media (max-width: 22rem) {
+    .journal-topbar .mobile-brand .tyaga-symbol { width: 32px; height: 32px; }
+    .journal-topbar .mobile-brand .brand-type { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .journal-topbar .journal-topbar-actions { gap: 3px; }
   }
 
   /* 4. Today Dashboard — Editorial Hero, Sculpted Telemetry Rail & Obsidian Total Card */

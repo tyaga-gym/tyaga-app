@@ -127,31 +127,41 @@ for (const size of SIZES) {
     await page.reload();
     await nav(page, "Прогресс").click();
     await page.getByRole("button", { name: "12 нед.", exact: true }).click();
-    const cells = page.locator(".heatmap-grid .heat-cell");
-    await expect(cells.first()).toBeAttached();
-    await cells.first().scrollIntoViewIfNeeded();
-    const boxes = await cells.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height }; }));
-    expect(boxes.length).toBeGreaterThan(40);
-    for (const b of boxes) { expect(b.w).toBeGreaterThanOrEqual(44); expect(b.h).toBeGreaterThanOrEqual(44); }
-    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-      const a = boxes[i], b = boxes[j];
-      const x = Math.min(a.l + a.w, b.l + b.w) - Math.max(a.l, b.l), y = Math.min(a.t + a.h, b.t + b.h) - Math.max(a.t, b.t);
-      expect(x > 0.5 && y > 0.5, `ячейки ${i} и ${j} перекрываются`).toBe(false);
+    await page.locator("summary").filter({ hasText: "Календарь прогресса" }).tap();
+    const calendar = page.getByRole("region", { name: "Активность по датам" });
+    await calendar.getByRole("button", { name: "Месяц", exact: true }).tap();
+    const grid = calendar.getByRole("toolbar");
+    const cells = grid.getByRole("button");
+    // В календаре виден один месяц. Проверяем каждую ячейку двух соседних месяцев.
+    for (const count of [30, 31]) {
+      if (count === 31) await calendar.getByRole("button", { name: "Предыдущий месяц" }).tap();
+      await expect(cells).toHaveCount(count);
+      await cells.first().scrollIntoViewIfNeeded();
+      const boxes = await cells.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height }; }));
+      for (const b of boxes) { expect(b.w).toBeGreaterThanOrEqual(44); expect(b.h).toBeGreaterThanOrEqual(44); }
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], b = boxes[j];
+        const x = Math.min(a.l + a.w, b.l + b.w) - Math.max(a.l, b.l), y = Math.min(a.t + a.h, b.t + b.h) - Math.max(a.t, b.t);
+        expect(x > 0.5 && y > 0.5, `ячейки ${i} и ${j} перекрываются`).toBe(false);
+      }
+      expect(await overflow(page), "страница не прокручивается вбок").toBeLessThanOrEqual(1);
+      expect(await grid.evaluate(el => el.scrollWidth - el.clientWidth), "дни помещаются в карточку").toBeLessThanOrEqual(1);
     }
-    expect(await overflow(page), "страница не прокручивается вбок").toBeLessThanOrEqual(1);
-    const wrap = await page.locator(".heatmap-wrapper").first().evaluate((el) => ({ client: el.clientWidth, scroll: el.scrollWidth }));
-    expect(wrap.scroll, "семь столбцов помещаются в карточку").toBeLessThanOrEqual(wrap.client + 1);
-    const oct12 = page.getByRole("button", { name: /^12 окт\. 2026: 3 рабочих подхода$/ });
+    const oct12 = grid.getByRole("button", { name: /^Пн, 12 окт\. 2026: 1 тренировка, 3 рабочих подхода$/ });
     await expect(oct12).toHaveCount(1);
     await oct12.tap();
     await expect(oct12).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".heatmap-detail-card")).toContainText("12 окт");
-    await expect(page.locator(".heatmap-detail-card")).toContainText("3 рабочих подхода");
-    await expect(page.locator(".heatmap-grid .heat-cell[aria-pressed=true]")).toHaveCount(1);
-    /* соседние дни (11 и 13 окт.) выбираются отдельно, а не 12-м */
-    await page.getByRole("button", { name: /^13 окт\. 2026/ }).tap();
-    await expect(page.locator(".heatmap-detail-card")).toContainText("13 окт");
-    if (SHOTS) await page.locator(".heatmap-panel").screenshot({ path: `${SHOTS}/Календарь-${size.width}.png` });
+    const detail = calendar.getByRole("status");
+    await expect(detail).toContainText("12 окт. 2026 · 3 рабочих подхода");
+    await expect(grid.getByRole("button", { pressed: true })).toHaveCount(1);
+    for (const date of [11, 13]) {
+      const neighbor = grid.getByRole("button", { name: new RegExp(`^\\S+, ${date} окт\\. 2026:`) });
+      await neighbor.tap();
+      await expect(neighbor).toHaveAttribute("aria-pressed", "true");
+      await expect(oct12).toHaveAttribute("aria-pressed", "false");
+      await expect(detail).toHaveText(`${date} окт. 2026 · Нет рабочих подходов`);
+    }
+    if (SHOTS) await calendar.screenshot({ path: `${SHOTS}/Календарь-${size.width}.png` });
   });
 
   test(`R07-REQ03: Управление заявками и друзьями — высота не меньше 44, между кнопками не меньше 8 px ${size.width}×${size.height}`, async ({ page }) => {

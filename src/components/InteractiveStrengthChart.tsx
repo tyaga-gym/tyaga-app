@@ -1,7 +1,7 @@
 import ProgressChart from "./ProgressChart";
 import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
 import { quantity } from "@tyaga-app/core/lib/quantity";
-import type { StrengthPoint } from "@tyaga-app/core/domain/ProgressSeries";
+import { ProgressSeries, type StrengthPoint } from "@tyaga-app/core/domain/ProgressSeries";
 export type { StrengthPoint } from "@tyaga-app/core/domain/ProgressSeries";
 export type StrengthChartMode = "max" | "e1rm" | "volume";
 
@@ -42,21 +42,17 @@ export default function InteractiveStrengthChart({
           : "Лучший подход";
 
   const reversePr = mode === "max" && lowerIsBetter;
-  let runningBest: number | null = null;
+  const values = source.map(p => ({
+    date: p.date,
+    createdAt: p.createdAt,
+    value: mode === "e1rm" ? Math.round(p.e1rm * 10) / 10
+      : mode === "volume" ? Math.round(p.volume) : p.max,
+  }));
+  const previous = ProgressSeries.previousBests(values, reversePr);
   const mapped = source.map((p, index) => {
-    const value =
-      mode === "e1rm"
-        ? Math.round(p.e1rm * 10) / 10
-        : mode === "volume"
-          ? Math.round(p.volume)
-          : p.max;
-    const isPr =
-      runningBest !== null &&
-      index > 0 &&
-      (reversePr ? value < runningBest : value > runningBest);
-    if (runningBest === null || (reversePr ? value < runningBest : value > runningBest)) {
-      runningBest = value;
-    }
+    const { value } = values[index];
+    const best = previous[index];
+    const isPr = best !== null && (reversePr ? value < best : value > best);
     return {
       id: p.id,
       date: p.date,
@@ -76,6 +72,7 @@ export default function InteractiveStrengthChart({
       label={chartLabel}
       unit={mode === "max" ? unit : "кг"}
       secondaryLabel={secondaryLabel}
+      legend={mode === "volume" ? "Тоннаж за тренировку" : mode === "e1rm" ? "Расчётный максимум за тренировку" : undefined}
       points={mapped}
     />
   );

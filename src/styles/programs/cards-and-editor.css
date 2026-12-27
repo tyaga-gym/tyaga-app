@@ -67,8 +67,21 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .routine-editor-exercise {
-      padding: 9px 12px;
+      padding: 6px 8px;
     }
+    .routine-editor-head { flex-wrap: wrap; gap: 4px; }
+    .product-form.routine-editor fieldset { gap: 8px; }
+    .product-form.routine-editor label { gap: 4px; }
+    .routine-editor .routine-editor-exercise { padding-block: 4px; }
+    .routine-editor-head > div:first-child { flex-basis: 100%; display: flex; align-items: baseline; gap: 6px; }
+    .routine-editor .routine-fields input { min-height: 44px; height: 44px; }
+    .routine-editor .routine-editor-footer p { margin-block: 6px; }
+    .routine-editor .routine-more, .routine-editor .routine-fields { margin-top: 0; }
+    .routine-editor-head h3, .routine-editor-head p { margin: 0; line-height: 1.2; }
+    .routine-order-controls { gap: 6px; }
+    .routine-order-controls > button { padding-inline: 8px; }
+    .routine-editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .routine-editor-actions > button { flex: 1 1 8rem; white-space: normal; }
   }
   .routine-more > summary {
     display: flex;

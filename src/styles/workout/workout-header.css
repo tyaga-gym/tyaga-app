@@ -337,7 +337,17 @@
     padding-right: clamp(10px, 2vw, 18px);
   }
 
+  .workout-screen .workout-command-strip button.hud-working {
+    min-inline-size: max(44px, 3rem);
+    padding-inline: 0;
+    border: 0;
+    color: inherit;
+    background: transparent;
+  }
+
   .workout-screen .hud-working .hud-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -712,6 +722,18 @@
     font-size: 0.74rem;
     color: var(--muted);
   }
+  .workout-screen .workout-editor {
+    display: flex;
+    flex-direction: column;
+    gap: inherit;
+    min-inline-size: 0;
+  }
+  .workout-screen .workout-bar:has(.workout-more-menu) {
+    z-index: 40;
+  }
+  .workout-screen .workout-toast-region:empty {
+    display: none;
+  }
 
   .workout-screen .workout-idle-segments-panel {
     grid-column: 1 / -1;
@@ -754,12 +776,14 @@
 
   .workout-screen .workout-bottom-actions {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     gap: 10px;
     margin-top: 4px;
   }
 
   .workout-screen .workout-bottom-actions .button {
+    white-space: normal;
+    overflow-wrap: anywhere;
     min-height: 48px;
     gap: 8px;
     border-radius: 14px;
@@ -879,6 +903,14 @@
       text-align: center;
       height: auto;
       padding-block: 8px;
+    }
+  }
+
+  /* In a shared session the room controls and rest prompt leave too little
+     space for the set ledger between two sticky bars on a phone. */
+  @container workout (max-width: 27rem) {
+    .workout-screen:not(.is-gym-mode):has(.room-badge):has(.rest-bar) :is(.workout-bar, .workout-dock) {
+      position: static;
     }
   }
 

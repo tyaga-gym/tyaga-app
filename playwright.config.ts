@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 const visualMode = process.env.TYAGA_PLAYWRIGHT_MODE === "visual";
+const e2eState = process.env.CI ? `.wrangler/e2e-${process.pid}` : ".wrangler/e2e";
 const visualSpecs = ["**/design.spec.ts", "**/visual-extra.spec.ts"];
 
 export default defineConfig({
@@ -57,9 +58,7 @@ export default defineConfig({
       ]
     : [
         {
-          command: process.env.CI
-            ? "rm -rf .wrangler/e2e && mkdir -p dist/client && npx wrangler d1 migrations apply DB --local --config wrangler.jsonc --persist-to .wrangler/e2e && npm run preview:server -- --port 8787 --persist-to .wrangler/e2e"
-            : "mkdir -p dist/client && npx wrangler d1 migrations apply DB --local --config wrangler.jsonc --persist-to .wrangler/e2e && npm run preview:server -- --port 8787 --persist-to .wrangler/e2e",
+          command: `node -e "require('node:fs').mkdirSync('dist/client',{recursive:true})" && npx wrangler d1 migrations apply DB --local --config wrangler.jsonc --persist-to ${e2eState} && npm run preview:server -- --port 8787 --persist-to ${e2eState}`,
           cwd: "../tyaga-api",
           url: "http://localhost:8787/api/auth/session",
           reuseExistingServer: !process.env.CI,

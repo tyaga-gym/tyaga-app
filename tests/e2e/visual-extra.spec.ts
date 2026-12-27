@@ -133,9 +133,12 @@ test("живая анимация и окна выглядят цельно", as
   const plate = page.locator(".training-hero img");
   await expect(plate).toBeVisible();
   await expect.poll(() => plate.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
-  const indicator = page.locator(".load-dial circle:last-child");
-  await expect(indicator).toBeVisible();
-  await expect.poll(() => indicator.evaluate((el) => parseFloat(getComputedStyle(el).strokeDashoffset))).toBeLessThan(1);
+  const week = page.getByRole("button", { name: /^Текущая неделя \(Пн–Вс\): \d{2}\.\d{2}–\d{2}\.\d{2}/ });
+  await expect(week).toBeVisible();
+  await expect(week).toContainText(/\d+ \/ \d+ прямых подх\./);
+  await expect(week.locator(".load-dial")).toBeVisible();
+  await expect(week.locator(".load-dial")).toHaveText(/^\d+%$/);
+  await expect(page.locator(".load-dial")).toHaveCount(1);
 
   await page.getByRole("button", { name: "Мой профиль", exact: true }).click();
   await expect(page).toHaveURL(/\/p\/me$/);

@@ -5,6 +5,7 @@ import { ArrowUp, Search, X } from "lucide-react";
 import type { Workout } from "@tyaga-app/core/lib/types";
 import { HistoryFilter, type HistoryQuery } from "@tyaga-app/core/domain/HistoryFilter";
 import { HistoryInsights } from "@tyaga-app/core/domain/HistoryInsights";
+import { AnalyticsFacts } from "@tyaga-app/core/domain/AnalyticsFacts";
 import { DateText } from "@tyaga-app/core/domain/DateText";
 import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
 import { quantity, quantityWord } from "@tyaga-app/core/lib/quantity";
@@ -16,16 +17,19 @@ const previousMonth = (key: string) => {
 };
 
 /** Короткая сводка над «Историей»: всего, текущий месяц, время и рекорды месяца. Только факты из журнала. */
-export function HistoryStats({ workouts, today }: { workouts: Workout[]; today: string }) {
+export function HistoryStats({ workouts, today, timeZone }: { workouts: Workout[]; today: string; timeZone?: string }) {
   const stats = useMemo(() => {
     const month = DateText.monthKey(today);
-    const inMonth = workouts.filter((w) => DateText.monthKey(w.date) === month);
-    const before = workouts.filter((w) => DateText.monthKey(w.date) === previousMonth(month)).length;
-    const records = HistoryInsights.records(workouts);
+    // Выбор версии должен предшествовать разбиению на месяцы: дату записи могли исправить.
+    const eligible = new AnalyticsFacts(workouts, { timeZone, through: today, setKind: "all" }).originals();
+    const inMonth = eligible.filter((w) => DateText.monthKey(w.date) === month);
+    const before = eligible.filter((w) => DateText.monthKey(w.date) === previousMonth(month)).length;
+    const records = HistoryInsights.records(eligible, timeZone);
     const recordNames = inMonth.flatMap((w) => records.get(w.id) ?? []);
-    const minutes = HistoryInsights.totals(inMonth).minutes;
-    const first = workouts.reduce<string | null>((min, w) => (!min || w.date < min ? w.date : min), null);
+    const minutes = HistoryInsights.totals(inMonth, timeZone).minutes;
+    const first = eligible.reduce<string | null>((min, w) => (!min || w.date < min ? w.date : min), null);
     return {
+      total: eligible.length,
       monthName: IN_MONTH[+month.slice(5, 7) - 1] ?? "",
       previousName: DateText.NOMINATIVE[+previousMonth(month).slice(5, 7) - 1]?.toLowerCase() ?? "",
       count: inMonth.length,
@@ -36,14 +40,14 @@ export function HistoryStats({ workouts, today }: { workouts: Workout[]; today: 
       recordNames: [...new Set(recordNames)],
       first,
     };
-  }, [workouts, today]);
-  if (!workouts.length) return null;
+  }, [workouts, today, timeZone]);
+  if (!stats.total) return null;
   return (
     <section className="history-stats" aria-label="Сводка истории">
       <div className="history-stat">
         <span>Всего</span>
-        <b>{workouts.length}</b>
-        <small>{stats.first ? `с ${DateText.monthShort(stats.first)} ${stats.first.slice(0, 4)}` : quantityWord(workouts.length, "тренировка", "тренировки", "тренировок")}</small>
+        <b>{stats.total}</b>
+        <small>{stats.first ? `с ${DateText.monthShort(stats.first)} ${stats.first.slice(0, 4)}` : quantityWord(stats.total, "тренировка", "тренировки", "тренировок")}</small>
       </div>
       <div className="history-stat">
         <span>В {stats.monthName}</span>
@@ -73,12 +77,14 @@ export function HistoryStats({ workouts, today }: { workouts: Workout[]; today: 
  */
 export default function HistoryList({
   workouts,
+  timeZone,
   entryName,
   renderItem,
   actions,
   empty,
 }: {
   workouts: Workout[];
+  timeZone?: string;
   entryName: (entry: Workout["exercises"][number]) => string;
   renderItem: (workout: Workout, records: string[]) => ReactNode;
   actions: ReactNode;
@@ -93,13 +99,13 @@ export default function HistoryList({
   const [exact, setExact] = useState(false);
   // Новые первыми; две тренировки одного дня — по моменту записи, а не как пришли с сервера.
   const sorted = useMemo(() => HistoryInsights.newestFirst(workouts), [workouts]);
-  const records = useMemo(() => HistoryInsights.records(workouts), [workouts]);
+  const records = useMemo(() => HistoryInsights.records(workouts, timeZone), [workouts, timeZone]);
   const months = useMemo(() => HistoryFilter.months(sorted), [sorted]);
   const types = useMemo(() => HistoryFilter.types(sorted), [sorted]);
   const found = useMemo(() => HistoryFilter.filter(sorted, query, entryName), [sorted, query, entryName]);
   const groups = useMemo(
-    () => HistoryFilter.groups(found).map((g) => ({ ...g, totals: HistoryInsights.totals(g.items) })),
-    [found],
+    () => HistoryFilter.groups(found).map((g) => ({ ...g, totals: HistoryInsights.totals(g.items, timeZone) })),
+    [found, timeZone],
   );
   const active = HistoryFilter.isActive(query) || range;
   const [visibleMonths, setVisibleMonths] = useState(13);

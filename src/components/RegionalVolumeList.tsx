@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { AUDITED_REGIONS, REGION_META } from "@tyaga-app/core/domain/BiomechanicsCatalogV3";
 import type { HypertrophyAuditReport } from "@tyaga-app/core/domain/HypertrophyAuditEngine";
+import { techniqueNote } from "@tyaga-app/core/domain/SetTechnique";
 import type { RegionVolume } from "@tyaga-app/core/domain/RegionalVolume";
 import { exerciseById, fmt } from "@tyaga-app/core/lib/model";
 
@@ -22,10 +23,12 @@ function RegionRow({ row, maximum }: { row: RegionVolume; maximum: number }) {
         <small>Прямые: {fmt(direct)} · Косвенные: {fmt(indirect)}</small>
       </summary>
       <div className="ha-sources">
-        <span>{meta.audited ? `Ориентир модели: ${fmt(meta.minSets)}` : "Не входит в оценку покрытия"}</span>
+        <span>{meta.audited ? `По модели: ${fmt(row.modelVolume)} усл. ед. · ориентир: ${fmt(meta.minSets)}` : "Не входит в оценку покрытия"}</span>
         {sources.map(item => (
-          <div className="ha-source" key={`${item.exerciseId}:${item.grip ?? ""}`}>
-            <span>{exerciseById(item.exerciseId)?.name ?? item.exerciseId}{item.grip && <small>{item.grip}</small>}</span>
+          <div className="ha-source" key={JSON.stringify([item.exerciseId, item.grip, item.technique])}>
+            <span>{exerciseById(item.exerciseId)?.name ?? item.exerciseId}
+              {item.grip ? <small>{item.grip}</small> : item.technique && <small>{techniqueNote(item.technique)}</small>}
+            </span>
             <b>{fmt(item.sets)} × {fmt(item.weight)} = {fmt(item.sets * item.weight)}</b>
           </div>
         ))}
@@ -37,14 +40,14 @@ function RegionRow({ row, maximum }: { row: RegionVolume; maximum: number }) {
 /** Each working set counts once for coverage of the journal, but may contribute to several regions. */
 export default function RegionalVolumeList({ report }: { report: HypertrophyAuditReport }) {
   const [expanded, setExpanded] = useState(false);
-  const { regions, unmapped, totalSets } = report;
+  const { regions, unmapped, workingSets } = report;
   const skipped = unmapped.reduce((sum, item) => sum + item.sets, 0);
   const ordered = [...regions].sort((a, b) => b.volume - a.volume);
   const maximum = ordered[0].volume;
   const visible = expanded ? ordered : ordered.filter(row => row.volume > 0).slice(0, 5);
   return (
     <div className="ha-volumes">
-      <strong>Учтено {fmt(totalSets)} из {fmt(totalSets + skipped)} рабочих подходов</strong>
+      <strong>Учтено {fmt(workingSets)} из {fmt(workingSets + skipped)} рабочих подходов</strong>
       {skipped > 0 && (
         <details className="ha-omitted">
           <summary>Без разметки: {fmt(skipped)} <ChevronDown size={16} aria-hidden="true" /></summary>
@@ -56,7 +59,7 @@ export default function RegionalVolumeList({ report }: { report: HypertrophyAudi
           ))}
         </details>
       )}
-      {totalSets > 0 && (
+      {workingSets > 0 && (
         <>
           <p>Прямой подход даёт 1, косвенный — 0,5. Один подход может работать на несколько зон. Открой зону, чтобы увидеть упражнения.</p>
           {visible.map(row => <RegionRow key={row.region} row={row} maximum={maximum} />)}

@@ -89,8 +89,8 @@ test("Account-scoped BiomechanicsProfileStore propagates through WorkoutPreview,
     const previewAcc = WorkoutPreview.analyze(plannedSquat, [], "2026-11-28", "UTC", { accountId });
     const previewPlain = WorkoutPreview.analyze(plannedSquat, [], "2026-11-28", "UTC", { isLongLimbed: false });
     assert.ok(
-      previewAcc.axialAfterPct > previewPlain.axialAfterPct,
-      `Expected account-scoped longLevers to raise axialAfterPct (${previewAcc.axialAfterPct} > ${previewPlain.axialAfterPct})`,
+      previewAcc.axialAfter > previewPlain.axialAfter,
+      `Expected account-scoped longLevers to raise axialAfter (${previewAcc.axialAfter} > ${previewPlain.axialAfter})`,
     );
 
     // 3. SessionInsights honors account.id for longLevers in DeloadEngine.evaluateV2
@@ -133,7 +133,7 @@ test("Account-scoped BiomechanicsProfileStore propagates through WorkoutPreview,
     );
     assert.notEqual(insightsHtmlLL, insightsHtmlStd, "SessionInsights must reflect account-scoped longLevers axial scaling");
 
-    // 4. StrengthForecastCard accepts accountId and shows longLevers adjustment
+    // 4. Anthropometry affects load estimates, but not official DOTS.
     const benchHistory = [
       doneSetWorkout("b1", "2026-10-01", [{ exerciseId: "bench", weight: 90, reps: 5, rir: 2 }]),
       doneSetWorkout("b2", "2026-11-20", [{ exerciseId: "bench", weight: 95, reps: 5, rir: 2 }]),
@@ -143,10 +143,10 @@ test("Account-scoped BiomechanicsProfileStore propagates through WorkoutPreview,
         accountId,
         workouts: benchHistory,
         timeZone: "UTC",
-        bodyMassKg: 80,
+        weighIns: [{ date: "2026-10-01", weightKg: 80 }],
       }),
     );
-    assert.match(forecastHtml, /при длинных рычагах|рычаги ≈/i);
+    assert.doesNotMatch(forecastHtml, /при длинных рычагах|рычаги ≈/i);
 
     // 5. BiomechanicalAgentPanel accepts accountId without crashing and passes longLevers
     const agentHtml = renderToStaticMarkup(
@@ -283,6 +283,8 @@ test("ExerciseAlternativesFinder excludes unrelated primary zones when anatomica
     const draft = newDraft(makeWorkout(["bench"], [], "UTC"));
     const htmlWithAccount = renderToStaticMarkup(
       createElement(WorkoutView, {
+        commitSet: () => "saved" as const,
+        canEdit: () => true,
         draft,
         update: () => {},
         settings: DEFAULT_SETTINGS,
