@@ -1050,11 +1050,38 @@ test("R11-QA-06: одновременное «Начать» в двух вкл�
   for (let round = 1; round <= 20; round++) {
     await expect(start(page)).toBeVisible();
     await expect(start(tab2)).toBeVisible();
-    await Promise.all([start(page).click(), start(tab2).click()]);
+    // Пока Playwright проверяет вторую кнопку, storage уже может заменить её на «Продолжить».
+    // Моделируем два клика до доставки уведомлений. Чтение и запись общего ключа остаются реальными.
+    const releases = await Promise.all([page, tab2].map(p => p.evaluateHandle(key => {
+      const pending: StorageEvent[] = [];
+      const defer = (event: StorageEvent) => {
+        if (event.key !== key || event.storageArea !== localStorage) return;
+        event.stopImmediatePropagation();
+        pending.push(event);
+      };
+      window.addEventListener("storage", defer, true);
+      return () => {
+        window.removeEventListener("storage", defer, true);
+        for (const event of pending) window.dispatchEvent(event);
+      };
+    }, DRAFT_KEY)));
+    await expect(start(page)).toBeEnabled();
+    await expect(start(tab2)).toBeEnabled();
+    try {
+      // DOM click не переводит вкладку на передний план: иначе focus сам перечитает черновик.
+      await Promise.all([page, tab2].map(p => start(p).evaluate((button: HTMLButtonElement) => button.click())));
+    } finally {
+      await Promise.all(releases.map(async handle => {
+        await handle.evaluate(release => release());
+        await handle.dispose();
+      }));
+    }
     await page.waitForTimeout(1200);
     const [a, b] = [await follower(page).count(), await follower(tab2).count()];
-    const keys = (await draftKeys(page)).length;
-    if (a + b !== 1 || keys !== 1) bad.push(`#${round}: ведомых ${a + b}, ключей ${keys}`);
+    const keys = await draftKeys(page);
+    const [left, right] = await Promise.all([page, tab2].map(p => editor(p).evaluate((el: HTMLElement) => el.inert)));
+    if (a + b !== 1 || left !== (a === 1) || right !== (b === 1) || keys.length !== 1 || keys[0] !== DRAFT_KEY)
+      bad.push(`#${round}: ведомых ${a + b}, только чтение ${left}/${right}, ключи ${keys.join(", ")}`);
     // сброс: ключ убран, обе вкладки перезагружены
     for (const p of [page, tab2]) await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("tyaga-draft-account:")).forEach((k) => localStorage.removeItem(k)));
     await Promise.all([page.reload(), tab2.reload()]);

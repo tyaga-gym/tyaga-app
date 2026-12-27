@@ -1295,32 +1295,32 @@
   @media (min-width: 22rem) and (max-width: 520px) {
     /* The explanation and the actions share one line of controls. Expanding
        the explanation gives it the whole row below, including in restore mode. */
-    .history-head ~ .import-undo-compact {
+    .session-insights ~ .import-undo-compact {
       grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
       padding: 6px 8px;
       gap: 2px 6px;
     }
-    .history-head ~ .import-undo-compact .import-undo-more:not([open]) {
+    .session-insights ~ .import-undo-compact .import-undo-more:not([open]) {
       grid-column: 1;
       grid-row: 4;
     }
-    .history-head ~ .import-undo-compact .import-undo-more summary {
+    .session-insights ~ .import-undo-compact .import-undo-more summary {
       white-space: normal;
       overflow-wrap: anywhere;
       line-height: 1.2;
     }
-    .history-head ~ .import-undo-compact .import-undo-more[open] {
+    .session-insights ~ .import-undo-compact .import-undo-more[open] {
       grid-column: 1 / -1;
       grid-row: 5;
     }
-    .history-head ~ .import-undo-compact .import-undo-actions {
+    .session-insights ~ .import-undo-compact .import-undo-actions {
       grid-column: 2;
       grid-row: 4;
       flex-wrap: nowrap;
       justify-content: end;
       gap: 6px;
     }
-    .history-head ~ .import-undo-compact .import-undo-actions button {
+    .session-insights ~ .import-undo-compact .import-undo-actions button {
       min-width: 44px;
       padding-inline: 5px;
       white-space: normal;

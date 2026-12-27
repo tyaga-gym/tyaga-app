@@ -30,7 +30,8 @@ test("All redesigned screens work cleanly on desktop and mobile with zero overfl
   const fixture = await round01Fixture(page, { workouts });
 
   // 1. TodayDashboard weekly load clearly explains the goal (not cryptic 0/80)
-  await expect(page.locator(".week-summary")).toContainText("25 / 108 прямых подх.");
+  // 6 тяг + 8 приседов для каждой из двух основных зон. Бицепс — косвенная работа.
+  await expect(page.locator(".week-summary")).toContainText("22 / 108 прямых подх.");
   await expect(page.locator(".week-summary")).toContainText("Косвенные — отдельно.");
 
   // 2. Progress -> Overview, Muscles (MV/MEV/MAV/MRV), Body Map, Bodyweight
@@ -94,8 +95,7 @@ test("All redesigned screens work cleanly on desktop and mobile with zero overfl
 
   // 5. Workout: auto duration (no manual number input) + polished Undo toast
   await page.getByRole("navigation", { name: "Основная навигация" }).getByRole("button", { name: "Сегодня", exact: true }).click();
-  // Сегодня уже есть завершённая запись: основное действие открывает её, а не новый черновик.
-  await page.getByRole("button", { name: "Пустая тренировка", exact: true }).click();
+  await page.getByRole("button", { name: "Начать тренировку", exact: true }).click();
   await page.getByRole("button", { name: "Добавить упражнение", exact: true }).click();
   await page.getByRole("button", { name: "Добавить Жим штанги лёжа", exact: true }).click();
   await page.getByRole("button", { name: "Готово", exact: true }).click();
