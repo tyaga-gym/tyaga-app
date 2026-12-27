@@ -290,15 +290,23 @@ function LibraryContent({
   }, [source, personal, favorites, search, muscle, equipment]);
 
   const exercises = useMemo(() => {
+    // Вариант запроса может не встречаться в названии или псевдонимах («RDL»).
+    // Дополняем обычную выдачу только внутри выбранных фильтров, до объединения с WGER.
+    const curated = (text: string) => {
+      const ranked = exerciseCatalog.search({ text, zone: muscle, equipment });
+      if (!text.trim()) return ranked;
+      const ids = new Set(ranked.map(e => e.id));
+      const candidates = exerciseCatalog.search({ zone: muscle, equipment });
+      const extra = ExerciseSearchRank.matching(candidates, text).filter(e => !ids.has(e.id));
+      return ExerciseSearchRank.preferKnown([...ranked, ...extra], text);
+    };
     const baseExercises =
       source === "tyaga"
-        ? exerciseCatalog.search({ text: search, zone: muscle, equipment })
+        ? curated(search)
         : source === "wger"
           ? ExerciseSearchRank.withCuratedMatches(
               (query.data?.exercises ?? []).filter((e) => e.source?.record.loggable !== false),
-              page === 1
-                ? exerciseCatalog.search({ text: debounced, zone: muscle, equipment })
-                : [],
+              page === 1 ? curated(debounced) : [],
               debounced,
             )
           : filteredLocal;

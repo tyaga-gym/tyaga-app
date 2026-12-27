@@ -1,3 +1,4 @@
+import TrainingFriends from "./TrainingFriends";
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowRight,
@@ -13,6 +14,7 @@ import {
   CalendarDays,
   Pill,
   Flame,
+  Sparkles,
   Trophy,
   Clock,
 } from "lucide-react";
@@ -29,10 +31,13 @@ import { BackdatedWorkout } from "@tyaga-app/core/domain/BackdatedWorkout";
 import { WorkoutFlow } from "@tyaga-app/core/domain/WorkoutFlow";
 import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
 import { SupplementsStore, type SupplementsState } from "@tyaga-app/core/domain/Supplements";
-import { elapsedMs, type Draft } from "@tyaga-app/core/lib/draft";
+import { type Draft } from "@tyaga-app/core/lib/draft";
 import { calendarWeek, dateWindowLabel, entryName, exerciseForEntry, fmt, localDate, workingSets, type Muscle, type Routine, type Settings, type Workout } from "@tyaga-app/core/lib/model";
-import { useLiveClock, useNow, useStorageRevision } from "../lib/useNow";
+import { useLiveClock, useStorageRevision } from "../lib/useNow";
 import { deviceJournal } from "../features/navigation/journalNavigation";
+import { SessionTelemetry } from "@tyaga-app/core/domain/SessionTelemetry";
+import { useWorkoutClock } from "../hooks/useWorkoutClock";
+import { useUnifiedAthleteState } from "../hooks/useUnifiedAthleteState";
 import { quantity, quantityWord } from "@tyaga-app/core/lib/quantity";
 import plate from "../assets/tyaga-plate.webp";
 import WeeklyActivityBar from "./WeeklyActivityBar";
@@ -40,31 +45,15 @@ import WorkoutPreviewCard from "./WorkoutPreviewCard";
 import JointGuardCard from "./JointGuardCard";
 import { DeviceJournalStatus, DeviceQuickStarts } from "./DeviceToday";
 
-function formatClock(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = s % 60;
-  if (h > 0) {
-    return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
-  }
-  return `${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
-}
-
 /** Изолированный живой таймер на карточке «В работе», чтобы не перерисовывать весь экран каждую секунду. */
 function LiveDraftChip({ draft, timeZone }: { draft: Draft; timeZone?: string }) {
   const manual = BackdatedWorkout.manualDuration(draft, timeZone);
-  const running = !manual && draft.clock.runningSince !== null;
-  const now = useNow(running);
-
-  const text = manual
-    ? BackdatedWorkout.durationText(draft)
-    : formatClock(Math.floor(elapsedMs(draft, now) / 1000));
+  const { formatted, running } = useWorkoutClock(draft, manual);
 
   return (
     <span className={`hero-live-timer${running ? " is-running" : ""}`}>
       <Clock size={13} aria-hidden="true" />
-      <span>{draft.idleReview ? `Автопауза · ${text}` : text}</span>
+      <span>{draft.idleReview ? `Автопауза · ${formatted}` : formatted}</span>
     </span>
   );
 }
@@ -102,7 +91,9 @@ type Props = {
   onPrograms: () => void;
   onProgress: () => void;
   onProgressOverview?: () => void;
+  onAthlete?: (id: string) => void;
   onOpenCoach?: () => void;
+  onOpenAiCoach?: () => void;
   onOpenSupplements?: () => void;
   onHistory: () => void;
   onQuickTool?: (tool: "plate" | "orm" | "warmup") => void;
@@ -141,7 +132,9 @@ export default function TodayDashboard({
   onPrograms,
   onProgress,
   onProgressOverview,
+  onAthlete,
   onOpenCoach,
+  onOpenAiCoach,
   onOpenSupplements,
   onHistory,
   onQuickTool,
@@ -171,7 +164,22 @@ export default function TodayDashboard({
     () => new WorkoutFlow(draft?.exercises ?? []),
     [draft?.exercises],
   );
-  const estMinutes = plannedSets ? Math.max(20, Math.round(plannedSets * 2.8)) : null;
+  const timingProfile = useMemo(
+    () => SessionTelemetry.computeUserTimingProfile(workouts),
+    [workouts],
+  );
+  const durationEstimate = useMemo(
+    () =>
+      plan && plan.exercises.length > 0
+        ? SessionTelemetry.estimateWorkoutDuration(plan.exercises, timingProfile)
+        : null,
+    [plan, timingProfile],
+  );
+  const estLabel = durationEstimate
+    ? durationEstimate.minMin === durationEstimate.maxMin
+      ? `~${durationEstimate.expectedMin} мин`
+      : `~${durationEstimate.minMin}–${durationEstimate.maxMin} мин`
+    : null;
 
   const preview = !draft && plan && plan.exercises.length > 0 ? plan.exercises : null;
   const limit = 4;
@@ -216,6 +224,17 @@ export default function TodayDashboard({
       { seriesGoals, currentBodyweightKg: bodyMassKg && bodyMassKg > 0 ? bodyMassKg : undefined, volumeReferences },
     );
   }, [workouts, routines, todayKey, timeZone, readinessNow, accountId, deload, bodyMassKg, volumeReferences, seriesGoals, storeRev, showInsights, showStats]);
+  const athleteState = useUnifiedAthleteState({
+    workouts,
+    routines,
+    today: todayKey,
+    timeZone,
+    now: readinessNow,
+    accountId,
+    supplements,
+    isDeloadActive: Boolean(deload),
+    enabled: showInsights && workouts.length > 0,
+  });
   const supSummary = useMemo(
     () => (supplements ? SupplementsStore.summary(supplements, todayKey) : null),
     [supplements, todayKey],
@@ -244,7 +263,7 @@ export default function TodayDashboard({
   return (
     <div className="today-dashboard">
       <div className="today-training">
-        <section className={`training-hero${draft ? " is-live" : ""}`} aria-labelledby="plan-title">
+        <section className={`training-hero${todayLaid ? " has-cycle" : ""}${draft ? " is-live" : ""}`} aria-labelledby="plan-title">
           <m.img
             className="plan-plate" alt="" src={plate} width={920} height={705}
             decoding="async" fetchPriority="high" draggable={false}
@@ -267,7 +286,7 @@ export default function TodayDashboard({
                   ? <>
                     <span><Dumbbell size={16} aria-hidden="true" />{plan.exercises.length} упр.</span>
                     <span><Layers3 size={16} aria-hidden="true" />{plannedSets} подх.</span>
-                    {estMinutes && <span><Clock size={16} aria-hidden="true" />~{estMinutes} мин</span>}
+                    {estLabel && <span><Clock size={16} aria-hidden="true" />{estLabel}</span>}
                   </>
                   : finished
                     ? `${finished.exercises.length} упр. · ${workingSets([finished])} раб. подх.`
@@ -308,9 +327,9 @@ export default function TodayDashboard({
               </div>
             ) : null}
             {!active && nextProgram ? (
-              <p className="plan-next">
+              <button type="button" className="plan-next" onClick={onPrograms}>
                 Следующая: {nextProgram.label} · <time dateTime={nextProgram.date}>{DateText.dayInYear(nextProgram.date, todayKey.slice(0, 4))}</time>
-              </p>
+              </button>
             ) : null}
             {!draft && !finished && deloadLine ? <p className="deload-line">{deloadLine}</p> : null}
           </div>
@@ -454,6 +473,7 @@ export default function TodayDashboard({
           </section>
         ) : null}
 
+        {onAthlete && <TrainingFriends onAthlete={onAthlete} />}
         {showStats && <section className="today-readiness" aria-labelledby="readiness-title">
           <details className="today-readiness-disclosure">
             <summary className="today-readiness-summary">
@@ -513,7 +533,13 @@ export default function TodayDashboard({
                     Умный коуч
                   </span>
                   <b>{coach ? coach.v2.stateLabel : "Анализ тренировок…"}</b>
-                  {coach && <small>{coach.v2.actions[0]?.title ?? coach.v2.verdict}</small>}
+                  {coach && (
+                    <small>
+                      {athleteState?.arbiter.primary?.title ??
+                        coach.v2.actions[0]?.title ??
+                        coach.v2.verdict}
+                    </small>
+                  )}
                 </div>
                 <span className="today-smart-badge">
                   {!coach ? "…" : coach.v2.state === "DELOAD_ACTIVE"
@@ -548,6 +574,66 @@ export default function TodayDashboard({
             ) : null}
           </div>
         ) : null}
+
+        {onOpenAiCoach ? (
+          <m.button
+            type="button"
+            className="today-ai-coach-card"
+            whileHover={reduceMotion ? undefined : { y: -2 }}
+            whileTap={reduceMotion ? undefined : { scale: 0.985 }}
+            onClick={onOpenAiCoach}
+          >
+            <span className="today-ai-coach-icon" aria-hidden="true">
+              <Sparkles size={18} />
+            </span>
+            <span className="today-ai-coach-copy">
+              <span className="today-ai-coach-eyebrow">OpenUI Generative Coach</span>
+              <b>Спросить ИИ-коуча по твоему журналу</b>
+              <small>Живые графики, 1ПМ, разбор усталости и запуск тренировки в один клик</small>
+            </span>
+            <span className="today-ai-coach-cta" aria-hidden="true">
+              Открыть
+              <ArrowUpRight size={15} />
+            </span>
+          </m.button>
+        ) : null}
+
+        {athleteState?.arbiter.primary ? (() => {
+          const prioLabel: Record<string, string> = {
+            P0: "Безопасность",
+            P1: "Контекст данных",
+            P2: "Восстановление",
+            P3: "Питание и сила",
+            P4: "Прогрессия",
+          };
+          return (
+            <section
+              className={`today-arbiter-card priority-${athleteState.arbiter.primary.priority.toLowerCase()}`}
+              aria-label="Главный вывод по состоянию"
+            >
+              <div className="today-arbiter-head">
+                <span className="today-arbiter-eyebrow">
+                  Главный фокус · {prioLabel[athleteState.arbiter.primary.priority] ?? "Анализ"}
+                </span>
+                {athleteState.arbiter.primary.metric ? (
+                  <span className="today-arbiter-metric">{athleteState.arbiter.primary.metric}</span>
+                ) : null}
+              </div>
+              <strong className="today-arbiter-title">{athleteState.arbiter.primary.title}</strong>
+              <p className="today-arbiter-detail">{athleteState.arbiter.primary.detail}</p>
+              <p className="today-arbiter-suggestion">{athleteState.arbiter.primary.suggestion}</p>
+              {athleteState.arbiter.secondary ? (
+                <div className="today-arbiter-secondary">
+                  <span>Дополнительно:</span>
+                  <b>{athleteState.arbiter.secondary.title}</b>
+                  {athleteState.arbiter.secondary.metric ? (
+                    <em>{athleteState.arbiter.secondary.metric}</em>
+                  ) : null}
+                </div>
+              ) : null}
+            </section>
+          );
+        })() : null}
       </div>
 
       <div className="today-rail">

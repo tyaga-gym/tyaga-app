@@ -1,0 +1,676 @@
+@layer tokens, base, layout, components, screens, utilities;
+@layer openui, product;
+@import "@openuidev/react-ui/layered/styles/index.css";
+
+@layer product {
+  /* =====================================================================
+   * Tyaga × OpenUI AI Coach Studio
+   * Cohesive Warm Studio Paper & Warm Obsidian framing for AgentInterface
+   * plus bespoke strength/biometric generative components.
+   * ===================================================================== */
+
+  .ai-coach-screen {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .ai-coach-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ai-coach-head-copy {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .ai-coach-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font: 600 0.7rem/1.2 var(--font-mono);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .ai-coach-head h1 {
+    font: 500 clamp(2rem, 3.4vw, 2.9rem)/1.05 var(--font-display);
+    letter-spacing: -0.025em;
+    color: var(--text);
+  }
+
+  .ai-coach-head-sub {
+    color: var(--text-soft);
+    font-size: 0.9rem;
+    line-height: 1.48;
+    max-width: 58ch;
+  }
+
+  .ai-coach-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 6px 13px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+    font: 500 0.74rem/1.2 var(--font-mono);
+    color: var(--text-soft);
+    white-space: nowrap;
+  }
+
+  .ai-coach-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--success) 20%, transparent);
+    flex: none;
+  }
+
+  .ai-coach-status-pill.is-unconfigured .ai-coach-status-dot {
+    background: var(--warn);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--warn) 22%, transparent);
+  }
+
+  .ai-coach-frame {
+    position: relative;
+    height: clamp(560px, calc(100dvh - 210px), 840px);
+    min-height: 520px;
+    border-radius: 26px;
+    border: 1px solid var(--line);
+    background:
+      radial-gradient(ellipse 68% 44% at 12% 0%, color-mix(in oklab, var(--accent) 8%, transparent), transparent 65%),
+      var(--surface);
+    box-shadow: var(--shadow-float);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  @supports (corner-shape: squircle) {
+    .ai-coach-frame {
+      corner-shape: squircle;
+    }
+  }
+
+  /* Scope OpenUI AgentInterface overrides cleanly inside .ai-coach-frame */
+  .ai-coach-frame .openui-agent-container,
+  .ai-coach-frame [class*="openui-agent-container"] {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    background: transparent;
+  }
+
+  .ai-coach-frame .openui-agent-sidebar-container {
+    background: color-mix(in oklab, var(--bg-elevated) 86%, var(--surface));
+    border-inline-end: 1px solid var(--line-soft);
+  }
+
+  .ai-coach-frame .openui-agent-thread-container {
+    background: transparent;
+  }
+
+  .ai-coach-frame .openui-agent-composer {
+    border-radius: 20px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .ai-coach-frame .openui-agent-composer:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 16%, transparent), var(--shadow-card);
+  }
+
+  .ai-coach-frame .openui-card {
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .ai-coach-frame .openui-welcome-title {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+  }
+
+  .ai-coach-frame [class*="conversation-starter-list"],
+  .ai-coach-frame [class*="conversation-starter-container"] {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 100%;
+  }
+
+  .ai-coach-frame [class*="mobile-header"] {
+    max-width: 100%;
+    padding-inline: 12px;
+    box-sizing: border-box;
+  }
+
+  .ai-coach-frame [class*="thread-container"],
+  .ai-coach-frame [class*="thread-wrapper"],
+  .ai-coach-frame [class*="thread-chat-panel"],
+  .ai-coach-frame [class*="scroll-area"],
+  .ai-coach-frame [class*="messages"],
+  .ai-coach-frame [class*="thread-message"] {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .ai-coach-frame [class*="message-user"] {
+    overflow-wrap: break-word;
+    white-space: normal;
+  }
+
+  .ai-coach-frame .openui-card,
+  .ai-coach-frame .tyaga-oui-blueprint,
+  .ai-coach-frame .tyaga-oui-lift-card,
+  .ai-coach-frame .tyaga-oui-readiness,
+  .ai-coach-frame .tyaga-oui-milestone {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  /* ---- Bespoke Tyaga Generative UI Components ---- */
+
+  .tyaga-oui-lift-card {
+    display: grid;
+    gap: 11px;
+    padding: 15px 17px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background:
+      linear-gradient(135deg, color-mix(in oklab, var(--accent) 6%, var(--surface)) 0%, var(--surface) 54%);
+    box-shadow: var(--shadow-card);
+  }
+
+  .tyaga-oui-lift-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .tyaga-oui-lift-title-wrap {
+    display: grid;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .tyaga-oui-lift-muscle {
+    font: 600 0.68rem/1.2 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .tyaga-oui-lift-title {
+    margin: 0;
+    font: 650 1rem/1.25 var(--font-body);
+    letter-spacing: -0.015em;
+    color: var(--text);
+  }
+
+  .tyaga-oui-lift-quick-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 13px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+    font: 600 0.78rem/1 var(--font-body);
+    white-space: nowrap;
+    box-shadow: var(--shadow-accent);
+    transition: background-color 140ms ease, transform 100ms ease;
+  }
+
+  .tyaga-oui-lift-quick-btn:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .tyaga-oui-lift-quick-btn:active {
+    transform: translateY(1px);
+  }
+
+  .tyaga-oui-lift-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .tyaga-oui-lift-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
+    background: var(--bg-elevated);
+    color: var(--text-soft);
+    font: 560 0.78rem/1.15 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tyaga-oui-lift-pill.is-accent {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .tyaga-oui-lift-pill.is-strong {
+    color: var(--text);
+    background: var(--surface-2);
+    font-weight: 650;
+  }
+
+  .tyaga-oui-lift-cue {
+    margin: 0;
+    padding-top: 8px;
+    border-top: 1px solid var(--line-soft);
+    font-size: 0.84rem;
+    line-height: 1.48;
+    color: var(--text-soft);
+  }
+
+  /* ReadinessGaugeGrid */
+  .tyaga-oui-readiness {
+    display: grid;
+    gap: 12px;
+    padding: 16px 18px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .tyaga-oui-readiness-head h4 {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font: 620 0.96rem/1.25 var(--font-body);
+    color: var(--text);
+  }
+
+  .tyaga-oui-readiness-head h4 svg {
+    color: var(--accent);
+  }
+
+  .tyaga-oui-readiness-head p {
+    margin: 3px 0 0;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .tyaga-oui-readiness-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 9px;
+  }
+
+  .tyaga-oui-readiness-tile {
+    display: grid;
+    gap: 6px;
+    padding: 11px 12px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--bg-elevated);
+  }
+
+  .tyaga-oui-readiness-tile.is-fresh,
+  .tyaga-oui-readiness-tile.is-usable {
+    border-color: color-mix(in oklab, var(--success) 34%, var(--line));
+  }
+
+  .tyaga-oui-readiness-tile.is-recovering {
+    border-color: color-mix(in oklab, var(--warn) 38%, var(--line));
+  }
+
+  .tyaga-oui-readiness-tile.is-fatigued {
+    border-color: color-mix(in oklab, var(--danger) 42%, var(--line));
+  }
+
+  .tyaga-oui-readiness-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .tyaga-oui-readiness-name {
+    font: 600 0.82rem/1.2 var(--font-body);
+    color: var(--text);
+  }
+
+  .tyaga-oui-readiness-pct {
+    font: 680 0.86rem/1 var(--font-mono);
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tyaga-oui-readiness-bar {
+    height: 6px;
+    border-radius: var(--r-pill);
+    background: var(--surface-3);
+    overflow: hidden;
+  }
+
+  .tyaga-oui-readiness-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--success);
+  }
+
+  .tyaga-oui-readiness-tile.is-recovering .tyaga-oui-readiness-bar > span {
+    background: var(--warn);
+  }
+
+  .tyaga-oui-readiness-tile.is-fatigued .tyaga-oui-readiness-bar > span {
+    background: var(--danger);
+  }
+
+  .tyaga-oui-readiness-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font: 500 0.7rem/1.2 var(--font-mono);
+    color: var(--muted);
+  }
+
+  /* StrengthMilestoneCard */
+  .tyaga-oui-milestone {
+    display: grid;
+    gap: 10px;
+    padding: 18px 20px;
+    border-radius: 20px;
+    border: 1px solid var(--accent-line);
+    background:
+      radial-gradient(ellipse 80% 100% at 100% 0%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 62%),
+      var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .tyaga-oui-milestone-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tyaga-oui-milestone-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 600 0.74rem/1.2 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-soft);
+  }
+
+  .tyaga-oui-milestone-eyebrow svg {
+    color: var(--accent);
+  }
+
+  .tyaga-oui-milestone-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    background: color-mix(in oklab, var(--success) 14%, var(--surface));
+    border: 1px solid color-mix(in oklab, var(--success) 34%, var(--line));
+    color: var(--success);
+    font: 650 0.74rem/1.1 var(--font-mono);
+  }
+
+  .tyaga-oui-milestone-values {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+
+  .tyaga-oui-milestone-values strong {
+    font: 650 clamp(1.75rem, 2.8vw, 2.3rem)/1 var(--font-numeric);
+    letter-spacing: -0.03em;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tyaga-oui-milestone-values span {
+    font: 560 0.8rem/1.2 var(--font-mono);
+    color: var(--muted);
+  }
+
+  .tyaga-oui-milestone-track {
+    height: 8px;
+    border-radius: var(--r-pill);
+    background: var(--surface-3);
+    overflow: hidden;
+  }
+
+  .tyaga-oui-milestone-track > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--accent) 0%, color-mix(in oklab, var(--accent) 72%, var(--warn)) 100%);
+  }
+
+  .tyaga-oui-milestone-note {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  /* ProgramBlueprintCard */
+  .tyaga-oui-blueprint {
+    display: grid;
+    gap: 14px;
+    padding: 18px 20px;
+    border-radius: 20px;
+    border: 1px solid var(--accent-line);
+    background:
+      radial-gradient(ellipse 84% 110% at 100% 0%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 64%),
+      var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .tyaga-oui-blueprint-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+
+  .tyaga-oui-blueprint-title-wrap {
+    display: grid;
+    gap: 5px;
+    min-inline-size: 0;
+  }
+
+  .tyaga-oui-blueprint-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    justify-self: start;
+    padding: 3px 9px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font: 620 0.7rem/1.1 var(--font-mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .tyaga-oui-blueprint-title-wrap h4 {
+    margin: 0;
+    font: 600 1.18rem/1.2 var(--font-display);
+    letter-spacing: -0.015em;
+    color: var(--text);
+  }
+
+  .tyaga-oui-blueprint-meta {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tyaga-oui-blueprint-meta > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
+    background: var(--bg-elevated);
+    font: 560 0.74rem/1.1 var(--font-mono);
+    color: var(--text-soft);
+  }
+
+  .tyaga-oui-blueprint-summary {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.48;
+    color: var(--text-soft);
+  }
+
+  .tyaga-oui-blueprint-days {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+    gap: 10px;
+  }
+
+  .tyaga-oui-blueprint-day {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    padding: 12px 13px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: var(--bg-elevated);
+  }
+
+  .tyaga-oui-blueprint-day-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tyaga-oui-blueprint-day-pill {
+    padding: 2px 8px;
+    border-radius: var(--r-pill);
+    background: var(--accent);
+    color: var(--on-accent);
+    font: 640 0.7rem/1.2 var(--font-mono);
+  }
+
+  .tyaga-oui-blueprint-day-head strong {
+    font: 640 0.88rem/1.25 var(--font-body);
+    color: var(--text);
+  }
+
+  .tyaga-oui-blueprint-ex-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 6px;
+    border-top: 1px solid var(--line-soft);
+    padding-top: 8px;
+  }
+
+  .tyaga-oui-blueprint-ex-list li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  .tyaga-oui-blueprint-ex-name {
+    color: var(--text);
+  }
+
+  .tyaga-oui-blueprint-ex-scheme {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    white-space: nowrap;
+    font: 580 0.75rem/1.1 var(--font-mono);
+    color: var(--text-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tyaga-oui-blueprint-ex-scheme small {
+    color: var(--muted);
+    font-size: 0.7rem;
+  }
+
+  .tyaga-oui-blueprint-foot {
+    display: flex;
+    padding-top: 4px;
+  }
+
+  .tyaga-oui-blueprint-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    inline-size: 100%;
+    min-block-size: 44px;
+    padding: 0 16px;
+    border-radius: var(--r-pill);
+    border: 0;
+    background-image: var(--accent-grad);
+    color: var(--on-accent);
+    font: 640 0.88rem/1 var(--font-body);
+    box-shadow: var(--shadow-accent);
+    transition: filter 140ms ease, background-color 140ms ease;
+  }
+
+  .tyaga-oui-blueprint-save:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+
+  .tyaga-oui-blueprint-save.is-saved {
+    background-image: none;
+    background-color: var(--success);
+    box-shadow: none;
+  }
+
+  @media (max-width: 960px) {
+    .ai-coach-frame {
+      height: calc(100dvh - var(--tabbar, 60px) - var(--sat, 0px) - var(--sab, 0px) - 180px);
+      min-height: 460px;
+      border-radius: 20px;
+    }
+  }
+}

@@ -393,9 +393,9 @@
   }
 
   .wl-score-pill.is-good {
-    background: color-mix(in oklab, #22c55e 16%, var(--surface-2));
-    border: 1px solid color-mix(in oklab, #22c55e 42%, var(--line));
-    color: #4ade80;
+    background: color-mix(in oklab, var(--success) 16%, var(--surface-2));
+    border: 1px solid color-mix(in oklab, var(--success) 42%, var(--line));
+    color: var(--success);
   }
 
   .wl-score-pill.is-watch {
@@ -437,13 +437,13 @@
   }
 
   .wl-verdict.is-balanced {
-    background: color-mix(in oklab, #22c55e 12%, var(--surface-2));
-    border: 1px solid color-mix(in oklab, #22c55e 36%, var(--line));
+    background: color-mix(in oklab, var(--success) 12%, var(--surface-2));
+    border: 1px solid color-mix(in oklab, var(--success) 36%, var(--line));
     color: var(--text);
   }
 
   .wl-verdict.is-balanced svg {
-    color: #4ade80;
+    color: var(--success);
   }
 
   .wl-verdict.is-muted {
@@ -473,7 +473,7 @@
   }
 
   .wl-radar-optimal-outer {
-    fill: color-mix(in oklab, #22c55e 9%, transparent);
+    fill: color-mix(in oklab, var(--success) 9%, transparent);
   }
 
   .wl-radar-optimal-inner {
@@ -509,7 +509,7 @@
   }
 
   .wl-radar-node.is-balanced .wl-radar-dot {
-    fill: #4ade80;
+    fill: var(--success);
   }
 
   .wl-radar-node.is-lagging .wl-radar-dot {
@@ -560,7 +560,7 @@
   }
 
   .wl-focus-card.is-balanced {
-    border-color: color-mix(in oklab, #22c55e 38%, var(--line));
+    border-color: color-mix(in oklab, var(--success) 38%, var(--line));
   }
 
   .wl-focus-head {
@@ -579,8 +579,8 @@
   }
 
   .wl-status-tag.is-balanced {
-    background: color-mix(in oklab, #22c55e 16%, var(--surface));
-    color: #4ade80;
+    background: color-mix(in oklab, var(--success) 16%, var(--surface));
+    color: var(--success);
   }
 
   .wl-status-tag.is-lagging {
@@ -705,7 +705,7 @@
   }
 
   .wl-axis-row.is-balanced .wl-axis-fill {
-    background: #4ade80;
+    background: var(--success);
   }
 
   .wl-axis-row.is-lagging .wl-axis-fill {
@@ -779,13 +779,13 @@
   .sf-legend span,.sf-tools .text-button {display:inline-flex;align-items:center;gap:6px;}
   .sf-legend span::before {content:"";width:16px;border-top:2px solid var(--text);}
   .sf-legend span:nth-child(2):not(:last-child)::before,.sf-legend span.sf-prediction::before {border-top:2px dashed var(--accent);}
-  .sf-legend span:last-child:not(:only-child):not(.sf-prediction)::before {border-top:2px dotted #47bc90;}
+  .sf-legend span:last-child:not(:only-child):not(.sf-prediction)::before {border-top:2px dotted var(--success);}
   .sf-chart {margin:15px 6px 14px 43px;position:relative;height:clamp(115px,20cqi,170px);border-block:1px solid var(--line);background:linear-gradient(to bottom,transparent 49.5%,var(--line) 49.5% 50%,transparent 50%);}
   .sf-chart svg {position:absolute;width:100%;height:100%;overflow:visible;}
   .sf-chart svg>* {vector-effect:non-scaling-stroke;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
   .sf-chart .sf-hist-line {stroke:var(--text);}
   .sf-chart .sf-proj-line {stroke:var(--accent);stroke-dasharray:6 5;}
-  .sf-chart .sf-target-line {stroke:#47bc90;stroke-width:1.5;stroke-dasharray:1 4;}
+  .sf-chart .sf-target-line {stroke:var(--success);stroke-width:1.5;stroke-dasharray:1 4;}
   .sf-chart i {position:absolute;width:7px;height:7px;transform:translate(-50%,-50%);border-radius:50%;background:var(--text);}
   .sf-chart .sf-future {background:var(--accent);width:10px;height:10px;}
   .sf-chart b {position:absolute;right:calc(100% + 6px);top:0;transform:translateY(-50%);}

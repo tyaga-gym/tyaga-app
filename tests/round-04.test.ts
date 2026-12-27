@@ -61,10 +61,10 @@ test("R04-REQ01/06: лесенка для 77,5 и для 100 строится о
   assert.equal(DecimalInput.format(80.6, 1), "80,6");
 });
 
-test("R04-REQ05/06: калькуляторы показывают десятичную запятую и по умолчанию 1ПМ по Эпли", () => {
+test("R04-REQ05/06: калькуляторы показывают десятичную запятую и по умолчанию 1ПМ по Anchored Exponential", () => {
   const orm = renderToStaticMarkup(createElement(OneRepMaxCalculator, { initialWeight: 77.5, initialReps: 8 }));
-  assert.match(orm, /orm-hero-digits">98,2</);
-  assert.match(orm, /Epley \(основная\)/);
+  assert.match(orm, /orm-hero-digits">99,2</);
+  assert.match(orm, /Anchored Exp \(основная\)/);
   assert.doesNotMatch(orm, /orm-hero-digits">\d+\.\d/);
   const plates = renderToStaticMarkup(createElement(PlateCalculator, { initialWeight: 77.5, onClose: () => {} }));
   assert.match(plates, /<b>28,75 кг<\/b>/);
@@ -74,14 +74,14 @@ test("R04-REQ05/06: калькуляторы показывают десятич
   assert.doesNotMatch(warm, /\d\.\d кг/);
 });
 
-test("R04-REQ06: Эпли в калькуляторе = Эпли в «Прогрессе» (100×8 → 126,7; 77,5×8 → 98,2), единая формула", () => {
-  assert.equal(OneRepMaxFormulas.round(OneRepMaxFormulas.epley(100, 8)), 126.7);
-  assert.equal(OneRepMaxFormulas.round(OneRepMaxFormulas.epley(77.5, 8)), 98.2);
-  assert.equal(OneRepMaxFormulas.epley(100, 1), 100);
+test("R04-REQ06: Anchored Exponential в калькуляторе = в «Прогрессе» (100×8 → 128; 77,5×8 → 99,2), единая формула", () => {
+  assert.equal(OneRepMaxFormulas.round(OneRepMaxFormulas.anchoredE1rm(100, 8)), 128);
+  assert.equal(OneRepMaxFormulas.round(OneRepMaxFormulas.anchoredE1rm(77.5, 8)), 99.2);
+  assert.equal(OneRepMaxFormulas.anchoredE1rm(100, 1), 100);
   const w: Workout = makeWorkout(["bench"], [], "UTC", true);
   const set = { ...w.exercises[0].sets[0], weight: 77.5, reps: 8, done: true, warmup: false };
   const analytic = estimatedOneRepMax(set, { ...w.exercises[0], sets: [set] });
-  assert.equal(OneRepMaxFormulas.round(analytic ?? 0), 98.2, "аналитика и калькулятор считают одним и тем же кодом");
+  assert.equal(OneRepMaxFormulas.round(analytic ?? 0), 99.2, "аналитика и калькулятор считают одним и тем же кодом");
 });
 
 const routine = (name: string): Routine => ({
@@ -132,16 +132,15 @@ test("R04-REQ02: разгрузка применяется к программа
   assert.equal(new DeloadPlan(() => { throw new Error("blocked"); }, "a1").apply("volume", "2026-11-10", routines).applied, false);
 });
 
-test("R04-REQ02: рекомендация формата не противоречит оценке объёма", () => {
-  const idle = DeloadEngine.assessFatigue([], new Date("2026-11-10T12:00:00Z"), "UTC");
-  assert.equal(idle.recommendedMode, null, "нет записанной работы — формат не «рекомендован»");
+test("R04-REQ02: рекомендация формата в DeloadEngine.evaluateV2 не срабатывает на малом объёме", () => {
+  const idle = DeloadEngine.evaluateV2([], { now: new Date("2026-11-10T12:00:00Z"), timeZone: "UTC" });
+  assert.equal(idle.recommendedMode, "none", "нет записанной работы — формат не «рекомендован»");
   const few = makeWorkout(["bench"], [], "UTC", true);
   few.date = "2026-11-09";
   few.exercises[0].sets = few.exercises[0].sets.map((s) => ({ ...s, weight: 60, reps: 8, done: true }));
-  const small = DeloadEngine.assessFatigue([few], new Date("2026-11-10T12:00:00Z"), "UTC");
-  assert.equal(small.statusLabel, "Небольшой записанный объём");
-  assert.equal(small.recommendedMode, null, "«Небольшой объём» — не «Рекомендована разгрузка»");
-  assert.match(small.reason, /Формат ниже выбери сам/);
+  const small = DeloadEngine.evaluateV2([few], { now: new Date("2026-11-10T12:00:00Z"), timeZone: "UTC" });
+  assert.equal(small.status, "optimal");
+  assert.equal(small.recommendedMode, "none", "«Умеренная нагрузка» — не «Рекомендована разгрузка»");
   assert.ok(DELOAD_PRESETS.volume && DELOAD_PRESETS.intensity && DELOAD_PRESETS.recovery);
 });
 

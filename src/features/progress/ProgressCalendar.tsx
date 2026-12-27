@@ -2,6 +2,8 @@ import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { DateText } from "@tyaga-app/core/domain/DateText";
 import { progressCalendar, type CalendarPeriod } from "@tyaga-app/core/domain/ProgressCalendar";
+import { TrainingVolume } from "@tyaga-app/core/domain/TrainingVolume";
+import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
 import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
 import type { WeakLinkSource } from "@tyaga-app/core/domain/WeakLinkAnalyzer";
 import type { DateWindow } from "@tyaga-app/core/lib/calendar";
@@ -43,6 +45,9 @@ export function ProgressCalendar({ workouts, today, timeZone, onOpen }: {
     [workouts, today, timeZone, period, anchor]);
   const { calendar, current, best, next, firstWeekday } = data;
   const selected = calendar.find(day => day.date === choice && day.date <= today) ?? calendar[current.days - 1];
+  const volume = useMemo(() => TrainingVolume.summarize(
+    selected.sessions.map(({ source }) => source.workout), "working", { timeZone, includeFuture: true },
+  ).total, [selected, timeZone]);
   const week = period === "week";
   const navigate = (date?: string) => {
     setAnchor(date);
@@ -103,7 +108,9 @@ export function ProgressCalendar({ workouts, today, timeZone, onOpen }: {
     </div>
     <p className="pc-legend">● День с тренировкой</p>
     <div className="pc-sources">
-      <p role="status">{DateText.day(selected.date)} · {selected.sets ? workingSets(selected.sets) : "Нет рабочих подходов"}</p>
+      <p role="status">{DateText.day(selected.date)} · {selected.sets ? workingSets(selected.sets) : "Нет рабочих подходов"}
+        {selected.sets > 0 && ` · Тоннаж свободных весов: ${VolumeLabel.kilograms(volume)}`}
+      </p>
       {selected.sessions.map(({ source, sets }, index) => {
         const title = `${selected.sessions.length > 1 ? `${index + 1}. ` : ""}${source.workout.name}`;
         return <button key={source.workout.id} type="button" onClick={() => onOpen(source)}

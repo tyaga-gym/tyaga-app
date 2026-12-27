@@ -1,8 +1,7 @@
 import { memo } from "react";
-import { useNow } from "../../lib/useNow";
 import { Clock, Pause, Play } from "lucide-react";
-import { elapsedMs, type Draft } from "@tyaga-app/core/lib/draft";
-import { formatWorkoutClock } from "./formatWorkoutClock";
+import type { Draft } from "@tyaga-app/core/lib/draft";
+import { useWorkoutClock } from "../../hooks/useWorkoutClock";
 
 export const WorkoutAutoDuration = memo(function WorkoutAutoDuration({
   draft,
@@ -15,11 +14,7 @@ export const WorkoutAutoDuration = memo(function WorkoutAutoDuration({
   retro: boolean;
   estimatedMinutes: number;
 }) {
-  const running = !manualClock && draft.clock.runningSince !== null;
-  const now = useNow(running);
-
-  const elapsedSec = Math.floor(elapsedMs(draft, now) / 1000);
-  const autoMin = Math.max(0, Math.round(elapsedSec / 60));
+  const { autoMin, formatted } = useWorkoutClock(draft, manualClock || retro);
   const isHistoricalEdit = draft.editing;
   const displayMin = isHistoricalEdit
     ? draft.workout.duration
@@ -31,8 +26,8 @@ export const WorkoutAutoDuration = memo(function WorkoutAutoDuration({
     : retro || manualClock
       ? "Расчёт по подходам"
       : draft.clock.runningSince === null
-        ? `На паузе · ${formatWorkoutClock(elapsedSec)}`
-        : `Идёт таймер · ${formatWorkoutClock(elapsedSec)}`;
+        ? `На паузе · ${formatted}`
+        : `Идёт таймер · ${formatted}`;
 
   return (
     <div className="workout-auto-duration" role="status" aria-live="off">
@@ -64,12 +59,7 @@ export const WorkoutLiveClock = memo(function WorkoutLiveClock({
   saving: boolean;
   onTogglePause: () => void;
 }) {
-  const running = !manualClock && draft.clock.runningSince !== null;
-  const now = useNow(running);
-
-  const valueText = manualClock
-    ? `${draft.workout.duration} мин`
-    : formatWorkoutClock(Math.floor(elapsedMs(draft, now) / 1000));
+  const { running, formatted } = useWorkoutClock(draft, manualClock);
   const labelText = manualClock
     ? "Длительность"
     : draft.clock.runningSince === null
@@ -83,7 +73,7 @@ export const WorkoutLiveClock = memo(function WorkoutLiveClock({
           aria-hidden="true"
           className={`live-rec-dot ${running ? "recording" : "paused"}`}
         />
-        {valueText}
+        {formatted}
         {!draft.editing && !manualClock ? (
           <span className="clock-action-icon" aria-hidden="true">
             {running ? <Pause size={12} /> : <Play size={12} />}

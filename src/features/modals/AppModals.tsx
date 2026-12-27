@@ -32,6 +32,7 @@ import { WorkoutSession } from "@tyaga-app/core/domain/WorkoutSession";
 import { WorkoutConflict } from "@tyaga-app/core/domain/WorkoutConflict";
 import type { DeloadMode } from "@tyaga-app/core/domain/DeloadEngine";
 import type { DeloadApplication, DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
+import type { SupplementsState } from "@tyaga-app/core/domain/Supplements";
 import type { ImportRecord } from "@tyaga-app/core/domain/ImportUndo";
 import { applyTheme, type ThemeId } from "@tyaga-app/core/lib/theme";
 import { api } from "../../services/ApiClient";
@@ -299,6 +300,7 @@ export interface AppModalsProps {
   setWorkouts: Dispatch<SetStateAction<Workout[]>>;
   product: ProductData;
   setProduct: Dispatch<SetStateAction<ProductData>>;
+  supplements?: SupplementsState;
   settings: Settings;
   settingsDraft: Settings;
   setSettingsDraft: Dispatch<SetStateAction<Settings>>;
@@ -362,6 +364,7 @@ export function AppModals({
   setWorkouts,
   product,
   setProduct,
+  supplements,
   settings,
   settingsDraft,
   setSettingsDraft,
@@ -622,10 +625,11 @@ export function AppModals({
               тела, тренажёры и старые неопределённые веса не суммируются в этот показатель.
             </p>
             <p>
-              <b>Расчётный 1ПМ записанного веса:</b> формула Эпли, версия 1, для разрешённых
-              упражнений и 1–12 повторений. У гантелей — на одну гантель. Для массы тела, помощи,
-              тренажёров и неизвестных старых правил веса он отключён. Это оценка внутри одного
-              варианта упражнения.
+              <b>Расчётный 1ПМ записанного веса:</b> каноническая формула Anchored Exponential
+              (<code>ret(n) = 39 + 61·e^(-0.0635·(n−1))</code>, строгие 100% на сингле) для
+              разрешённых упражнений и 1–12 повторений. У гантелей — на одну гантель. Для массы
+              тела, помощи, тренажёров и неизвестных старых правил веса он отключён. Это оценка
+              внутри одного варианта упражнения.
             </p>
             <p className="tiny">
               Методика 2 применяется к счётчику подходов явно. История хранит версии каталога;
@@ -663,6 +667,12 @@ export function AppModals({
               setDetail(saved);
               setWorkouts((ws) => ws.map((w) => (w.id === saved.id ? saved : w)));
               onToast("Показатели часов сохранены");
+            }}
+            onWorkoutUpdated={(saved, notice) => {
+              setDetail(saved);
+              setWorkouts((ws) => ws.map((w) => (w.id === saved.id ? saved : w)));
+
+              if (notice) onToast(notice);
             }}
           />
         </Suspense>
@@ -979,7 +989,10 @@ export function AppModals({
             }}
             onChoose={(id) => {
               if (id === "settings") onOpenSettings();
-              else if (id === "supplements") {
+              else if (id === "ai_coach") {
+                setModal(null);
+                onNavigate("ai_coach");
+              } else if (id === "supplements") {
                 setModal(null);
                 onNavigate("supplements");
               } else setModal(id);
@@ -994,6 +1007,10 @@ export function AppModals({
             <BodyweightModal
               accountId={account.id}
               timeZone={settings.timeZone}
+              today={today}
+              workouts={displayed}
+              routines={product.routines}
+              supplements={supplements}
               onClose={() => setModal(null)}
             />
           </Suspense>

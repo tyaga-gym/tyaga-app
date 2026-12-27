@@ -50,16 +50,16 @@
     align-self: flex-start;
   }
   .bw-diff-pill.loss {
-    color: #4ade80;
+    color: var(--success);
     background: rgba(74, 222, 128, 0.12);
   }
   .bw-diff-pill.gain {
-    color: #ff9d42;
+    color: var(--over);
     background: rgba(255, 157, 66, 0.12);
   }
   .bw-diff-pill.flat {
     color: var(--muted);
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--surface-2);
   }
   .bw-sublabel {
     font-size: 0.75rem;
@@ -88,7 +88,7 @@
   }
   .bw-goal-desc {
     font-size: 0.76rem;
-    color: #ffd15c;
+    color: var(--over);
     margin: 0.15rem 0 0;
   }
   .bw-goal-edit-wrap {
@@ -135,15 +135,15 @@
     position: absolute;
     top: 10px;
     right: 10px;
-    background: rgba(0, 0, 0, 0.85);
-    border: 1px solid var(--accent, #cafa64);
-    border-radius: 8px;
+    background: color-mix(in oklab, var(--surface) 96%, transparent);
+    border: 1px solid var(--accent-line);
+    border-radius: var(--r-field);
     padding: 0.45rem 0.65rem;
     display: flex;
     flex-direction: column;
     gap: 2px;
     font-size: 0.75rem;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    box-shadow: var(--shadow-float);
     pointer-events: none;
   }
   .bw-tooltip-date {
@@ -153,7 +153,7 @@
     color: var(--text);
   }
   .bw-tooltip-ema {
-    color: var(--accent, #cafa64);
+    color: var(--accent);
   }
   .bw-tooltip-note {
     color: var(--muted);
@@ -204,7 +204,7 @@
   }
   .bw-step-btn {
     padding: 0.45rem 0.7rem;
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--surface-2);
     border: 1px solid var(--line);
     border-radius: 8px;
     color: var(--text);
@@ -214,7 +214,7 @@
     transition: all 0.15s ease;
   }
   .bw-step-btn:hover {
-    background: rgba(202, 250, 100, 0.12);
+    background: var(--accent-soft);
     border-color: var(--accent);
     color: var(--accent);
   }
@@ -280,11 +280,11 @@
     border-radius: 4px;
   }
   .bw-diff-tag.loss {
-    color: #4ade80;
+    color: var(--success);
     background: rgba(74, 222, 128, 0.12);
   }
   .bw-diff-tag.gain {
-    color: #ff9d42;
+    color: var(--over);
     background: rgba(255, 157, 66, 0.12);
   }
   .bw-item-note {
@@ -314,7 +314,7 @@
   }
   .bw-del-btn:hover {
     opacity: 1;
-    color: #ff6b6b;
+    color: var(--danger);
   }
   .bw-screen {
     display: grid;
@@ -330,7 +330,7 @@
     padding: 22px;
     border-radius: 22px;
     background: radial-gradient(480px 240px at 95% 0%, color-mix(in oklab, var(--accent) 18%, transparent), transparent 72%),
-    linear-gradient(160deg var(--in-oklab), var(--bg-elevated, #181c2b), var(--bg-card));
+    linear-gradient(160deg var(--in-oklab), var(--bg-elevated), var(--bg-card));
     border: 1px solid color-mix(in oklab, var(--accent) 26%, var(--line));
     box-shadow: var(--shadow-lg, 0 18px 42px rgba(0, 0, 0, 0.4));
   }
@@ -631,5 +631,140 @@
   .bw-measurements-row .icon-button {
     min-width: 36px;
     min-height: 36px;
+  }
+
+  /* Связка «Вес тела × Тренировки» (tyaga-core v3, спокойная аналитика) */
+  .bw-coupling-card {
+    display: grid;
+    gap: 12px;
+  }
+  .bw-coupling-card.is-good {
+    border-color: color-mix(in oklab, var(--success, #22c55e) 32%, var(--line));
+  }
+  .bw-coupling-card.is-warn {
+    border-color: color-mix(in oklab, var(--warn, #d97706) 36%, var(--line));
+  }
+  .bw-coupling-switch {
+    display: inline-flex;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--bg-soft, var(--surface-2));
+    border: 1px solid var(--line);
+  }
+  .bw-coupling-switch > button {
+    min-height: 32px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-soft, var(--muted));
+    font: 600 0.76rem/1 var(--font-body);
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .bw-coupling-switch > button.is-active {
+    background: var(--surface, var(--bg-card));
+    color: var(--ink, var(--text));
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+  .bw-coupling-status-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .bw-coupling-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font: 700 0.74rem/1.2 var(--font-body);
+    background: var(--bg-soft, var(--surface-2));
+    color: var(--ink, var(--text));
+    border: 1px solid var(--line);
+  }
+  .bw-coupling-badge.is-good {
+    background: color-mix(in oklab, var(--success, #22c55e) 14%, transparent);
+    border-color: color-mix(in oklab, var(--success, #22c55e) 35%, transparent);
+    color: var(--success, #16a34a);
+  }
+  .bw-coupling-badge.is-warn {
+    background: color-mix(in oklab, var(--warn, #d97706) 14%, transparent);
+    border-color: color-mix(in oklab, var(--warn, #d97706) 35%, transparent);
+    color: var(--warn, #d97706);
+  }
+  .bw-coupling-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.76rem;
+    color: var(--ink-soft, var(--muted));
+  }
+  .bw-coupling-headline {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--ink, var(--text));
+  }
+  .bw-coupling-detail {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.48;
+    color: var(--ink-soft, var(--text-soft));
+  }
+  .bw-coupling-suggestion {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--bg-soft, var(--surface-2));
+    border: 1px solid var(--line);
+    font-size: 0.83rem;
+    line-height: 1.45;
+    color: var(--ink, var(--text));
+  }
+  .bw-coupling-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+    gap: 8px;
+    margin: 0;
+  }
+  .bw-coupling-metrics > div {
+    display: grid;
+    gap: 3px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: var(--bg-soft, var(--surface-2));
+    border: 1px solid var(--line);
+  }
+  .bw-coupling-metrics dt {
+    font-size: 0.72rem;
+    color: var(--ink-soft, var(--muted));
+  }
+  .bw-coupling-metrics dd {
+    margin: 0;
+    font: 700 0.92rem/1.2 var(--font-mono, inherit);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink, var(--text));
+  }
+  .bw-coupling-mask-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    padding: 9px 11px;
+    border-radius: 11px;
+    background: color-mix(in oklab, var(--accent) 10%, var(--bg-soft, var(--surface-2)));
+    border: 1px solid color-mix(in oklab, var(--accent) 26%, var(--line));
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: var(--ink-soft, var(--text-soft));
+  }
+  .bw-coupling-mask-note > svg {
+    flex: none;
+    margin-top: 2px;
+    color: var(--accent);
   }
 }

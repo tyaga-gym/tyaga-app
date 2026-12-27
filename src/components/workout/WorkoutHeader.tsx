@@ -79,7 +79,7 @@ type Props = {
   onToast?: (text: string) => void;
 };
 
-/** Iron Lab v2 active workout cockpit header: identity bar, progressive settings menu, and sticky telemetry command strip. */
+/** Tyaga Session Atelier header: editorial title row, ghost utility cluster, and sticky architectural telemetry ribbon. */
 export function WorkoutHeader({
   barRef,
   pinRef,
@@ -413,7 +413,7 @@ export function WorkoutHeader({
             aria-label={`Подходы и мышцы: ${doneWorking} из ${totalWorking} рабочих подходов`}
             onClick={onOpenMuscles} disabled={saving || readOnly}>
             <b aria-live="polite" aria-atomic="true">{doneWorking}<small> / {totalWorking}</small></b>
-            <span className="hud-label">Подходы · мышцы</span>
+            <span className="hud-label">Подходы</span>
           </button>
           <span className="hud-metric hud-tonnage-inline">
             <b>

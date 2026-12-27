@@ -96,14 +96,14 @@ function makeFatiguedDupHistory(today: string): Workout[] {
   return workouts;
 }
 
-test("SmartCoach week-1 guard leaves ACWR null when prior 21 days have < 6 sets", () => {
+test("SmartCoach week-1 guard avoids false overload when prior 21 days have < 6 sets", () => {
   const today = "2026-11-22";
   const workouts = [
     makeSession("w1-a", "2026-11-18", [{ exerciseId: "bench", sets: Array.from({ length: 7 }, () => ({ weight: 80, reps: 8, rir: 2 })) }]),
     makeSession("w1-b", "2026-11-20", [{ exerciseId: "squat", sets: Array.from({ length: 7 }, () => ({ weight: 100, reps: 6, rir: 2 })) }]),
   ];
   const report = SmartCoach.analyze(workouts, [], today, "UTC", new Date(`${today}T12:00:00Z`));
-  assert.equal(report.acwr, null);
+  assert.notEqual(report.v2.state, "OVERLOAD_WARNING");
   assert.notEqual(report.status, "overloaded");
 });
 

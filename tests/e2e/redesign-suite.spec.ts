@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-import { doneWorkout, round01Fixture, startWith } from "./fixtures/round01";
+import { doneWorkout, round01Fixture } from "./fixtures/round01";
 
 test("All redesigned screens work cleanly on desktop and mobile with zero overflow", async ({ page }) => {
   mkdirSync("artifacts/redesign-check", { recursive: true });
@@ -30,7 +30,8 @@ test("All redesigned screens work cleanly on desktop and mobile with zero overfl
   const fixture = await round01Fixture(page, { workouts });
 
   // 1. TodayDashboard weekly load clearly explains the goal (not cryptic 0/80)
-  await expect(page.locator(".week-summary")).toContainText("экв. подх.");
+  await expect(page.locator(".week-summary")).toContainText("25 / 108 прямых подх.");
+  await expect(page.locator(".week-summary")).toContainText("Косвенные — отдельно.");
 
   // 2. Progress -> Overview, Muscles (MV/MEV/MAV/MRV), Body Map, Bodyweight
   await page.getByRole("navigation", { name: "Основная навигация" }).getByRole("button", { name: "Прогресс", exact: true }).click();
@@ -39,8 +40,9 @@ test("All redesigned screens work cleanly on desktop and mobile with zero overfl
 
   await page.getByRole("tab", { name: "Мышцы", exact: true }).click();
   await expect(page.locator(".mv-row-card").first()).toBeVisible();
-  await expect(page.locator(".mv-list")).toContainText("Грудь");
-  await expect(page.locator(".mv-list")).toContainText(/Поддержка|Начальный рост|Набор массы|Нет нагрузки/);
+  const chest = page.locator(".mv-row-card").filter({ hasText: "Грудь" });
+  await expect(chest.locator(".mv-phase-pill")).toHaveText("Нет подходов");
+  await expect(chest.locator(".mv-effect-line")).toContainText("0 экв. подх.");
   await expect(page.getByText("Закрыть пробелы")).toHaveCount(0);
   await page.locator(".mv-row-card").first().locator("button.mv-row-trigger").click();
   await expect(page.locator(".mv-detail-body").first()).toBeVisible();
@@ -92,7 +94,11 @@ test("All redesigned screens work cleanly on desktop and mobile with zero overfl
 
   // 5. Workout: auto duration (no manual number input) + polished Undo toast
   await page.getByRole("navigation", { name: "Основная навигация" }).getByRole("button", { name: "Сегодня", exact: true }).click();
-  await startWith(page, "Жим штанги лёжа");
+  // Сегодня уже есть завершённая запись: основное действие открывает её, а не новый черновик.
+  await page.getByRole("button", { name: "Пустая тренировка", exact: true }).click();
+  await page.getByRole("button", { name: "Добавить упражнение", exact: true }).click();
+  await page.getByRole("button", { name: "Добавить Жим штанги лёжа", exact: true }).click();
+  await page.getByRole("button", { name: "Готово", exact: true }).click();
   await page.getByRole("button", { name: "Дата, длительность и заметки" }).click();
   await expect(page.locator(".workout-auto-duration")).toBeVisible();
   await expect(page.locator(".workout-auto-duration")).toContainText("Авто");

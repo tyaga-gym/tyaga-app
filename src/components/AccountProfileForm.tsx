@@ -2,13 +2,13 @@ import { useBodyweight } from "../state/bodyweightStore";
 import { BodyMass } from "@tyaga-app/core/domain/BodyMass";
 import { BodyweightTracker } from "@tyaga-app/core/domain/BodyweightTracker";
 import { localDate } from "@tyaga-app/core/lib/calendar";
-import { Suspense, useState, useEffect, useCallback, type FormEvent } from "react";
+import { Suspense, useState, useEffect, useCallback, useSyncExternalStore, type FormEvent } from "react";
 import { CloudSyncPanel } from "./chunks";
 import { cloudState } from "../device/cloudSync";
 import Modal from "./Modal";
 import RecoveryCodeModal from "./RecoveryCodeModal";
 import { TimeZoneField } from "./TimeZoneField";
-import { Laptop, LogOut, Smartphone, Trash2, UserRound, Sparkles } from "lucide-react";
+import { Laptop, LogOut, Monitor, Moon, Smartphone, Sun, Trash2, UserRound, Sparkles } from "lucide-react";
 import { api } from "../services/ApiClient";
 import { signOutAccount } from "../services/signOut";
 import { useAndroidApkAvailable } from "../lib/androidApk";
@@ -19,6 +19,12 @@ import {
   getCurrentTheme,
   type ThemeId,
 } from "@tyaga-app/core/lib/theme";
+import {
+  applyColorScheme,
+  getColorSchemePreference,
+  getResolvedColorScheme,
+  subscribeColorScheme,
+} from "../lib/colorScheme";
 
 // On Android the profile is created silently with a stored password, so
 // signing out or changing the password would lock the owner out.
@@ -126,6 +132,16 @@ export function AccountProfileForm({
     [saved, setSaved] = useState("");
   const [currentTheme, setCurrentTheme] = useState<ThemeId>(() =>
     getCurrentTheme(),
+  );
+  const colorScheme = useSyncExternalStore(
+    subscribeColorScheme,
+    getColorSchemePreference,
+    () => "system" as const,
+  );
+  const resolvedScheme = useSyncExternalStore(
+    subscribeColorScheme,
+    getResolvedColorScheme,
+    () => "light" as const,
   );
   const signOut = async () => {
     setBusy(true);
@@ -250,7 +266,37 @@ export function AccountProfileForm({
       </form>
       <div className="theme-accent-selector-card">
         <div className="theme-selector-header">
-          <Sparkles size={16} className="text-accent" />
+          {resolvedScheme === "dark" ? (
+            <Moon size={16} className="text-accent" aria-hidden="true" />
+          ) : (
+            <Sun size={16} className="text-accent" aria-hidden="true" />
+          )}
+          <b>Оформление</b>
+        </div>
+        <div className="theme-mode-row" role="group" aria-label="Тема интерфейса">
+          {(
+            [
+              ["light", "Светлая", Sun],
+              ["dark", "Тёмная", Moon],
+              ["system", "Система", Monitor],
+            ] as const
+          ).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              className={`theme-mode-btn${colorScheme === id ? " active" : ""}`}
+              aria-pressed={colorScheme === id}
+              onClick={() => {
+                applyColorScheme(id);
+              }}
+            >
+              <Icon size={15} aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="theme-selector-header theme-accent-subhead">
+          <Sparkles size={16} className="text-accent" aria-hidden="true" />
           <b>Цветовой акцент интерфейса</b>
         </div>
         <div className="theme-swatches-row">
@@ -267,6 +313,7 @@ export function AccountProfileForm({
             >
               <span
                 className="swatch-circle"
+                data-swatch={t.id}
                 style={{ backgroundColor: t.accent }}
               />
               <span className="swatch-label">{t.name.split(" ")[0]}</span>

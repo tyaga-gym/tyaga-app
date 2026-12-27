@@ -24,9 +24,12 @@ import { VolumeLandmarksCalculator } from "@tyaga-app/core/domain/VolumeLandmark
 import type { VolumeReferenceOverrides } from "@tyaga-app/core/domain/VolumeReferences";
 import { addCalendarDays, dateWindowLabel, trailingWindow } from "@tyaga-app/core/lib/calendar";
 import type { DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
+import type { SupplementsState } from "@tyaga-app/core/domain/Supplements";
 import { fmt, localDate, type Routine, type Workout } from "@tyaga-app/core/lib/model";
 import { useSeriesGoals } from "../hooks/useSeriesGoals";
 import { useLiveClock, useStorageRevision } from "../lib/useNow";
+import { useUnifiedAthleteState } from "../hooks/useUnifiedAthleteState";
+import { BodyweightStrengthCard } from "./BodyweightStrengthCard";
 import "../styles/progress.css";
 
 const FILTERS: Array<{ id: "all" | CoachInsightCategory; label: string }> = [
@@ -70,6 +73,7 @@ function ActionKindIcon({ kind }: { kind: CoachActionV2["kind"] }) {
 export default function SmartCoachPanel({
   workouts,
   routines,
+  supplements,
   today,
   timeZone,
   now,
@@ -83,6 +87,7 @@ export default function SmartCoachPanel({
   onStrength?: (key: string) => void;
   workouts: Workout[];
   routines: Routine[];
+  supplements?: SupplementsState;
   today: string;
   timeZone?: string;
   now?: Date;
@@ -131,6 +136,17 @@ export default function SmartCoachPanel({
   const recent = dateWindowLabel(volume.currentWindow);
   const baseline = dateWindowLabel(volume.baselineWindow);
   const recordedGroups = v2.readiness.filter(g => g.hasRecentLoad).length;
+  const athleteState = useUnifiedAthleteState({
+    workouts,
+    routines,
+    today,
+    timeZone,
+    now: effectiveNow,
+    accountId,
+    supplements,
+    isDeloadActive: Boolean(deload),
+    enabled: workouts.length > 0,
+  });
 
   const insightCounts = useMemo(() => {
     const attention = report.insights.filter(
@@ -216,12 +232,58 @@ export default function SmartCoachPanel({
         </div>
       )}
 
-      {/* Отдельные действия программы; оценка готовности не используется. */}
+      {bio.rirCoverageLow && (
+        <div className="coach-pain-banner coach-rir-coverage-banner" role="status" aria-label="Покрытие RIR">
+          <Info size={15} aria-hidden="true" />
+          <span>
+            <b>Мало замеров RIR:</b> запас повторов указан в {bio.knownRirSets} из {bio.workingSets - bio.timedSets} рабочих подходов с повторами.
+            Без RIR подходы входят в объём, но не в оценку близости к отказу.
+          </span>
+        </div>
+      )}
+
+      {athleteState?.arbiter.primary ? (() => {
+        const prioLabel: Record<string, string> = {
+          P0: "Безопасность",
+          P1: "Контекст данных",
+          P2: "Восстановление",
+          P3: "Питание и сила",
+          P4: "Прогрессия",
+        };
+        return (
+          <section
+            className={`today-arbiter-card priority-${athleteState.arbiter.primary.priority.toLowerCase()}`}
+            aria-label="Главный вывод по состоянию"
+          >
+            <div className="today-arbiter-head">
+              <span className="today-arbiter-eyebrow">
+                Главный фокус · {prioLabel[athleteState.arbiter.primary.priority] ?? "Анализ"}
+              </span>
+              {athleteState.arbiter.primary.metric ? (
+                <span className="today-arbiter-metric">{athleteState.arbiter.primary.metric}</span>
+              ) : null}
+            </div>
+            <strong className="today-arbiter-title">{athleteState.arbiter.primary.title}</strong>
+            <p className="today-arbiter-detail">{athleteState.arbiter.primary.detail}</p>
+            <p className="today-arbiter-suggestion">{athleteState.arbiter.primary.suggestion}</p>
+            {athleteState.arbiter.secondary ? (
+              <div className="today-arbiter-secondary">
+                <span>Также:</span>
+                <b>{athleteState.arbiter.secondary.title}</b>
+              </div>
+            ) : null}
+          </section>
+        );
+      })() : null}
+
+      {athleteState && athleteState.energy.coupling.shortTerm.quadrant !== "INSUFFICIENT_DATA" ? (
+        <BodyweightStrengthCard state={athleteState} />
+      ) : null}
+
       {v2.actions.length > 0 && (
         <div className="coach-v2-actions-wrap">
           <section className="coach-v2-actions" aria-label="Главные действия">
-            {v2.actions.map((act) => {
-              return (
+            {v2.actions.map((act) => (
                 <article key={act.id} className={`coach-v2-action-card kind-${act.kind}`}>
                   <div className="coach-v2-action-head">
                     <span className="coach-v2-action-title">
@@ -238,8 +300,7 @@ export default function SmartCoachPanel({
                   {act.exerciseKey && onStrength && <button className="text-button coach-series-link" type="button"
                     onClick={() => onStrength(act.exerciseKey!)}>Открыть цель и график</button>}
                 </article>
-              );
-            })}
+              ))}
           </section>
         </div>
       )}

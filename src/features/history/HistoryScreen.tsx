@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Download, FileSpreadsheet, History, Plus, Upload } from "lucide-react";
 import { entryName, localDate, volumeSummary, type Settings, type Workout } from "@tyaga-app/core/lib/model";
 import type { AccountProfile } from "@tyaga-app/core/lib/account";
@@ -65,6 +65,7 @@ export default function HistoryScreen({
   onStartBackdated,
   renderSession,
 }: HistoryScreenProps) {
+  const [showStats, setShowStats] = useState(false);
   const compact = !!justSaved && monthWorkouts.length > 0;
   const overview = (
     <>
@@ -82,6 +83,12 @@ export default function HistoryScreen({
     <>
       <header className="screen-head history-head">
         <h1>История тренировок</h1>
+        {!compact && displayed.length > 0 && (
+          <button type="button" className="button secondary" aria-expanded={showStats}
+            aria-controls="history-summary" onClick={() => setShowStats(open => !open)}>
+            Сводка
+          </button>
+        )}
         <div className="history-actions" role="group" aria-label="Действия с историей">
           {workouts.length ? (
             <button className="button primary history-log" onClick={onStartBackdated}>
@@ -115,7 +122,7 @@ export default function HistoryScreen({
           </button>
         </div>
       </header>
-      {!compact && overview}
+      {!compact && <div id="history-summary" hidden={!showStats}>{showStats && overview}</div>}
       {pendingImport ? (
         <section className="import-undo panel" role="status">
           <p>

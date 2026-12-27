@@ -14,10 +14,9 @@ an independently validated clinical atlas.
 
 ## Fonts and libraries
 
-Golos Text, Sofia Sans Condensed and JetBrains Mono: SIL Open Font License 1.1.
-Golos Text & Sofia Sans Condensed licences are stored alongside the woff2 files in `src/assets/fonts/`.
-JetBrains Mono: Copyright 2020 The JetBrains Mono Project Authors
-(https://github.com/JetBrains/JetBrainsMono).
+Golos Text, Lora and JetBrains Mono: SIL Open Font License 1.1.
+Golos Text licence is stored alongside the woff2 files in `src/assets/fonts/`.
+Lora (`@fontsource-variable/lora`) and JetBrains Mono (`@fontsource-variable/jetbrains-mono`): SIL Open Font License 1.1.
 React, React DOM, Lucide and Motion/Framer Motion retain their
 original notices. Apple Health import: fflate (MIT), saxes (ISC) and xmlchars (MIT).
 Full applicable notices copied from the pinned installed packages are included in

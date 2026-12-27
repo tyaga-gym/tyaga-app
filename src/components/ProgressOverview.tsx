@@ -11,6 +11,9 @@ import { SeriesGoalsOverview } from "../features/progress/SeriesGoalCard";
 import { ProgressCalendar } from "../features/progress/ProgressCalendar";
 import { PersonalTrends } from "../features/progress/PersonalTrends";
 import { ExerciseChanges } from "../features/progress/ExerciseChanges";
+import type { SupplementsState } from "@tyaga-app/core/domain/Supplements";
+import { useUnifiedAthleteState } from "../hooks/useUnifiedAthleteState";
+import { BodyweightStrengthCard } from "./BodyweightStrengthCard";
 import WeeklyTrendChart from "./WeeklyTrendChart";
 import { Conditions, WeekInReview } from "./WeekInReview";
 import StrengthTotalCard from "./StrengthTotalCard";
@@ -89,6 +92,16 @@ function PeriodMuscles({ current, timeZone, now }: { current: Workout[]; timeZon
     </div>
   );
 }
+const compactPeriod: Record<OverviewPeriod, string> = {
+  "30d": "30 дн",
+  "90d": "90 дн",
+  "4w": "4 нед",
+  "8w": "8 нед",
+  "12w": "12 нед",
+  "6m": "6 мес",
+  year: "Год",
+  all: "Всё",
+};
 
 const percent = (value: number) => (value > 0 ? "+" : "") + value + "%";
 
@@ -97,6 +110,7 @@ export default function ProgressOverview({
   accountId,
   workouts,
   routines,
+  supplements,
   today,
   settings,
   bodyMassKg,
@@ -111,6 +125,7 @@ export default function ProgressOverview({
   accountId: string;
   workouts: Workout[];
   routines: Routine[];
+  supplements?: SupplementsState;
   today: string;
   settings: Settings;
   bodyMassKg: number | null;
@@ -124,6 +139,15 @@ export default function ProgressOverview({
   const [period, setPeriod] = useState<OverviewPeriod>("4w");
   const [compareOpen, setCompareOpen] = useState(false);
   const zone = settings.timeZone ?? browserTimeZone();
+  const athleteState = useUnifiedAthleteState({
+    workouts,
+    routines,
+    today,
+    timeZone: zone,
+    accountId,
+    supplements,
+    enabled: workouts.length > 0,
+  });
   const summary = useMemo(() => {
     const now = new Date();
     const days = Overview.days(period, workouts, zone, now, today);
@@ -133,6 +157,8 @@ export default function ProgressOverview({
     return { data, buckets, pulse, now };
   }, [period, workouts, zone, today]);
   const { data, buckets, pulse } = summary;
+  const shortVolume = VolumeLabel.short(data.volumeKg);
+  const exactVolume = VolumeLabel.kilograms(data.volumeKg);
   const reportProps = { workouts, timeZone: zone, now: summary.now, accountId: demo ? undefined : accountId, onStrength };
   const total = useMemo(() => StrengthTotal.fromWorkouts(workouts, zone, bodyMassKg), [workouts, zone, bodyMassKg]);
   const selectedPeriod = OVERVIEW_PERIODS.find((p) => p.id === period)!;
@@ -204,15 +230,11 @@ export default function ProgressOverview({
                 type="button"
                 className="tel-pill-btn"
                 aria-pressed={p.id === period}
-                aria-label={p.id === "6m" ? p.label : undefined}
+                aria-label={p.label}
                 onClick={() => setPeriod(p.id)}
               >
-                {p.id === "6m" ? (
-                  <>
-                    <span className="progress-period-long">{p.label}</span>
-                    <span className="progress-period-short" aria-hidden="true">6 мес.</span>
-                  </>
-                ) : p.label}
+                <span className="progress-period-long">{p.label}</span>
+                <span className="progress-period-short" aria-hidden="true">{compactPeriod[p.id]}</span>
               </button>
             ))}
           </div>
@@ -236,8 +258,11 @@ export default function ProgressOverview({
               </div>
               <div>
                 <dt>Тоннаж</dt>
-                <dd>{VolumeLabel.short(data.volumeKg)}</dd>
-                <dd className="progress-caption">{VolumeLabel.overviewCaption(data.volumeKg, data.volumeUnknown)}</dd>
+                <dd>{shortVolume}</dd>
+                <dd className="progress-caption">
+                  {shortVolume !== exactVolume && `${exactVolume} · `}
+                  {VolumeLabel.overviewCaption(data.volumeKg, data.volumeUnknown)}
+                </dd>
               </div>
               <div>
                 <dt>RIR указан</dt>
@@ -286,6 +311,12 @@ export default function ProgressOverview({
           </div>
         )}
       </section>
+
+      {athleteState &&
+      (athleteState.energy.trendWeightKg !== null ||
+        athleteState.energy.coupling.shortTerm.quadrant !== "INSUFFICIENT_DATA") ? (
+        <BodyweightStrengthCard state={athleteState} />
+      ) : null}
 
       <section className="progress-analysis-accordion" aria-label="Дополнительный анализ">
         <AnalysisSection title="Дополнительный анализ" initiallyOpen={openAnalysis}>

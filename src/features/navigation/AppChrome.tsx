@@ -1,5 +1,4 @@
-import { useEffect, useRef } from "react";
-import { useNow } from "../../lib/useNow";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { AnimatePresence, LayoutGroup, m } from "motion/react";
 import {
   Check,
@@ -7,13 +6,22 @@ import {
   Pill,
   LayoutGrid,
   RotateCcw,
+  Moon,
+  Sparkles,
+  Sun,
   TriangleAlert,
   X,
 } from "lucide-react";
 import { browserTabs, deviceJournal, deviceSections, deviceTabs } from "./journalNavigation";
+import {
+  getResolvedColorScheme,
+  subscribeColorScheme,
+  toggleColorScheme,
+} from "../../lib/colorScheme";
 import type { AccountProfile } from "@tyaga-app/core/lib/account";
-import { elapsedMs, type Draft } from "@tyaga-app/core/lib/draft";
+import type { Draft } from "@tyaga-app/core/lib/draft";
 import { BackdatedWorkout } from "@tyaga-app/core/domain/BackdatedWorkout";
+import { useWorkoutClock } from "../../hooks/useWorkoutClock";
 
 export type ProductView =
   | "overview"
@@ -24,7 +32,8 @@ export type ProductView =
   | "programs"
   | "friends"
   | "profile"
-  | "supplements";
+  | "supplements"
+  | "ai_coach";
 
 function Wordmark() {
   return <>
@@ -37,19 +46,29 @@ function Wordmark() {
 
 function ResumePillClock({ draft, timeZone }: { draft: Draft; timeZone?: string }) {
   const manual = BackdatedWorkout.manualDuration(draft, timeZone);
-  const running = !manual && draft.clock.runningSince !== null;
-  const now = useNow(running);
-  if (manual) return <b>{BackdatedWorkout.durationText(draft)}</b>;
-  const totalSec = Math.floor(elapsedMs(draft, now) / 1000);
-  const h = Math.floor(totalSec / 3600);
-  const mVal = Math.floor((totalSec % 3600) / 60);
-  const s = totalSec % 60;
+  const { formatted } = useWorkoutClock(draft, manual);
+  return <b>{formatted}</b>;
+}
+
+function ThemeToggleButton({ className = "" }: { className?: string }) {
+  const resolved = useSyncExternalStore(
+    subscribeColorScheme,
+    getResolvedColorScheme,
+    () => "light" as const,
+  );
+  const isDark = resolved === "dark";
   return (
-    <b>
-      {h > 0
-        ? `${h}:${String(mVal).padStart(2, "0")}:${String(s).padStart(2, "0")}`
-        : `${String(mVal).padStart(2, "0")}:${String(s).padStart(2, "0")}`}
-    </b>
+    <button
+      type="button"
+      className={`theme-mode-toggle ${className}`.trim()}
+      aria-label={isDark ? "Включить светлую тему" : "Включить тёмную тему"}
+      title={isDark ? "Светлая тема" : "Тёмная тема"}
+      onClick={() => {
+        toggleColorScheme();
+      }}
+    >
+      {isDark ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+    </button>
   );
 }
 
@@ -89,16 +108,19 @@ export function AppSidebar({
   const active = deviceJournal && deviceSections.some((item) => item.id === view) ? "more" : view;
   return (
     <m.aside className={deviceJournal ? "sidebar device-sidebar" : "sidebar"} layoutRoot layoutScroll>
-      <a
-        className="brand"
-        href="#"
-        onClick={(event) => {
-          event.preventDefault();
-          onNavigate("overview");
-        }}
-      >
-        <Wordmark />
-      </a>
+      <div className="sidebar-brand-row">
+        <a
+          className="brand"
+          href="#"
+          onClick={(event) => {
+            event.preventDefault();
+            onNavigate("overview");
+          }}
+        >
+          <Wordmark />
+        </a>
+        <ThemeToggleButton className="sidebar-theme-toggle" />
+      </div>
       <LayoutGroup id="journal-nav">
         <m.nav ref={nav} aria-label="Основная навигация" layoutScroll>
           {tabs.map((item) => (
@@ -137,6 +159,15 @@ export function AppSidebar({
       </LayoutGroup>
       {!deviceJournal && (
         <div className="sidebar-bottom">
+          <button
+            type="button"
+            className={`nav-item nav-item-ai ${view === "ai_coach" ? "active" : ""}`}
+            aria-current={view === "ai_coach" ? "page" : undefined}
+            onClick={() => onNavigate("ai_coach")}
+          >
+            <Sparkles size={20} aria-hidden="true" />
+            <span>ИИ-коуч</span>
+          </button>
           <button
             type="button"
             className={`nav-item ${view === "supplements" ? "active" : ""}`}
@@ -182,6 +213,17 @@ export function AppTopbar({
           <Wordmark />
         </a>
         <div className="journal-topbar-actions">
+          <button
+            type="button"
+            className={`topbar-ai-pill ${view === "ai_coach" ? "active" : ""}`}
+            aria-label="ИИ-коуч"
+            aria-current={view === "ai_coach" ? "page" : undefined}
+            onClick={() => onNavigate("ai_coach")}
+          >
+            <Sparkles size={16} aria-hidden="true" />
+            <span>ИИ</span>
+          </button>
+          <ThemeToggleButton className="topbar-theme-toggle" />
           {!deviceJournal && (
             <button
               type="button"

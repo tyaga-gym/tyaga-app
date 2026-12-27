@@ -10,6 +10,7 @@ import {
   Scale,
   Settings2,
   Trophy,
+  Sparkles,
 } from "lucide-react";
 import {
   addCalendarDays,
@@ -28,6 +29,7 @@ import type { DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
 import { AnalyticsFacts } from "@tyaga-app/core/domain/AnalyticsFacts";
 import type { BodyweightEntry } from "@tyaga-app/core/domain/BodyweightTracker";
 import { calendarWeek, dateWindowLabel } from "@tyaga-app/core/lib/calendar";
+import type { SupplementsState } from "@tyaga-app/core/domain/Supplements";
 import { quantity } from "@tyaga-app/core/lib/quantity";
 import { AnatomyExplorer } from "../../components/chunks";
 import { BodyweightModal } from "../../components/BodyweightModal";
@@ -109,6 +111,7 @@ export interface ProgressScreenProps {
   weighIns?: readonly BodyweightEntry[];
   displayed: Workout[];
   routines: Routine[];
+  supplements?: SupplementsState;
   customExercises: Exercise[];
   settings: Settings;
   today: string;
@@ -124,6 +127,7 @@ export interface ProgressScreenProps {
   onOpenMethod: () => void;
   onOpenRollingVolume: () => void;
   onOpenSettings: () => void;
+  onOpenAiCoach?: () => void;
   onOpenExerciseDetail: (id: string) => void;
   onOpenWorkoutSource: (source: WeakLinkSource) => void;
   onOpenLibraryWithMuscle: (zone: Muscle | "all", startMarking?: boolean) => void;
@@ -136,6 +140,7 @@ export default function ProgressScreen({
   weighIns,
   displayed,
   routines,
+  supplements,
   customExercises,
   settings,
   today,
@@ -151,6 +156,7 @@ export default function ProgressScreen({
   onOpenMethod,
   onOpenRollingVolume,
   onOpenSettings,
+  onOpenAiCoach,
   onOpenExerciseDetail,
   onOpenWorkoutSource,
   onOpenLibraryWithMuscle,
@@ -239,6 +245,16 @@ export default function ProgressScreen({
       <header className="screen-head progress-screen-head">
         <h1>Прогресс</h1>
         <div className="screen-actions">
+          {onOpenAiCoach ? (
+            <button
+              type="button"
+              className="button secondary progress-ai-btn"
+              onClick={onOpenAiCoach}
+            >
+              <Sparkles size={16} aria-hidden="true" />
+              <span>ИИ-коуч</span>
+            </button>
+          ) : null}
           <button
             type="button"
             className="icon-button"
@@ -350,7 +366,8 @@ export default function ProgressScreen({
           </div>
         ) : null}
         {progressTab === "bodyweight" && (
-          <BodyweightModal key={accountId} accountId={accountId} timeZone={settings.timeZone} today={today} />
+          <BodyweightModal key={accountId} accountId={accountId} timeZone={settings.timeZone} today={today}
+            workouts={displayed} routines={routines} supplements={supplements} />
         )}
         {progressTab === "analytics" || progressTab === "coach" ? (
           <ProgressOverview
@@ -358,6 +375,7 @@ export default function ProgressScreen({
             accountId={accountId}
             workouts={displayed}
             routines={routines}
+            supplements={supplements}
             today={today}
             settings={settings}
             bodyMassKg={bodyMassKg}
@@ -372,6 +390,7 @@ export default function ProgressScreen({
                 onStrength={openStrength}
                 workouts={displayed}
                 routines={routines}
+                supplements={supplements}
                 today={today}
                 timeZone={settings.timeZone}
                 accountId={accountId}

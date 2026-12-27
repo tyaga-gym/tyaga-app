@@ -16,20 +16,21 @@ export default function OneRepMaxCalculator({
   const [reps, setReps] = useState(initialReps || 8);
   const [rir, setRir] = useState(0);
 
-  // Основная формула приложения — Эпли (как в «Прогрессе» и «Зале личных рекордов»);
-  // при RIR > 0 используется модель Helms / Zourdos: effectiveReps = reps + rir.
+  // Каноническая формула приложения — Anchored Exponential (как в «Прогрессе», «Зале личных рекордов» и ядре v3);
+  // при RIR > 0 используется effectiveReps = reps + rir.
   const effectiveReps = reps + rir;
   const formulas = useMemo(() => {
     if (!weight || !reps) return null;
     return {
+      anchored: OneRepMaxFormulas.round(OneRepMaxFormulas.anchoredE1rm(weight, effectiveReps)),
       epley: OneRepMaxFormulas.round(OneRepMaxFormulas.epley(weight, effectiveReps)),
       brzycki: OneRepMaxFormulas.round(OneRepMaxFormulas.brzycki(weight, effectiveReps)),
       lombardi: OneRepMaxFormulas.round(OneRepMaxFormulas.lombardi(weight, effectiveReps)),
-      rawEpley: OneRepMaxFormulas.round(OneRepMaxFormulas.epley(weight, reps)),
+      rawAnchored: OneRepMaxFormulas.round(OneRepMaxFormulas.anchoredE1rm(weight, reps)),
     };
   }, [weight, reps, effectiveReps]);
 
-  const oneRepMax = formulas?.epley ?? weight;
+  const oneRepMax = formulas?.anchored ?? weight;
 
   // Percentage Training Zones
   const percentages = useMemo(() => {
@@ -183,14 +184,15 @@ export default function OneRepMaxCalculator({
             <span className="orm-hero-kg">кг</span>
           </div>
           <div className="orm-formulas-pills">
-            <span className="formula-pill formula-primary">Epley (основная): <b>{DecimalInput.format(formulas?.epley ?? 0, 1)} кг</b></span>
+            <span className="formula-pill formula-primary">Anchored Exp (основная): <b>{DecimalInput.format(formulas?.anchored ?? 0, 1)} кг</b></span>
+            <span className="formula-pill">Epley: <b>{DecimalInput.format(formulas?.epley ?? 0, 1)} кг</b></span>
             <span className="formula-pill">Brzycki: <b>{DecimalInput.format(formulas?.brzycki ?? 0, 1)} кг</b></span>
             <span className="formula-pill">Lombardi: <b>{DecimalInput.format(formulas?.lombardi ?? 0, 1)} кг</b></span>
           </div>
           <p className="orm-formula-note">
             {rir > 0
-              ? `Учтён запас RIR ${rir} (${reps} + ${rir} = ${effectiveReps} эфф. повт.). Без поправки на RIR: ${DecimalInput.format(formulas?.rawEpley ?? 0, 1)} кг.`
-              : "Основная формула в приложении — Эпли: по ней считаются «Прогресс» и «Зал личных рекордов». Brzycki и Lombardi — для сравнения."}
+              ? `Учтён запас RIR ${rir} (${reps} + ${rir} = ${effectiveReps} эфф. повт.). Без поправки на RIR: ${DecimalInput.format(formulas?.rawAnchored ?? 0, 1)} кг.`
+              : "Основная формула в приложении — Anchored Exponential: по ней считаются «Прогресс» и «Зал личных рекордов». Epley, Brzycki и Lombardi — для сравнения."}
           </p>
         </div>
       </div>

@@ -154,7 +154,9 @@ test("save/reload/edit/export/settings/repeat preserve the actual workout and ti
     .getByRole("button", { name: "Прогресс", exact: true })
     .click();
   await page.getByRole("tab", { name: "Мышцы", exact: true }).click();
-  await page.getByRole("tab", { name: "Мало / пусто", exact: true }).click();
+  const emptyZones = page.getByRole("tab", { name: "Без подходов", exact: true });
+  await emptyZones.click();
+  await expect(emptyZones).toHaveAttribute("aria-selected", "true");
   await expect(page.locator(".mv-row-card")).not.toHaveCount(0);
   await expect(page.locator(".mv-row-card").first()).toBeVisible();
   await page.screenshot({ path: "artifacts/planner-v2.png", fullPage: true });

@@ -18,6 +18,7 @@
     "lint": "eslint . --max-warnings=0",
     "check:deps": "node scripts/check-deps.mjs",
     "test": "tsx --test tests/*.test.ts",
+    "generate:openui-spec": "npx @openuidev/cli@latest generate src/features/ai-coach/openuiLibrary.tsx --spec --out src/generated/openui.spec.json && cp src/generated/openui.spec.json ../tyaga-api/server/openui.spec.json",
     "test:e2e": "playwright test",
     "test:device": "playwright test --config playwright.device.config.ts",
     "test:e2e:visual": "TYAGA_PLAYWRIGHT_MODE=visual playwright test tests/e2e/design.spec.ts tests/e2e/visual-extra.spec.ts"
@@ -28,6 +29,11 @@
     "@capacitor/filesystem": "^8.1.4",
     "@capacitor/share": "^8.0.3",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/lora": "^6.0.0",
+    "@openuidev/lang-core": "^1.4.2",
+    "@openuidev/react-headless": "^0.20.8",
+    "@openuidev/react-lang": "^1.4.2",
+    "@openuidev/react-ui": "^0.20.8",
     "@tyaga-app/api-core": "file:../tyaga-api",
     "@tyaga-app/core": "file:../tyaga-core",
     "fflate": "^0.8.3",
@@ -36,7 +42,9 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "saxes": "^6.0.0",
-    "sql.js": "^1.17.0"
+    "sql.js": "^1.17.0",
+    "zod": "^4.6.7",
+    "zustand": "^4.5.7"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.5.3",

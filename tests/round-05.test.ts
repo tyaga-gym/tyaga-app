@@ -375,6 +375,9 @@ test("R05-REQ01: годовой файл на воркере — «Мои» не
     assert.deepEqual([...new Set(backs.map((e) => e.exerciseId))], ["back-extension-weighted"]);
     assert.equal(Math.max(...backs.flatMap((e) => e.sets.map((s) => s.weight))), 2.5);
     assert.ok(backs.every((e) => !e.equipmentNote?.includes("не учтён")));
+    // «Back Extension» с доп. весом 2.5 кг в файле маппится на back-extension-weighted, сохраняя вес.
+    const back = journal.flatMap((w) => w.exercises).find((e) => e.exerciseId === "back-extension-weighted");
+    assert.ok(back && back.sets.some((s) => s.weight > 0), "доп. вес Back Extension сохранён в back-extension-weighted");
   } finally {
     await mf.dispose();
   }

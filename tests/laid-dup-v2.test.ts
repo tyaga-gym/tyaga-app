@@ -834,8 +834,8 @@ test("DUP v2 heals desynced cycle substitutions, graduates single-session once-a
   assert.deepEqual(
     ready.map((g) => [g.lift, g.exerciseId, g.estimated1Rm, g.suggestedTm]),
     [
-      ["deadlift", "deadlift-bar", 50.7, 45.5],
-      ["ohp", "ohp-bar", 26.7, 24],
+      ["deadlift", "deadlift-bar", 51.2, 46],
+      ["ohp", "ohp-bar", 27.2, 24.5],
     ],
   );
 
@@ -847,19 +847,19 @@ test("DUP v2 heals desynced cycle substitutions, graduates single-session once-a
     assert.deepEqual(r.periodization!.substitutions, { "trap-bar-deadlift": "deadlift-bar" });
     assert.deepEqual(r.periodization!.calibrationLifts, ["squat"]);
     assert.equal(r.periodization!.weekMode, undefined);
-    // Week 2 (index 1): ohp = 24, deadlift = 45.5, bench STILL 55!
+    // Week 2 (index 1): ohp = 24.5, deadlift = 46, bench STILL 55!
     assert.deepEqual(LaidDupPlan.maxesFor(r.periodization!, 1), {
       squat: 100,
       bench: 55,
-      deadlift: 45.5,
-      ohp: 24,
+      deadlift: 46,
+      ohp: 24.5,
     });
-    // Week 3 (index 2): ohp = 24, deadlift = 45.5, bench drops to 53.5!
+    // Week 3 (index 2): ohp = 24.5, deadlift = 46, bench drops to 53.5!
     assert.deepEqual(LaidDupPlan.maxesFor(r.periodization!, 2), {
       squat: 100,
       bench: 53.5,
-      deadlift: 45.5,
-      ohp: 24,
+      deadlift: 46,
+      ohp: 24.5,
     });
   }
 

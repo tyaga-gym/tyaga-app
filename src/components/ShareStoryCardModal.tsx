@@ -7,7 +7,7 @@ import { TextFitter } from "@tyaga-app/core/domain/TextFitter";
 import { sessionResults, type ExerciseResults } from "@tyaga-app/core/domain/ExerciseResults";
 import { achievements, storyRows, workLines, workSummary } from "@tyaga-app/core/domain/SessionOutcome";
 
-const DISPLAY = '"Sofia Sans Condensed", "Arial Narrow", sans-serif';
+const DISPLAY = '"Lora Variable", "Golos Text", Georgia, serif';
 const BODY = '"Golos Text", system-ui, sans-serif';
 const MONO = '"JetBrains Mono Variable", ui-monospace, monospace';
 const font = (weight: number, size: number, family = BODY) => `${weight} ${size}px ${family}`;

@@ -188,7 +188,7 @@ test("deload never treats a planned or future workout as completed work", async 
     name: "Настройка разгрузочной недели",
     exact: true,
   });
-  await expect(dialog).toContainText("Нет записанной работы за 30 дней");
+  await expect(dialog).toContainText("Нет записанной работы за 35 дн.");
   await expect(dialog.locator(".fatigue-score-val")).toHaveText("0");
   await expect(dialog).toContainText(
     "не измерение усталости или восстановления",

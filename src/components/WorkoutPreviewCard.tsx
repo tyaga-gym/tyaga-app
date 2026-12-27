@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Activity, ChevronDown, Flame, Sparkles, Zap } from "lucide-react";
+import { Activity, ChevronDown, Clock, Zap, ShieldCheck, Sparkles } from "lucide-react";
 import { WorkoutPreview, type PreviewMuscleImpact } from "@tyaga-app/core/domain/WorkoutPreview";
 import { MuscleReadiness } from "@tyaga-app/core/domain/MuscleReadiness";
 import { dateWindowLabel, fmt, type Muscle, type Settings, type Workout } from "@tyaga-app/core/lib/model";
@@ -139,16 +139,32 @@ export default function WorkoutPreviewCard({
               <Activity size={13} aria-hidden="true" />
               Осевая EWMA: {analysis.axialBefore === null ? "нет записей" : fmt(analysis.axialBefore)} → {fmt(analysis.axialAfter)} усл. ед.
             </span>
-            {analysis.estimatedTonnageKg >= 400 ? (
+            {analysis.estMinutes > 0 ? (
+              <span className="wprev-chip">
+                <Clock size={13} aria-hidden="true" />
+                ~{analysis.estMinutes} мин · база {analysis.compoundSharePct}%
+              </span>
+            ) : null}
+            <span
+              className={`wprev-chip${
+                !analysis.hasTargetReadinessData
+                  ? ""
+                  : analysis.lowestTargetReadiness
+                    ? " is-caution"
+                    : " is-ready"
+              }`}
+            >
+              <ShieldCheck size={13} aria-hidden="true" />
+              {!analysis.hasTargetReadinessData
+                ? "Нет данных по целевым мышцам"
+                : analysis.lowestTargetReadiness
+                  ? `${analysis.lowestTargetReadiness.name} ${analysis.lowestTargetReadiness.pct}%`
+                  : `Индекс целевых · ${analysis.avgTargetReadinessPct}%`}
+            </span>
+            {analysis.estimatedTonnageKg > 0 && (
               <span className="wprev-chip">
                 <Zap size={13} aria-hidden="true" />
-                Свободные веса: ~{fmt(Math.round(analysis.estimatedTonnageKg / 100) / 10)} т
-                {analysis.tonnageComparison ? ` · ${analysis.tonnageComparison}` : ""}
-              </span>
-            ) : (
-              <span className="wprev-chip">
-                <Flame size={13} aria-hidden="true" />
-                {bodyMassKg && bodyMassKg > 0 ? `Оценка: ~${analysis.estKcal} ккал` : `План: ${analysis.workingSets} рабочих подх.`}
+                План с тренажёрами: ~{fmt(Math.round(analysis.estimatedTonnageKg / 100) / 10)} т
               </span>
             )}
           </div>

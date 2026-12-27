@@ -1,978 +1,39 @@
 @layer tokens, base, layout, components, screens, utilities;
 @layer screens {
-  .idle-clock-review { display: grid; gap: .75rem; padding: 1rem; margin-bottom: 1rem; }
-  .idle-clock-review :is(h2, p) { margin: 0; }
-  .idle-clock-review label { display: grid; gap: .3rem; max-width: 13rem; }
-  .idle-clock-review .button-group { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .idle-clock-review small { color: var(--muted); }
-  .workout-detail-meta {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    font-size: 0.8125rem;
-    color: var(--muted);
-    border-bottom: 1px solid var(--line);
-  }
-  .workout-detail-meta > span {
-    display: flex;
-    gap: 7px;
-    align-items: center;
-  }
-  .warmup-volume>div {
-    display: flex;
-    justify-content: space-between;
-    gap: .5rem;
-    font-size: .9rem;
-  }
-  .warmup-volume p {
-    color: var(--muted);
-    font-size: .8rem;
-    line-height: 1.6;
-  }
-  .warmup-science {
-    margin-top: 1.1rem;
-    font-size: .875rem;
-    line-height: 1.7;
-  }
-  .warmup-science summary {
-    cursor: pointer;
-    color: var(--muted);
-  }
-  .warmup-science a {
-    display: block;
-    color: var(--accent);
-    font-size: .8rem;
-  }
-  .warmup-science p {
-    color: var(--muted);
-  }
-  .workout-bar-title {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-  }
-  .workout-bar-title input {
-    width: 100%;
-    padding: 2px 6px;
-    border: 1px solid transparent;
-    background: none;
-    text-align: center;
-    font-size: 1rem;
-    font-weight: 800;
-    text-overflow: ellipsis;
-  }
-  .workout-bar-title input:focus {
-    border-color: var(--line-strong);
-    background: var(--surface);
-  }
-  .workout-bar-title span {
-    font-size: 0.8125rem;
-    font-weight: 650;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .workout-main {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    min-width: 0;
-  }
-  .plate-calculator-modal {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    max-width: 480px;
-    width: 100%;
-  }
-  .plate-calc-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--line);
-  }
-  .plate-calc-title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .plate-calc-title h3 {
-    font-size: 1.05rem;
-    font-weight: 700;
-    margin: 0;
-    color: var(--text);
-  }
-  .plate-calc-body {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .plate-target-display {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 14px;
-    background: rgba(14, 17, 18, 0.8);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    gap: 12px;
-  }
-  .plate-quick-step {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    background: var(--surface-2);
-    border: 1px solid var(--line);
-    color: var(--text);
-    font-weight: 700;
-    font-size: 0.85rem;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .plate-quick-step:hover {
-    background: var(--line);
-    border-color: var(--line-strong);
-  }
-  .workout-bar {
-    position: sticky;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 64px;
-    background: var(--bg);
-    top: var(--sat);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    background: color-mix(in srgb, var(--bg) 92%, transparent);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
-    padding: 8px 12px;
-  }
-  .workout-live-hud {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    font-size: 0.8125rem;
-    font-weight: 650;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-    margin-top: 2px;
-  }
-  .warmup-ladder-content {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-  .warmup-hero-intro {
-    display: flex;
-    gap: 0.9rem;
-    align-items: flex-start;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 1rem;
-  }
-  .warmup-hero-intro h3 {
-    margin: 0;
-    font-size: 1.05rem;
-    font-weight: 700;
-  }
-  .warmup-hero-intro p {
-    margin: 0.2rem 0 0;
-    font-size: 0.8rem;
-    color: var(--muted);
-    line-height: 1.45;
-  }
-  .warmup-config-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-    gap: 0.65rem;
-  }
-  .warmup-config-item {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .warmup-config-item label {
-    font-size: 0.76rem;
-    color: var(--muted);
-  }
-  .warmup-input-wrap {
-    display: flex;
-    align-items: center;
-    position: relative;
-  }
-  .warmup-input-wrap input {
-    width: 100%;
-    padding: 0.5rem 2rem 0.5rem 0.75rem;
-    border-radius: 8px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    color: var(--text);
-    font-size: 0.95rem;
-    font-weight: 700;
-  }
-  .warmup-select {
-    padding: 0.5rem 0.75rem;
-    border-radius: 8px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    color: var(--text);
-    font-size: 0.85rem;
-  }
-  .warmup-steps-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-  }
-  .warmup-tips-box {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    font-size: 0.78rem;
-    color: var(--muted);
-    background: rgba(0, 0, 0, 0.25);
-    padding: 0.75rem 0.95rem;
-    border-radius: 10px;
-    border-left: 3px solid var(--accent, #cafa64);
-    line-height: 1.5;
-  }
-  .plate-chip-summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 0.8rem;
-    font-weight: 700;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-  }
-  .workout-head-buttons-cluster {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .swap-comparison-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    background: var(--surface-2);
-    border: 1px solid var(--line);
-    padding: 1rem;
-    border-radius: 14px;
-  }
-  .swap-banner-col {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    flex: 1;
-  }
-  .swap-banner-tag {
-    font-size: 0.68rem;
-    text-transform: uppercase;
-    font-weight: 800;
-    color: var(--muted);
-  }
-  .swap-banner-tag.accent {
-    color: var(--accent);
-  }
-  .swap-ex-name {
-    font-size: 0.95rem;
-    color: var(--text);
-  }
-  .swap-ex-meta {
-    font-size: 0.75rem;
-    color: var(--muted);
-  }
-  .swap-banner-instruction {
-    font-size: 0.82rem;
-    color: var(--text-soft);
-  }
-  .swap-banner-arrow {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: rgba(0, 229, 255, 0.1);
-    border: 1px solid var(--accent);
-  }
-  .swap-equip-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  .swap-filter-pill {
-    padding: 5px 12px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    color: var(--muted);
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .swap-filter-pill:hover {
-    background: var(--surface-2);
-    color: var(--text);
-  }
-  .swap-filter-pill.active {
-    background: var(--accent);
-    color: var(--on-accent, #000);
-    border-color: var(--accent);
-    font-weight: 700;
-  }
-  .swap-search-field {
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-  .swap-search-field input {
-    width: 100%;
-    padding-left: 36px;
-    font-size: 0.88rem;
-  }
-  .swap-search-field .search-icon {
-    position: absolute;
-    left: 12px;
-    color: var(--muted);
-    pointer-events: none;
-  }
-  .swap-results-section {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .swap-section-headline {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: var(--text-soft);
-  }
-  .swap-cards-grid {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-height: 380px;
-    overflow-y: auto;
-    padding-right: 4px;
-  }
-  .swap-card-btn {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.85rem 1rem;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    text-align: left;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .swap-card-btn:hover {
-    background: var(--surface-2);
-    border-color: var(--accent);
-    transform: translateX(2px);
-  }
-  .swap-card-btn.smart {
-    border-left: 3px solid var(--accent);
-  }
-  .swap-card-body {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .swap-card-top {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .swap-card-title {
-    font-size: 0.92rem;
-    color: var(--text);
-  }
-  .swap-equip-badge {
-    font-size: 0.68rem;
-    font-weight: 600;
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-soft);
-  }
-  .swap-reason-pill {
-    font-size: 0.78rem;
-    color: var(--muted);
-  }
-  .execution-fields {
-    margin: .6rem 0;
-    padding: .5rem .75rem;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-  }
-  .execution-fields summary {
-    cursor: pointer;
-    color: var(--muted);
-    font-size: .8rem;
-  }
-  .execution-grid {
-    display: grid;
-    grid-template-columns: repeat(2,minmax(0,1fr));
-    gap: .75rem;
-    margin-top: .75rem;
-  }
-  .execution-grid label, .machine-manager label {
-    display: flex;
-    flex-direction: column;
-    gap: .35rem;
-    min-width: 0;
-    font-size: .8rem;
-  }
-  .execution-grid input, .machine-manager input {
-    width: 100%;
-    min-width: 0;
-  }
-  .machine-list {
-    display: flex;
-    flex-direction: column;
-    gap: .5rem;
-    margin: 1rem 0;
-  }
-  .machine-list > div {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    border-bottom: 1px solid var(--line);
-    padding: .5rem 0;
-  }
-  @media (max-width:520px) {
-    .execution-grid {
-      grid-template-columns: minmax(0,1fr);
-    }
-  }
+  /* Tyaga Session Atelier — Radical-Subtraction Active Workout Header & Sticky Telemetry Ribbon */
+
   .workout-screen {
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    padding-bottom: calc(24px + var(--sab, 0px));
-    font-family: var(--font-body);
-  }
-  .workout-screen :is(input, select, .select-trigger) {
-    min-height: 44px;
-  }
-  .workout-screen :is(button, input, textarea, summary, [role="button"]):focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-  }
-  .workout-screen .icon-button {
-    display: inline-grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface-2);
-    color: var(--muted);
-    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
-  }
-  .workout-screen .icon-button:hover:not(:disabled) {
-    border-color: var(--line-strong);
-    background: var(--surface);
-    color: var(--text);
-  }
-  .workout-screen .sound-toggle-btn[aria-pressed="true"] {
-    border-color: var(--accent-line);
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-  .workout-screen .workout-bar-title {
-    align-items: flex-start;
-  }
-  .workout-screen .workout-bar-title .workout-session-label {
-    color: var(--muted);
-    font-family: var(--font-body);
-    font-size: 0.625rem;
-    font-weight: 650;
-    line-height: 1.3;
-    text-transform: uppercase;
-  }
-  .workout-screen .workout-bar-title input {
-    min-height: 44px;
-    padding: 0 3px;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--text);
-    font-family: var(--font-display);
-    font-size: 2rem;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    line-height: 1.15;
-    text-align: left;
-  }
-  .workout-screen .workout-bar-title input:focus {
-    border-color: var(--accent);
-    background: var(--bg);
-  }
-  .workout-screen .workout-head-buttons-cluster {
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  .workout-screen .workout-head-buttons-cluster .button {
-    min-height: 44px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 0 14px;
-    font-family: var(--font-body);
-    font-size: 0.8125rem;
-    font-weight: 750;
-    white-space: nowrap;
-    box-shadow: none;
-  }
-  .workout-screen .cancel-workout-btn {
-    background: var(--surface-2);
-    color: var(--muted);
-  }
-  .workout-screen .workout-head-buttons-cluster .finish-button {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-  .workout-screen .finish-button:hover:not(:disabled) {
-    border-color: var(--accent-hover);
-    background: var(--accent-hover);
-  }
-  .workout-screen .workout-live-hud {
-    justify-content: stretch;
-    margin: 0;
-  }
-  .workout-screen :is(.live-clock-badge, .hud-metric) {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
-    min-width: 0;
-    padding: 0 16px;
-    border: 0;
-    border-right: 1px solid var(--line);
-    border-radius: 0;
-    background: transparent;
-    color: var(--text);
-  }
-  .workout-screen .live-clock-badge {
-    padding-left: 0;
-  }
-  .workout-screen :is(.live-clock-badge, .hud-metric) b {
-    display: flex;
-    align-items: baseline;
-    gap: 3px;
-    color: var(--text);
-    font-family: var(--font-display);
-    font-size: 1.875rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.15;
-    white-space: nowrap;
-  }
-  .workout-screen .live-clock-badge b {
-    align-items: center;
-    gap: 8px;
-  }
-  .workout-screen .hud-metric b small {
-    color: var(--muted);
-    font-size: 1.0625rem;
-    font-weight: 500;
-  }
-  .workout-screen .hud-label {
-    color: var(--muted);
-    font-family: var(--font-body);
-    font-size: 0.6875rem;
-    font-weight: 550;
-    line-height: 1.4;
-  }
-  .workout-screen .live-rec-dot {
-    width: 6px;
-    height: 6px;
-    flex: 0 0 6px;
-    box-shadow: none;
-    animation: none;
-  }
-  .workout-screen .live-rec-dot.recording {
-    background: var(--accent);
-  }
-  .workout-screen .live-rec-dot.paused {
-    background: var(--muted);
-  }
-  .workout-screen .workout-session-progress {
-    grid-column: 1 / -1;
-    height: 3px;
-    margin: 0 -16px;
-    overflow: hidden;
-    border-radius: 0 0 18px 18px;
-    background: var(--line);
-  }
-  .workout-screen .workout-session-progress > span {
-    display: block;
-    width: 100%;
-    height: 100%;
-    background: var(--accent);
-    transform-origin: left center;
-    transition: transform 220ms ease-out;
-  }
-  .workout-screen .title-with-badges {
-    align-items: center;
-    gap: 7px;
-  }
-  .workout-screen .head-indicator-badge {
-    border: 1px solid var(--accent-line);
-    font-size: 0.625rem;
-    font-weight: 650;
-    letter-spacing: 0;
-  }
-  .workout-screen :is(.progression-note, .progression-banner) {
-    padding: 11px 13px;
-    border-left-color: var(--accent);
-    line-height: 1.6;
-  }
-  .workout-screen .autofill-pill-btn {
-    max-width: 100%;
-    padding: 8px 11px;
-    border: 1px solid var(--line);
-    color: var(--text-soft);
-    line-height: 1.5;
-  }
-  .workout-screen .autofill-pill-btn.progress {
-    border-color: var(--accent-line);
-    color: var(--accent);
-  }
-  .workout-screen .rir-help {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0;
-    font-size: 0.6875rem;
-  }
-  .workout-screen .no-load-value {
-    display: grid;
-    place-items: center;
-    min-height: 44px;
-    color: var(--muted);
-  }
-  .workout-screen .add-set {
-    min-height: 44px;
-    padding: 8px 14px;
-    font-size: 0.8125rem;
-  }
-  .workout-screen .add-set.remove-last {
-    min-width: 44px;
-    padding: 0;
-  }
-  .workout-screen .text-button {
-    min-height: 44px;
-    line-height: 1.5;
-  }
-  .workout-screen .workout-main > .button.full-width {
-    min-height: 52px;
-    border: 1px solid var(--line-strong);
-    background: var(--surface);
-    color: var(--text);
-  }
-  .workout-screen .workout-main > .button.full-width svg {
-    color: var(--accent);
-  }
-  .workout-screen .connector-line {
-    background: var(--accent-line);
-  }
-  .workout-screen .connector-tag {
-    font-size: 0.625rem;
-    text-align: center;
-  }
-  .workout-screen .rest-progress {
-    background: var(--line);
-  }
-  .workout-screen .rest-progress > span {
-    width: 100%;
-    transform-origin: left center;
-    transition: transform 600ms linear;
-  }
-  .workout-screen .rest-body {
-    display: grid;
-  }
-  .workout-screen .rest-advice {
-    border-bottom: 1px solid var(--line);
-    font: 600 0.8125rem/1.3 var(--font-body);
-    overflow-wrap: anywhere;
-  }
-  .workout-screen .rest-advice summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 5px 12px;
-    min-height: 44px;
-    cursor: pointer;
-    list-style: none;
-    outline-offset: -3px;
-  }
-  .rest-advice summary::-webkit-details-marker { display: none; }
-  .rest-advice summary > span:last-child {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    color: var(--accent);
-    white-space: nowrap;
-  }
-  .rest-advice[open] svg { transform: rotate(180deg); }
-  .workout-screen .rest-advice p {
-    margin: 0;
-    padding: 0 12px 10px;
-    max-block-size: 22vh;
-    overflow-y: auto;
-    font-weight: 450;
-    line-height: 1.45;
-    color: var(--muted);
-  }
-  @container workout (max-width: 17.5rem) {
-    .rest-advice summary > span:last-child { font-size: 0; gap: 0; }
-  }
-  .workout-screen .rest-copy > .rest-status {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: var(--font-body);
-    font-size: 0.6875rem;
-    line-height: 1.3;
-  }
-  .workout-screen .rest-body > button:not(.icon-button) {
-    height: 44px;
-    min-height: 44px;
-    padding: 0;
-    border: 1px solid var(--line-strong);
-    border-radius: 10px;
-    background: var(--surface);
-    font-size: 0.8125rem;
-    font-weight: 750;
-  }
-  .workout-screen .cancel-warning-badge {
-    border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
-    background: color-mix(in srgb, var(--danger) 8%, var(--surface));
-    color: var(--danger);
-    box-shadow: none;
-  }
-  .workout-screen .cancel-dialog-text {
-    color: var(--muted);
-    line-height: 1.7;
-  }
-  @media (max-width: 340px) {
-    .workout-screen .workout-head-buttons-cluster .finish-button {
-      padding: 0 3px;
-      font-size: 0.6875rem;
-    }
-  }
-  @media (max-height: 520px) and (orientation: landscape) {
-    .workout-screen {
-      --workout-header-space: 16px;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .workout-screen *, .workout-screen *::before, .workout-screen *::after {
-      animation: none !important;
-      transition: none !important;
-      scroll-behavior: auto !important;
-    }
-  }
-  .workout-screen .add-set.warmup-add {
-    width: auto;
-    gap: 6px;
-    align-items: center;
-    justify-content: center;
-  }
-  .workout-dock {
-    position: sticky;
-    bottom: calc(12px + var(--sab, 0px));
-    z-index: 35;
-    display: grid;
-    gap: 8px;
-    width: 100%;
-    max-width: 728px;
-    margin: 0 auto;
-    pointer-events: none;
-  }
-  .workout-dock:empty {
-    display: none;
-  }
-  .workout-dock > * {
-    pointer-events: auto;
-  }
-  .workout-screen .sets-header {
-    padding-block: 0;
-  }
-  .workout-screen .sets-header .rir-help {
-    position: relative;
-  }
-  .workout-screen .sets-header .rir-help::after {
-    position: absolute;
-    inset: -8px 0;
-  }
-  .workout-screen .autofill-pill-btn {
-    position: relative;
-    padding-block: 4px;
-  }
-  .workout-screen .autofill-pill-btn::before {
-    position: absolute;
-    inset: -5px 0;
-    content: "";
-  }
-  .chunk-failed {
-    display: grid;
-    gap: 10px;
-    justify-items: start;
-    padding: 16px;
-    border: 1px solid var(--line-strong);
-    border-radius: 12px;
-    background: var(--surface);
-    color: var(--text);
-  }
-  .chunk-failed p {
-    margin: 0;
-    color: var(--muted);
-    font-size: 0.875rem;
-  }
-  .workout-screen .autofill-pill-btn, .workout-screen .sets-header {
-    min-height: 44px;
-  }
-  .warmup-input-wrap .number-field {
-    width: 100%;
-  }
-  .plate-calculator-modal .target-num-row {
-    gap: 4px;
-    flex-wrap: wrap;
-  }
-  .plate-calculator-modal .target-val-box {
-    min-width: 64px;
-  }
-  .plate-calculator-modal .plate-quick-step {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
-  }
-  .plate-calculator-modal .preset-btn {
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 10px;
-    font-size: 0.875rem;
-  }
-  .plate-calculator-modal .bar-pill {
-    min-height: 44px;
-    padding: 0 12px;
-    font-size: 0.8125rem;
-  }
-  .warmup-ladder-content .warmup-select {
-    min-height: 44px;
-    width: 100%;
-  }
-  .warmup-input-wrap .number-field > .unit-label {
-    top: 22px;
-    transform: translateY(-50%);
-  }
-  .machine-details > summary {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    cursor: pointer;
-  }
-  main .warmup-science summary, main .warmup-science a {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-  }
-  .swap-equip-filters .swap-filter-pill {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    min-height: 44px;
-    max-width: 100%;
-    padding: 0 14px;
-    font-size: 0.8125rem;
-    line-height: 1.2;
-  }
-  .swap-search-field .clear-search-btn {
-    position: absolute;
-    color: var(--muted);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    right: 0;
-    width: 44px;
-    height: 44px;
-  }
-  .swap-search-field input {
-    padding-right: 44px;
-  }
-  .workout-edit-frame {
-    min-width: 0;
-  }
-  @media (max-width: 360px) {
-    .workout-screen .autofill-pill-btn.repeat {
-      white-space: normal;
-      text-align: left;
-      line-height: 1.3;
-    }
-  }
-  .workout-screen {
-    --workout-header-space: 78px;
+    --workout-header-space: 74px;
     --workout-dock-space: 12px;
-    --workout-gutter: clamp(0.65rem, 2vw, 1.25rem);
+    --workout-gutter: clamp(0.75rem, 2.2vw, 1.35rem);
     container: workout / inline-size;
     overflow-anchor: none;
     width: 100%;
-    max-width: 68rem;
+    max-width: 60rem;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: clamp(0.75rem, 1.8vw, 1.15rem);
-    padding-bottom: calc(var(--workout-dock-space) + 1rem);
+    padding-bottom: 1rem;
     color: var(--text);
   }
 
   .workout-screen :is(button, input, textarea, summary, [role="button"], [role="alert"], .inline-error) {
     scroll-margin-top: var(--workout-header-space);
-    scroll-margin-bottom: 120px;
+    scroll-margin-bottom: 124px;
   }
 
   .workout-main {
     display: flex;
     flex-direction: column;
-    gap: clamp(0.75rem, 1.6vw, 1rem);
+    gap: clamp(0.85rem, 1.8vw, 1.15rem);
     margin: 0;
     padding: 0;
     border: 0;
     min-width: 0;
   }
 
-  /* Outer .workout-bar MUST remain transparent (rgba(0,0,0,0)) so sticky collapse & gym layouts stay seamless */
+  /* Outer .workout-bar MUST stay transparent (rgba(0,0,0,0)) for seamless sticky collapse & gym mode */
   .workout-screen .workout-bar {
     position: sticky;
     top: calc(var(--sat) - var(--bar-collapse, 0px));
@@ -989,24 +50,28 @@
     -webkit-backdrop-filter: none;
   }
 
-  /* Row 1: Identity headline — workout title + compact right-aligned chrome buttons */
+  /* Row 1: Quiet Editorial Title + Borderless Ghost Utilities */
   .workout-screen .workout-headline {
     position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 6px 10px;
-    padding-top: clamp(0.15rem, 0.7vw, 0.45rem);
+    gap: 6px 12px;
+    padding-top: clamp(0.1rem, 0.7vw, 0.4rem);
   }
 
   .workout-screen .workout-bar-title {
-    flex: 1 1 10rem;
+    flex: 1 1 7.5rem;
     min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
+  }
+
+  .workout-screen .workout-bar-title:has(.room-badge) {
+    flex: 1 1 13rem;
   }
 
   .workout-screen .workout-bar-title .workout-session-label {
@@ -1030,16 +95,17 @@
     grid-area: 1 / 1;
     width: 100%;
     min-width: 0;
-    padding: 3px 6px;
-    margin: -3px -6px;
+    min-height: 44px;
+    padding: 6px;
+    margin: 0 -6px;
     border: 1px solid transparent;
-    border-radius: var(--r-btn);
+    border-radius: 10px;
     background: transparent;
     box-shadow: none;
     color: var(--text);
     text-align: left;
-    font: 800 clamp(1.45rem, 1.15rem + 1.5vw, 2.4rem)/1.06 var(--font-display);
-    letter-spacing: -0.015em;
+    font: 500 clamp(1.45rem, 1.15rem + 1.45vw, 2.35rem)/1.08 var(--font-display);
+    letter-spacing: -0.028em;
     transition: border-color 140ms ease, background-color 140ms ease;
   }
 
@@ -1061,8 +127,7 @@
   }
 
   .workout-screen .workout-bar-title :is(.workout-name-field input, .workout-name-wrap):hover:not(:disabled) {
-    border-color: var(--line);
-    background: var(--bg-elevated);
+    background: var(--hover-bg);
   }
 
   .workout-screen .workout-bar-title :is(.workout-name-field input, .workout-name-wrap):focus {
@@ -1071,12 +136,13 @@
     outline: none;
   }
 
+  /* Ghost utility cluster — zero boxy outlines at rest */
   .workout-screen .workout-head-buttons-cluster {
     display: inline-flex;
     align-items: center;
     justify-content: flex-end;
     flex-wrap: nowrap;
-    gap: 6px;
+    gap: 2px;
     margin-left: auto;
     flex-shrink: 0;
     max-width: 100%;
@@ -1087,23 +153,21 @@
     height: 44px;
     min-width: 44px;
     min-height: 44px;
-    border-radius: var(--r-btn);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--text-soft);
+    border-radius: var(--r-pill);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
     display: inline-grid;
     place-items: center;
-    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
   }
 
   .workout-screen .workout-head-buttons-cluster .icon-button:hover:not(:disabled) {
     background: var(--surface-2);
-    border-color: var(--line-strong);
     color: var(--text);
   }
 
   .workout-screen .workout-head-buttons-cluster .icon-button[aria-expanded="true"] {
-    border-color: var(--accent-line);
     background: var(--accent-soft);
     color: var(--accent);
   }
@@ -1112,19 +176,21 @@
     min-height: 44px;
     min-width: 44px;
     padding: 0 12px;
-    gap: 6px;
-    border-radius: var(--r-btn);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--text-soft);
+    margin-left: 2px;
+    gap: 5px;
+    border-radius: var(--r-pill);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
     font-size: 0.84rem;
-    font-weight: 600;
+    font-weight: 560;
     white-space: nowrap;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
   }
 
   .workout-screen .cancel-workout-btn:hover:not(:disabled) {
-    border-color: color-mix(in oklab, var(--danger) 48%, var(--line));
-    background: color-mix(in oklab, var(--danger) 10%, var(--surface));
+    border-color: color-mix(in oklab, var(--danger) 30%, transparent);
+    background: color-mix(in oklab, var(--danger) 8%, transparent);
     color: var(--danger);
   }
 
@@ -1138,8 +204,8 @@
   .workout-screen .workout-more-btn.has-dot::after {
     content: "";
     position: absolute;
-    top: 8px;
-    right: 8px;
+    top: 9px;
+    right: 9px;
     width: 6px;
     height: 6px;
     border-radius: 50%;
@@ -1151,11 +217,11 @@
     top: calc(100% + 6px);
     right: 0;
     z-index: 40;
-    inline-size: min(250px, calc(100vw - 24px));
+    inline-size: min(240px, calc(100vw - 24px));
     padding: 6px;
-    border-radius: var(--r-panel);
-    border: 1px solid var(--line-strong);
-    background: var(--surface-2);
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: var(--surface);
     box-shadow: var(--shadow-float);
     display: grid;
     gap: 2px;
@@ -1168,22 +234,26 @@
     width: 100%;
     min-block-size: 44px;
     padding: 8px 10px;
-    border-radius: var(--r-btn);
+    border-radius: 10px;
     text-align: left;
     font-size: 0.85rem;
-    font-weight: 600;
+    font-weight: 560;
     color: var(--text);
     transition: background-color 140ms ease;
   }
 
   .workout-screen .workout-more-item:hover,
   .workout-screen .workout-more-item:focus-visible {
-    background: var(--surface-3);
+    background: var(--surface-2);
   }
 
   .workout-screen .workout-more-item svg {
-    color: var(--accent);
+    color: var(--muted);
     flex: none;
+  }
+
+  .workout-screen .workout-more-item[aria-checked="true"] svg {
+    color: var(--accent);
   }
 
   .workout-screen .workout-more-item span {
@@ -1197,19 +267,20 @@
     white-space: nowrap;
   }
 
-  /* Row 2: Sticky Iron Lab v2 Telemetry Command Strip */
+  /* Row 2: Sticky Architectural Telemetry Ribbon (flat metrics, flush bottom progress hairline) */
   .workout-screen .workout-command-strip {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px 12px;
-    padding: 8px var(--workout-gutter) 0;
-    border-radius: var(--r-panel);
-    border: 1px solid var(--line-strong);
-    background: color-mix(in oklab, var(--surface) 96%, var(--bg));
+    gap: 8px 14px;
+    padding: 7px 8px 9px 14px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: color-mix(in oklab, var(--surface) 92%, transparent);
     box-shadow: var(--shadow-float);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(18px) saturate(1.1);
+    -webkit-backdrop-filter: blur(18px) saturate(1.1);
     overflow: hidden;
     transition: border-color 180ms ease;
   }
@@ -1219,13 +290,13 @@
   }
 
   .workout-screen .workout-command-strip[data-complete="true"] {
-    border-color: color-mix(in oklab, var(--success) 48%, var(--line-strong));
+    border-color: color-mix(in oklab, var(--success) 42%, var(--line));
   }
 
   .workout-screen .workout-live-hud {
     display: flex;
     align-items: center;
-    gap: clamp(8px, 2vw, 18px);
+    gap: 0;
     min-width: 0;
     margin: 0;
   }
@@ -1241,32 +312,50 @@
     min-width: 0;
   }
 
+  /* Borderless live clock cell separated by a single architectural hairline */
   .workout-screen .live-clock-badge {
     flex: none;
-    padding: 4px 10px 4px 8px;
-    border-radius: var(--r-btn);
-    border: 1px solid var(--line);
-    background: var(--bg-elevated);
+    padding: 3px clamp(10px, 2vw, 18px) 3px 6px;
+    margin-right: clamp(10px, 2vw, 18px);
+    border: 0;
+    border-right: 1px solid var(--line-soft);
+    border-radius: 10px 0 0 10px;
+    background: transparent;
     color: var(--text);
     text-align: left;
-    transition: border-color 140ms ease, background-color 140ms ease;
+    transition: background-color 140ms ease;
+  }
+
+  .workout-screen .live-clock-badge.is-interactive:hover:not(:disabled) {
+    background: var(--hover-bg);
   }
 
   .workout-screen .hud-working {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
+    padding-right: clamp(10px, 2vw, 18px);
+  }
+
+  .workout-screen .workout-command-strip button.hud-working {
+    min-inline-size: max(44px, 3rem);
+    padding-inline: 0;
+    border: 0;
+    color: inherit;
+    background: transparent;
   }
 
   .workout-screen .hud-working .hud-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .workout-screen .live-clock-badge.is-interactive:hover:not(:disabled) {
-    border-color: var(--line-strong);
-    background: var(--surface-2);
+  .workout-screen .hud-tonnage-inline {
+    padding-left: clamp(10px, 2vw, 18px);
+    border-left: 1px solid var(--line-soft);
   }
 
   .workout-screen .live-clock-badge b,
@@ -1274,10 +363,17 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font: 700 clamp(0.95rem, 0.86rem + 0.35vw, 1.12rem)/1.1 var(--font-mono);
+    font: 640 clamp(0.96rem, 0.88rem + 0.32vw, 1.12rem)/1.1 var(--font-body);
     font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
     color: var(--text);
     white-space: nowrap;
+  }
+
+  .workout-screen .live-clock-badge b {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    letter-spacing: -0.01em;
   }
 
   .workout-screen .hud-metric b small {
@@ -1287,7 +383,7 @@
   }
 
   .workout-screen .hud-label {
-    font: 600 0.62rem/1.1 var(--font-mono);
+    font: 550 0.62rem/1.1 var(--font-mono);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--faint);
@@ -1295,8 +391,8 @@
   }
 
   .workout-screen .live-rec-dot {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     flex: none;
   }
@@ -1312,17 +408,23 @@
 
   .workout-screen .clock-action-icon {
     display: inline-flex;
-    color: var(--muted);
+    color: var(--faint);
+    transition: color 140ms ease;
   }
 
+  .workout-screen .live-clock-badge.is-interactive:hover .clock-action-icon {
+    color: var(--text);
+  }
+
+  /* Tactile capsule Finish CTA */
   .workout-screen .finish-button {
     min-height: 44px;
     min-width: 44px;
-    padding: 0 18px;
-    border-radius: var(--r-btn);
+    padding: 0 20px;
+    border-radius: var(--r-pill);
     background: var(--accent);
     color: var(--on-accent);
-    font: 700 0.88rem/1 var(--font-body);
+    font: 640 0.86rem/1 var(--font-body);
     white-space: nowrap;
     box-shadow: var(--shadow-accent);
     transition: background-color 140ms ease, transform 120ms ease;
@@ -1340,12 +442,15 @@
     box-shadow: none;
   }
 
+  /* Flush architectural bottom progress hairline (inset cleanly inside corner radius) */
   .workout-screen .workout-session-progress {
-    grid-column: 1 / -1;
-    margin: 0 calc(-1 * var(--workout-gutter));
-    height: 3px;
-    background: var(--surface-3);
+    position: absolute;
+    inset: auto 14px 0 14px;
+    height: 2.5px;
+    border-radius: 2px 2px 0 0;
+    background: var(--line-soft);
     overflow: hidden;
+    pointer-events: none;
   }
 
   .workout-screen .workout-session-progress-fill {
@@ -1359,24 +464,24 @@
     background: var(--success);
   }
 
-  /* Unified Cockpit Mode Row (List mode ↔ Focus/Gym mode) */
+  /* Row 3: De-boxed Editorial Mode Bar (zero wrapper chrome — floats cleanly on canvas) */
   .workout-screen .workout-mode-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px 12px;
-    padding: 6px 10px;
-    border-radius: var(--r-card);
-    border: 1px solid var(--line-soft);
-    background: var(--bg-elevated);
+    padding: 0 2px;
+    margin: -2px 0;
+    border: 0;
+    background: transparent;
   }
 
   .workout-screen .cockpit-mode-status {
-    font: 600 0.72rem/1.2 var(--font-mono);
+    font: 550 0.72rem/1.2 var(--font-mono);
     letter-spacing: 0.05em;
     text-transform: uppercase;
-    color: var(--muted);
+    color: var(--faint);
     font-variant-numeric: tabular-nums;
   }
 
@@ -1384,7 +489,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
     margin-left: auto;
   }
 
@@ -1394,26 +499,29 @@
     min-width: 44px;
     padding: 0 14px;
     gap: 7px;
-    border-radius: var(--r-btn);
-    border: 1px solid var(--line-strong);
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
     background: var(--surface);
-    color: var(--text);
-    font-size: 0.84rem;
-    font-weight: 650;
+    color: var(--text-soft);
+    font-size: 0.82rem;
+    font-weight: 580;
     white-space: nowrap;
+    box-shadow: var(--shadow-card);
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
 
   .workout-screen .gym-mode-toggle:hover:not(:disabled),
   .workout-screen .workout-collapse-done-btn:hover:not(:disabled) {
     background: var(--surface-2);
-    border-color: var(--accent-line);
+    border-color: var(--line-strong);
+    color: var(--text);
   }
 
   .workout-screen .gym-mode-toggle.is-active {
-    border-color: var(--accent-line);
-    background: var(--accent-soft);
+    border-color: var(--line);
+    background: var(--bg-elevated);
     color: var(--text);
+    box-shadow: none;
   }
 
   .workout-screen .gym-mode-toggle svg {
@@ -1430,16 +538,16 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px 12px;
-    padding: 10px 14px;
-    border-radius: var(--r-card);
+    padding: 12px 16px;
+    border-radius: 16px;
     border: 1px solid var(--line);
     background: var(--surface);
     box-shadow: var(--shadow-card);
   }
 
   .workout-screen .deload-hint {
-    border-color: color-mix(in oklab, var(--warn) 42%, var(--line));
-    background: color-mix(in oklab, var(--warn) 8%, var(--surface));
+    border-color: color-mix(in oklab, var(--warn) 36%, var(--line));
+    background: color-mix(in oklab, var(--warn) 6%, var(--surface));
     font-size: 0.84rem;
     color: var(--text-soft);
   }
@@ -1452,15 +560,14 @@
   .workout-screen .workout-phase-banner {
     flex-direction: column;
     align-items: stretch;
-    gap: 6px;
-    border-color: var(--accent-line);
-    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--accent) 55%, transparent), var(--shadow-card);
+    gap: 8px;
+    border-color: var(--line);
+    background: var(--surface);
   }
 
   .workout-screen .workout-phase-banner.is-deload {
-    border-color: color-mix(in oklab, var(--warn) 44%, var(--line));
-    background: color-mix(in oklab, var(--warn) 6%, var(--surface));
-    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--warn) 55%, transparent), var(--shadow-card);
+    border-color: color-mix(in oklab, var(--warn) 38%, var(--line));
+    background: color-mix(in oklab, var(--warn) 5%, var(--surface));
   }
 
   .workout-screen .workout-phase-head {
@@ -1473,29 +580,31 @@
   .workout-screen .workout-phase-pill {
     display: inline-flex;
     align-items: center;
-    padding: 2px 9px;
+    padding: 3px 10px;
     border-radius: var(--r-pill);
     border: 1px solid var(--accent-line);
     background: var(--accent-soft);
-    color: var(--text);
-    font: 700 0.72rem/1.3 var(--font-mono);
+    color: var(--accent);
+    font: 650 0.7rem/1.3 var(--font-mono);
+    letter-spacing: 0.03em;
   }
 
   .workout-screen .workout-phase-banner.is-deload .workout-phase-pill {
-    border-color: color-mix(in oklab, var(--warn) 48%, var(--line));
-    background: color-mix(in oklab, var(--warn) 14%, var(--surface));
+    border-color: color-mix(in oklab, var(--warn) 44%, var(--line));
+    background: color-mix(in oklab, var(--warn) 12%, var(--surface));
     color: var(--warn);
   }
 
   .workout-screen .workout-phase-head strong {
     font-size: 0.9rem;
+    font-weight: 600;
     color: var(--text);
   }
 
   .workout-screen .workout-phase-summary {
     margin: 0;
-    font-size: 0.8rem;
-    line-height: 1.45;
+    font-size: 0.82rem;
+    line-height: 1.48;
     color: var(--muted);
   }
 
@@ -1506,11 +615,10 @@
   }
 
   .workout-screen .workout-phase-chips > span {
-    padding: 2px 8px;
-    border-radius: var(--r-field);
-    border: 1px solid var(--line);
+    padding: 3px 9px;
+    border-radius: var(--r-pill);
     background: var(--bg-elevated);
-    font: 600 0.72rem/1.35 var(--font-mono);
+    font: 550 0.72rem/1.35 var(--font-mono);
     color: var(--text-soft);
   }
 
@@ -1524,9 +632,9 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     gap: 12px;
-    padding: 12px 14px;
-    border-radius: var(--r-card);
-    border: 1px solid var(--line-strong);
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
     background: var(--surface);
     box-shadow: var(--shadow-card);
   }
@@ -1534,14 +642,14 @@
   .workout-screen .workout-entry-panel label {
     display: grid;
     gap: 5px;
-    font: 600 0.72rem/1.2 var(--font-mono);
-    letter-spacing: 0.05em;
+    font: 550 0.7rem/1.2 var(--font-mono);
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
   }
 
   .workout-screen .workout-entry-panel :is(input, textarea) {
-    border-radius: var(--r-field);
+    border-radius: 10px;
     border: 1px solid var(--line);
     background: var(--bg-elevated);
     color: var(--text);
@@ -1561,9 +669,9 @@
   .workout-screen .workout-auto-duration {
     display: grid;
     gap: 4px;
-    padding: 8px 10px;
-    border-radius: var(--r-field);
-    border: 1px solid var(--line);
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line-soft);
     background: var(--bg-elevated);
   }
 
@@ -1578,16 +686,16 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font: 600 0.72rem/1.2 var(--font-mono);
+    font: 550 0.7rem/1.2 var(--font-mono);
     text-transform: uppercase;
     color: var(--muted);
   }
 
   .workout-screen .workout-auto-pill {
-    padding: 2px 7px;
+    padding: 2px 8px;
     border-radius: var(--r-pill);
-    background: var(--surface-2);
-    border: 1px solid var(--line);
+    background: var(--surface);
+    border: 1px solid var(--line-soft);
     font: 600 0.68rem/1.2 var(--font-mono);
     color: var(--text-soft);
   }
@@ -1601,7 +709,7 @@
   }
 
   .workout-screen .workout-auto-duration-val strong {
-    font: 700 1.15rem/1 var(--font-mono);
+    font: 650 1.15rem/1 var(--font-body);
     color: var(--text);
   }
 
@@ -1626,41 +734,72 @@
   .workout-screen .workout-toast-region:empty {
     display: none;
   }
-  .workout-screen .workout-toast-region {
+
+  .workout-screen .workout-idle-segments-panel {
+    grid-column: 1 / -1;
     display: grid;
-    width: 100%;
+    gap: 6px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line-soft);
+    background: var(--bg-elevated);
   }
+
+  .workout-screen .workout-idle-segments-title {
+    font: 600 0.7rem/1.2 var(--font-mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .workout-screen .workout-idle-segment-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    font-size: 0.8rem;
+    color: var(--text-soft);
+  }
+
+  /* Empty state & serene bottom footer */
   .workout-screen .workout-empty-clean {
     margin: 0;
-    padding: 28px 16px;
-    border-radius: var(--r-panel);
+    padding: 36px 20px;
+    border-radius: 20px;
     border: 1px dashed var(--line-strong);
-    background: var(--surface);
+    background: transparent;
     text-align: center;
     color: var(--muted);
-    font-size: 0.92rem;
+    font-size: 0.94rem;
   }
 
   .workout-screen .workout-bottom-actions {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
     gap: 10px;
     margin-top: 4px;
   }
 
   .workout-screen .workout-bottom-actions .button {
+    white-space: normal;
+    overflow-wrap: anywhere;
     min-height: 48px;
     gap: 8px;
-    border-radius: var(--r-card);
-    border: 1px solid var(--line-strong);
-    background: var(--surface);
-    color: var(--text);
-    font-weight: 650;
+    border-radius: 14px;
+    border: 1px dashed var(--line-strong);
+    background: transparent;
+    color: var(--text-soft);
+    font-weight: 580;
+    box-shadow: none;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
 
   .workout-screen .workout-bottom-actions .button:hover:not(:disabled) {
-    background: var(--surface-2);
-    border-color: var(--accent-line);
+    background: var(--surface);
+    border-style: solid;
+    border-color: var(--line-strong);
+    color: var(--text);
   }
 
   /* Responsive container rules (zero overflow down to 320px & 200% zoom) */
@@ -1669,7 +808,6 @@
       display: none;
     }
 
-    /* Gym mode on compact phones: place "Весь список" cleanly on row 2 below .hud-working */
     .workout-screen.is-gym-mode .workout-command-strip {
       grid-template-columns: minmax(0, 1fr) auto;
     }
@@ -1683,7 +821,7 @@
 
   @container workout (max-width: 27rem) {
     .workout-screen .workout-headline {
-      gap: 6px 8px;
+      gap: 4px 6px;
     }
 
     .workout-screen .cancel-workout-btn {
@@ -1702,35 +840,29 @@
 
     .workout-screen .workout-command-strip {
       gap: 6px 8px;
-      padding: 6px 8px 0;
-    }
-
-    .workout-screen .workout-session-progress {
-      margin: 0 -8px;
+      padding: 6px 8px 8px 10px;
+      border-radius: 16px;
     }
 
     .workout-screen .finish-button {
-      padding: 0 11px;
-      font-size: 0.8rem;
-    }
-
-    .workout-screen .workout-live-hud {
-      gap: 6px;
+      padding: 0 14px;
+      font-size: 0.82rem;
     }
 
     .workout-screen .live-clock-badge {
-      padding: 4px 7px;
+      padding: 2px 10px 2px 4px;
+      margin-right: 10px;
     }
 
     .workout-screen .live-clock-badge b,
     .workout-screen .hud-metric b {
-      font-size: 0.86rem;
+      font-size: 0.9rem;
       gap: 4px;
     }
 
     .workout-screen .hud-label {
       font-size: 0.56rem;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
     }
 
     .workout-screen .cockpit-mode-status {
@@ -1739,7 +871,7 @@
 
     .workout-screen .workout-mode-controls {
       width: 100%;
-      justify-content: space-between;
+      justify-content: flex-end;
     }
 
     .workout-screen .workout-mode-controls > button {
@@ -1758,6 +890,12 @@
       flex-wrap: wrap;
     }
 
+    .workout-screen .live-clock-badge {
+      border-right: 0;
+      margin-right: 8px;
+      padding-right: 6px;
+    }
+
     .workout-screen .finish-button,
     .workout-screen .gym-mode-toggle {
       width: 100%;
@@ -1765,6 +903,20 @@
       text-align: center;
       height: auto;
       padding-block: 8px;
+    }
+  }
+
+  /* In a shared session the room controls and rest prompt leave too little
+     space for the set ledger between two sticky bars on a phone. */
+  @container workout (max-width: 27rem) {
+    .workout-screen:not(.is-gym-mode):has(.room-badge):has(.rest-bar) :is(.workout-bar, .workout-dock) {
+      position: static;
+    }
+  }
+
+  @media (max-height: 520px) and (orientation: landscape) {
+    .workout-screen .workout-bar {
+      position: static;
     }
   }
 

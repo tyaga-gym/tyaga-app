@@ -72,9 +72,13 @@ test("Supplements page and Smart AI Coach work smoothly on desktop and mobile wi
   await page.getByRole("navigation", { name: "Основная навигация" }).getByRole("button", { name: "Прогресс", exact: true }).click();
   await expect(page.getByRole("tab", { name: "Обзор", exact: true })).toHaveAttribute("aria-selected", "true");
   await page.getByText("Дополнительный анализ", { exact: true }).click();
-  await expect(page.locator(".coach-v2-hero")).toBeVisible();
-  await expect(page.locator(".coach-v2-hero")).toContainText(/Контроль усталости|Нужна разгрузка|Готов к прогрессу|Режим разгрузки/i);
-  await expect(page.locator(".coach-ewma-bars")).toBeVisible();
+  const report = page.getByRole("region", { name: "Нагрузка по журналу", exact: true });
+  await expect(report).toBeVisible();
+  await expect(report.locator(".coach-v2-state-pill")).toHaveText("По журналу");
+  await expect(report).toContainText("Это не оценка восстановления.");
+  await expect(report).toContainText("RIR 0–2: 22 из 22 с указанным RIR; без RIR: 0");
+  await expect(report.locator(".coach-ewma-bars")).toBeVisible();
+  await expect(report.locator(".coach-ewma-row strong")).toHaveText(["5,9 усл. ед.", "4,2 усл. ед."]);
   await expect(page.locator(".coach-readiness-chip")).toHaveCount(12);
   await page.locator(".coach-details-toggle").click();
   await expect(page.locator(".coach-insight-card").first()).toBeVisible();

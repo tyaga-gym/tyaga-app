@@ -208,7 +208,9 @@ for (const width of [320, 390]) {
       const fixture = await round01Fixture(page, { workouts: [legacy, comparable], customExercises: [timed] });
       await startWith(page, stack, assisted, body);
       await page.getByRole("button", { name: "Добавить упражнение", exact: true }).tap();
-      await page.getByRole("button", { name: /^Мои / }).tap();
+      const personal = page.getByRole("group", { name: "Каталог упражнений" }).getByRole("button", { name: /^Мои\s*1$/ });
+      await personal.tap();
+      await expect(personal).toHaveAttribute("aria-pressed", "true");
       await page.getByRole("button", { name: `Добавить ${timed.name}`, exact: true }).tap();
       await page.getByRole("button", { name: "Готово", exact: true }).tap();
       await expectNoEquipmentPicker(page);

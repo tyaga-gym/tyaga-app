@@ -107,6 +107,34 @@ export default function MuscleVolumePanel({
           </article>;
         })}
       </div>
+
+      {/* Компактная легенда ориентиров */}
+      <div className="mv-legend-bar" aria-label="Обозначения зон объёма">
+        <span className="mv-legend-item">
+          <i className="mv-legend-dot" style={{ background: "var(--muted)" }} />
+          Ниже MV
+        </span>
+        <span className="mv-legend-item">
+          <i className="mv-legend-dot" style={{ background: "var(--stabilize)" }} />
+          MV–MEV
+        </span>
+        <span className="mv-legend-item">
+          <i className="mv-legend-dot" style={{ background: "var(--success)" }} />
+          MEV–MAV
+        </span>
+        <span className="mv-legend-item">
+          <i className="mv-legend-dot" style={{ background: "var(--over)" }} />
+          К MRV — высокий объём
+        </span>
+        <span className="mv-legend-item">
+          <i className="mv-legend-dot" style={{ background: "var(--danger)" }} />
+          Выше MRV
+        </span>
+        <span className="mv-legend-item">
+          <Info size={13} aria-hidden="true" />
+          Прямой = 1 · Косвенный = 0,5 · Разминка = 0
+        </span>
+      </div>
       <p className="tiny"><Info size={13} aria-hidden="true" /> MV, MEV, MAV и MRV — ориентиры для сравнения записей, а не измеренные пороги роста или восстановления.</p>
     </div>
   );

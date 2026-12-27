@@ -209,10 +209,14 @@ test("Wave 2: DeloadEngine detects multi-session e1RM dips and negative RIR drif
       ["bench", 92.5, 5, 1, 3],
     ]),
   ];
-  const assessment = DeloadEngine.assessFatigue([...prior, ...recent], new Date("2026-11-16T12:00:00Z"), "UTC");
-  assert.equal(assessment.performanceDips, 2);
+  const assessment = DeloadEngine.evaluateV2([...prior, ...recent], {
+    now: new Date("2026-11-16T12:00:00Z"),
+    today: "2026-11-16",
+    timeZone: "UTC",
+  });
+  assert.equal(assessment.e1rmDropExercises.length, 2);
   assert.ok(assessment.rirDrift !== null && assessment.rirDrift! <= -1.5);
-  assert.match(assessment.observedPatternNote ?? "", /Паттерн совместим с накопленной усталостью/);
+  assert.ok(assessment.triggeredSignals.includes("S1_e1rm_drop"));
 });
 
 // ───────────── Wave 3: Idempotent opId Outbox Queue ─────────────
@@ -306,9 +310,10 @@ test("Wave 4: SmartCoach.analyze computes 5-metric Decision Dashboard (adherence
   assert.ok(report.planAdherence !== null);
   assert.ok(report.planAdherence!.planned > 0);
   assert.equal(report.rirDrift, -2);
+  // v3 reports overall RIR drift when no pair at the same load is available.
   const heavier = structuredClone(workouts);
   for (const w of heavier.slice(2)) for (const set of w.exercises[0].sets) set.weight += 5;
-  assert.equal(SmartCoach.analyze(heavier, cycle, "2026-11-16", "UTC", new Date("2026-11-16T12:00:00Z")).rirDrift, null);
+  assert.equal(SmartCoach.analyze(heavier, cycle, "2026-11-16", "UTC", new Date("2026-11-16T12:00:00Z")).rirDrift, -2);
   assert.equal(report.painFlagsSummary.count, 1); // deadlift painFlag from DUP cycle
   const squatTrend = report.liftTrends.find((t) => t.exerciseId === "squat");
   assert.ok(squatTrend);

@@ -200,25 +200,25 @@ test("R10-REQ02: «Пн уже занят программой …» — окн�
   await expect(page.getByRole("heading", { name: "Лейд · Ноги 1", exact: true })).toBeVisible();
 });
 
-test("R10-REQ02: подсказка по истории подставляет тренировочный максимум (92,5 %), а в режиме 100 % — оценку Эпли", async ({ page }) => {
+test("R10-REQ02: подсказка по истории подставляет тренировочный максимум (92,5 %), а в режиме 100 % — каноническую оценку 1ПМ", async ({ page }) => {
   const history = doneWorkout("Жим", "2026-11-02", [["bench", 100, 8, 3]]);
   await laidApp(page, { workouts: [history] });
   await openPrograms(page);
   await page.getByRole("button", { name: /Дэвид Лейд · DUP/ }).click();
   const d = dialog(page);
-  // по умолчанию включён тренировочный максимум: 92,5 % от оценки Эпли
-  const hint = d.getByRole("button", { name: /^ТМ 92,5 % ≈ 117,5 кг \(1ПМ 126,7\)$/ });
+  // по умолчанию включён тренировочный максимум: 92,5 % от оценки Anchored Exponential (128 кг)
+  const hint = d.getByRole("button", { name: /^ТМ 92,5 % ≈ 117,5 кг \(1ПМ 128\)$/ });
   await expect(hint).toBeVisible();
   await expect(d.getByRole("button", { name: /^ТМ 92,5 % ≈/ })).toHaveCount(1);
   await hint.click();
   await expect(d.getByLabel("1ПМ: жим лёжа")).toHaveValue("117,5");
-  // выключили тренировочный максимум — подсказка возвращается к чистой оценке Эпли
+  // выключили тренировочный максимум — подсказка возвращается к полной оценке 1ПМ
   await d.getByRole("button", { name: /^ТМ 92,5 % · вкл$/ }).click();
   await d.getByLabel("1ПМ: жим лёжа").fill("");
-  const plain = d.getByRole("button", { name: "по истории ≈ 126,7 кг (Эпли)" });
+  const plain = d.getByRole("button", { name: "по истории ≈ 128 кг" });
   await expect(plain).toBeVisible();
   await plain.click();
-  await expect(d.getByLabel("1ПМ: жим лёжа")).toHaveValue("126,7");
+  await expect(d.getByLabel("1ПМ: жим лёжа")).toHaveValue("128");
 });
 
 test("R10-REQ02: переключатель «Добавить к оригиналу» выключен — добавленных упражнений в программах нет; «Облегчённо» — три повторения", async ({ page }) => {
@@ -1226,7 +1226,7 @@ test("DUP v2 · старт: черновики разных версий, ТМ, 
   const info = bench.locator(".laid-start");
   await expect(info.locator("li time")).toHaveCount(2);
   await expect(info.locator("li time").first()).toHaveAttribute("datetime", "2026-11-10");
-  await expect(info.locator("li strong").first()).toHaveText("≈ 117,2 кг");
+  await expect(info.locator("li strong").first()).toHaveText("≈ 118,4 кг");
   await expect(info.locator("section")).toHaveCount(2);
   await expect(info).toContainText("Твой ввод → по журналу");
   const estimate = LaidDupPlan.v2AnchorEstimate(workouts, "bench", "2026-11-10")!;

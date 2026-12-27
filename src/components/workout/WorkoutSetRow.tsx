@@ -230,6 +230,7 @@ export function WorkoutSetRow({
     onNeeds(null);
     const next = onChangeSet(ei, si, { done: !set.done });
     if (next === false) return false;
+    if (!set.done && !gym) onActivateSet(null);
     if (!set.done && (gym || gymSetId === set.id)) onSelectGymSet(next?.set.id ?? set.id);
     return true;
   };
@@ -396,14 +397,30 @@ export function WorkoutSetRow({
           <button
             type="button"
             className={`set-kind ${set.kind || (set.warmup ? "warmup" : "normal")}`}
-            title="Тип подхода (обычный, разминка, дропсет, мио-повторы)"
-            aria-label={`Подход ${si + 1}: ${set.kind || (set.warmup ? "разминочный" : "рабочий")}. Нажми для переключения`}
+            title={
+              set.kind === "reactivation"
+                ? "Реактивационный подход (после долгой паузы)"
+                : "Тип подхода (обычный, разминка, дропсет, мио-повторы)"
+            }
+            aria-label={`Подход ${si + 1}: ${
+              set.kind === "reactivation"
+                ? "реактивационный"
+                : set.kind || (set.warmup ? "разминочный" : "рабочий")
+            }. Нажми для переключения`}
             onClick={(event) => {
               event.stopPropagation();
               onChangeSet(ei, si, cycleSetKind(set));
             }}
           >
-            {set.kind === "dropset" ? "D" : set.kind === "myorep" ? "M" : set.warmup ? "Р" : kindIndex + 1}
+            {set.kind === "reactivation"
+              ? "Р*"
+              : set.kind === "dropset"
+                ? "D"
+                : set.kind === "myorep"
+                  ? "M"
+                  : set.warmup
+                    ? "Р"
+                    : kindIndex + 1}
           </button>
         )}
         {(!gym || last) && (
@@ -430,6 +447,10 @@ export function WorkoutSetRow({
           type="button"
           className={gym ? `button ${set.done ? "secondary" : "primary"} gym-set-check` : "set-check"}
           aria-label={`${toggleLabel}: ${name}`}
+          onMouseDown={gym ? event => {
+            // Скрытие панели клавиатуры не должно сдвигать кнопку до click.
+            if (document.activeElement instanceof HTMLInputElement) event.preventDefault();
+          } : undefined}
           aria-pressed={set.done}
           onClick={(event) => {
             event.stopPropagation();

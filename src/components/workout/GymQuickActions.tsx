@@ -1,4 +1,5 @@
 import { SlidersHorizontal } from "lucide-react";
+import { describeRir } from "../../features/workout/gymTelemetry";
 import Select from "../Select";
 import { inputNumber } from "./workoutViewHelpers";
 import { gymDeltas, repSteps, timeSteps, weightSteps, type GymActionSettings } from "./gymActionSettings";
@@ -54,7 +55,7 @@ export function GymQuickActions({
           <div className="gym-thumb-rir">
             <span className="gym-thumb-label">Запас повторов · RIR{repeatRir ? " · с повтором" : ""}</span>
             {[0, 1, 2, 3, 4].map(value => (
-              <button type="button" key={value} aria-pressed={rir === value}
+              <button type="button" key={value} aria-pressed={rir === value} data-rir-tone={describeRir(value)?.tone}
                 className={`gym-thumb-rir-btn${rir === value ? " active" : ""}`}
                 onClick={() => onRir(rir === value ? null : value)}>
                 {value}

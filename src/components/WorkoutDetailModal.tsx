@@ -1,4 +1,4 @@
-import { Suspense, useMemo } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { CalendarDays, Clock3, Dumbbell, Layers3, Trash2, Trophy } from "lucide-react";
 import Modal from "./Modal";
 import SessionInsights from "./SessionInsights";
@@ -9,7 +9,9 @@ import { recordedTechnique, techniqueNote } from "@tyaga-app/core/domain/SetTech
 import { ExecutionIdentity } from "@tyaga-app/core/domain/ExecutionIdentity";
 import { HistoryInsights, type ExerciseInsight } from "@tyaga-app/core/domain/HistoryInsights";
 import { AnalyticsFacts } from "@tyaga-app/core/domain/AnalyticsFacts";
+import { SessionTelemetry } from "@tyaga-app/core/domain/SessionTelemetry";
 import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
+import { api, ApiError } from "../services/ApiClient";
 import {
   entryName,
   exerciseForEntry,
@@ -112,7 +114,7 @@ function ExerciseScore({ insight }: { insight: ExerciseInsight }) {
   const delta = insight.previousBest !== null ? insight.best.e1rm - insight.previousBest : null;
   return (
     <div className="detail-exercise-score">
-      <span className="detail-e1rm" title="Расчётный 1ПМ лучшего рабочего подхода (Эпли)">
+      <span className="detail-e1rm" title="Расчётный 1ПМ лучшего рабочего подхода (Anchored Exponential)">
         1ПМ ≈ <b>{fmt(Math.round(insight.best.e1rm * 2) / 2)}</b> кг
       </span>
       {insight.record ? (
@@ -144,12 +146,13 @@ type Props = {
   onRepeat: (workout: Workout) => void;
   onEdit: (workout: Workout) => void;
   onHealthSaved: (saved: Workout) => void;
+  onWorkoutUpdated?: (saved: Workout, notice?: string) => void;
 };
 
 /** Окно сохранённой тренировки: подходы, итоги, сравнение с прошлым разом, показатели часов и действия. */
 export default function WorkoutDetailModal({
   detail, sourceSetId, history, settings, account, demo,
-  onStrength, onClose, onDelete, onCreateProgram, onRepeat, onEdit, onHealthSaved,
+  onStrength, onClose, onDelete, onCreateProgram, onRepeat, onEdit, onHealthSaved, onWorkoutUpdated,
 }: Props) {
   const timeZone = detail.timeZone ?? settings.timeZone;
   const currentYear = localDate(new Date(), timeZone).slice(0, 4);
@@ -158,6 +161,48 @@ export default function WorkoutDetailModal({
   const before = useMemo(() => (previous ? HistoryInsights.totals([previous], timeZone) : null), [previous, timeZone]);
   const rows = useMemo(() => HistoryInsights.rows(detail, timeZone), [detail, timeZone]);
   const insights = useMemo(() => HistoryInsights.exercises(detail, history, timeZone, rows), [detail, history, timeZone, rows]);
+  const [timingBusy, setTimingBusy] = useState(false);
+  const [timingError, setTimingError] = useState("");
+
+  const toggleIdleSegment = async (beforeSetId: string, overrideAsRest: boolean) => {
+    if (demo || !detail.sessionTiming || timingBusy) return;
+    setTimingBusy(true);
+    setTimingError("");
+    try {
+      const overrides: Record<string, boolean> = {};
+      for (const seg of detail.sessionTiming.idleSegments) {
+        if (seg.beforeSetId) overrides[seg.beforeSetId] = seg.overriddenByUser;
+      }
+      overrides[beforeSetId] = overrideAsRest;
+      const telemetry = SessionTelemetry.computeSessionTiming(detail, {
+        sessionStartedAtMs: detail.sessionTiming.sessionStartedAtMs,
+        sessionFinishedAtMs: detail.sessionTiming.effectiveFinishAtMs,
+        fallbackRestSec: detail.restSeconds ?? settings.restSeconds,
+        bodyweightTrendKg: account.bodyMassKg ?? undefined,
+        idleOverrides: overrides,
+      });
+      if (!telemetry.summary) return;
+      const nextDuration = Math.max(1, Math.round(telemetry.summary.activeWorkoutSec / 60));
+      const payload: Workout = {
+        ...detail,
+        duration: nextDuration,
+        exercises: telemetry.exercises,
+        sessionTiming: telemetry.summary,
+      };
+      const result = await api<{ workout: Workout }>("/api/workouts", "PUT", payload);
+      const msg = overrideAsRest ? "Пауза засчитана как отдых" : "Пауза возвращена в простои";
+      if (onWorkoutUpdated) onWorkoutUpdated(result.workout, msg);
+      else onHealthSaved(result.workout);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409 && e.data.current) {
+        onWorkoutUpdated?.(e.data.current, "Загружена актуальная версия тренировки");
+      } else {
+        setTimingError(e instanceof Error ? e.message : "Не удалось обновить время тренировки");
+      }
+    } finally {
+      setTimingBusy(false);
+    }
+  };
   return (
     <Modal title={detail.name} onClose={onClose} wide>
       <div className="workout-detail-meta">
@@ -179,6 +224,65 @@ export default function WorkoutDetailModal({
         </span>
       </div>
       <SessionProgress accountId={demo ? undefined : account.id} workout={detail} history={history} timeZone={timeZone} onStrength={onStrength} />
+      {detail.sessionTiming ? (() => {
+        const st = detail.sessionTiming;
+        const activeMin = Math.max(1, Math.round(st.activeWorkoutSec / 60));
+        const workMin = Math.round(st.workSec / 60);
+        const restMin = Math.round(st.restSec / 60);
+        const idleMin = Math.round((st.idlePauseSec + st.tailIdleSec) / 60);
+        const wallMin = Math.max(activeMin, Math.round(st.wallClockSec / 60));
+        return (
+          <section className="detail-timing-strip" aria-label="Разбивка времени тренировки">
+            <p className="detail-timing-line">
+              <b>Активно {activeMin} мин</b>
+              <span> · Работа {workMin} мин</span>
+              <span> · Отдых {restMin} мин</span>
+              {idleMin > 0 ? <span> · Простои {idleMin} мин (Всего {wallMin} мин)</span> : null}
+            </p>
+            <p className="detail-timing-sub">
+              {st.effectiveSetsPerActiveHour > 0 ? `${fmt(st.effectiveSetsPerActiveHour)} подх./акт. час` : null}
+              {st.medianRestAdherenceRatio !== null
+                ? `${st.effectiveSetsPerActiveHour > 0 ? " · " : ""}Отдых к плану: ${Math.round(st.medianRestAdherenceRatio * 100)}%`
+                : null}
+              {st.shortRestSharePct >= 35 ? ` · Коротких пауз: ${st.shortRestSharePct}%` : null}
+            </p>
+            {st.idleSegments.length > 0 ? (
+              <details className="detail-idle-segments">
+                <summary>Паузы и простои ({st.idleSegments.length})</summary>
+                <div className="detail-idle-segments-list">
+                  {st.idleSegments.map((seg) => {
+                    const gapMin = Math.max(1, Math.round(seg.totalGapSec / 60));
+                    const idleMin = Math.max(1, Math.round(seg.classifiedIdleSec / 60));
+                    return (
+                      <div key={`${seg.afterSetId}:${seg.beforeSetId ?? ""}`} className="detail-idle-segment-row">
+                        <span>
+                          Пауза {gapMin} мин ·{" "}
+                          {seg.overriddenByUser ? "засчитана как отдых" : `${idleMin} мин в простоях`}
+                        </span>
+                        {!demo && seg.beforeSetId ? (
+                          <button
+                            type="button"
+                            className="text-button"
+                            disabled={timingBusy}
+                            onClick={() => void toggleIdleSegment(seg.beforeSetId!, !seg.overriddenByUser)}
+                          >
+                            {seg.overriddenByUser ? "Убрать в простой" : "Засчитать как отдых"}
+                          </button>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+                {timingError ? (
+                  <p className="form-error" role="alert">
+                    {timingError}
+                  </p>
+                ) : null}
+              </details>
+            ) : null}
+          </section>
+        );
+      })() : null}
       {previous && before ? (
         <section className="detail-compare" aria-label="Сравнение с прошлой тренировкой">
           <p>
@@ -208,6 +312,7 @@ export default function WorkoutDetailModal({
         const note = entryNote(e);
         const insight = insights[i];
         const sets = rows.get(e) ?? [];
+        const dropped = e.sets.filter(s => s.droppedBy === "stop_set").length;
         let n = 0;
         return (
           <article className={`detail-exercise${insight?.record ? " is-record" : ""}`} key={`${e.exerciseId}-${i}`}>
@@ -215,6 +320,7 @@ export default function WorkoutDetailModal({
               <span className="detail-exercise-index" aria-hidden="true">{i + 1}</span>
               <div className="detail-exercise-title">
                 <h3>{entryName(e)}</h3>
+                {dropped > 0 && <p className="tiny">Снято по Stop-Set: {dropped} подх.</p>}
                 {note ? <p className="tiny">{note}</p> : null}
               </div>
               {insight ? <ExerciseScore insight={insight} /> : null}

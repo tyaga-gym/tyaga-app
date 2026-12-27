@@ -107,8 +107,8 @@
 
   .coach-v2-action-icon.kind-progression,
   .coach-v2-action-icon.kind-tm_update {
-    background: color-mix(in oklab, #22c55e 16%, var(--surface-2));
-    color: #4ade80;
+    background: color-mix(in oklab, var(--success) 16%, var(--surface-2));
+    color: var(--success);
   }
 
   .coach-insight-metric.kind-readiness {
@@ -136,7 +136,7 @@
   }
 
   .coach-action-meter-fill.is-ok {
-    background: #4ade80;
+    background: var(--success);
   }
 
   /* Готовность мышц (12 групп) — Container Query + шкалы */
@@ -179,9 +179,9 @@
   }
 
   .coach-r-pill.is-ready {
-    background: color-mix(in oklab, #22c55e 14%, var(--surface-2));
-    border: 1px solid color-mix(in oklab, #22c55e 36%, var(--line));
-    color: #4ade80;
+    background: color-mix(in oklab, var(--success) 14%, var(--surface-2));
+    border: 1px solid color-mix(in oklab, var(--success) 36%, var(--line));
+    color: var(--success);
   }
 
   .coach-r-pill.is-rest {
@@ -260,11 +260,11 @@
     display: block;
     height: 100%;
     border-radius: var(--r-pill);
-    background: #4ade80;
+    background: var(--success);
   }
 
   .coach-readiness-chip.status-fresh .coach-readiness-pct {
-    color: #4ade80;
+    color: var(--success);
   }
 
   .coach-readiness-chip.status-usable .coach-r-bar-fill {
@@ -377,8 +377,8 @@
   }
 
   .coach-disc-pill.is-good {
-    background: color-mix(in oklab, #22c55e 16%, var(--surface-2));
-    color: #4ade80;
+    background: color-mix(in oklab, var(--success) 16%, var(--surface-2));
+    color: var(--success);
   }
 
   .coach-v2-disclosure::details-content {
@@ -435,7 +435,7 @@
   }
 
   .coach-insight-v2.sev-good {
-    border-inline-start-color: #4ade80;
+    border-inline-start-color: var(--success);
   }
 
   .coach-insight-v2.sev-info {
@@ -479,8 +479,8 @@
   }
 
   .coach-insight-v2-icon.sev-good {
-    background: color-mix(in oklab, #22c55e 16%, var(--surface));
-    color: #4ade80;
+    background: color-mix(in oklab, var(--success) 16%, var(--surface));
+    color: var(--success);
   }
 
   .coach-insight-v2-titles {
@@ -525,8 +525,8 @@
   }
 
   .coach-insight-v2-metric.sev-good {
-    background: color-mix(in oklab, #22c55e 16%, var(--surface));
-    color: #4ade80;
+    background: color-mix(in oklab, var(--success) 16%, var(--surface));
+    color: var(--success);
   }
 
   .coach-insight-v2-detail {

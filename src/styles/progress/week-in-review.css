@@ -1,6 +1,9 @@
 @layer screens {
+  .progress-overview .progress-summary { container: overview-summary / inline-size; }
   /* Восемь интервалов не должны уезжать за скрытую полосу прокрутки. */
   .progress-overview .progress-summary .progress-periods {
+    display: grid;
+    gap: 6px;
     grid-auto-flow: row;
     grid-template-columns: repeat(8, minmax(0, 1fr));
     inline-size: min(100%, 42rem);

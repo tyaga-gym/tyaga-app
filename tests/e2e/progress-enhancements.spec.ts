@@ -83,13 +83,15 @@ test("ProgressOverview exposes 4 independent non-exclusive analysis accordions",
   });
 
   await nav(page, "Прогресс").click();
-  const details = page.locator(".progress-analysis-accordion > details");
+  const details = page.getByRole("region", { name: "Дополнительный анализ", exact: true }).locator(":scope > details");
   await expect(details).toHaveCount(4);
 
   await details.nth(1).locator("> summary").click();
   await details.nth(3).locator("> summary").click();
   await expect(details.nth(1)).toHaveJSProperty("open", true);
   await expect(details.nth(3)).toHaveJSProperty("open", true);
+  await expect(details.nth(0)).toHaveJSProperty("open", false);
+  await expect(details.nth(2)).toHaveJSProperty("open", false);
 });
 
 test("BodyweightModal removes duplicate current-weight card and legacy NEAT verdict block", async ({ page }) => {

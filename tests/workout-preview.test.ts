@@ -32,7 +32,7 @@ const load = (exerciseId: string, sets: number, rir: number | null = 2) => ({ ex
 const today = "2026-11-27";
 const now = new Date(`${today}T12:00:00Z`);
 
-test("Preview projects rolling fractional volume, axial units and comparable external tonnage", () => {
+test("Preview projects rolling fractional volume, axial units and combined planned tonnage", () => {
   const history = [session("old", "2026-11-24", [load("lat-pulldown", 6), load("curl-bar", 4)])];
   const plan = session("plan", today, [
     { exerciseId: "row-chest-supported", sets: 4, weight: 70, reps: 10 },
@@ -43,11 +43,21 @@ test("Preview projects rolling fractional volume, axial units and comparable ext
   const res = WorkoutPreview.analyze(plan, history, today, "UTC", { now, isLongLimbed: false });
   assert.equal(res.workingSets, 16);
   assert.equal(res.exerciseCount, 4);
-  assert.ok(res.estMinutes >= 40 && res.estKcal > 150);
-  // Only free weights are comparable; stacks must not add kilos to barbell tonnage.
-  assert.equal(res.estimatedTonnageKg, 1200);
+  assert.equal(res.estMinutes, 31);
+  assert.equal(res.estKcal, 128);
+  // v3 previews all planned loads, not a free-weight strength comparison.
+  assert.equal(res.estimatedTonnageKg, 2800 + 2600 + 600 + 1200);
   assert.ok(res.tonnageComparison);
-  const back = res.muscles.find((m) => m.muscle === "back")!;
+  const previewHtml = renderToStaticMarkup(createElement(WorkoutPreviewCard, {
+    planned: plan,
+    history,
+    today,
+    timeZone: "UTC",
+  }));
+  assert.doesNotMatch(previewHtml, /коня|авто|внедорожн|слона|ккал/);
+
+  const back = res.muscles.find((m) => m.muscle === "back");
+  assert.ok(back, "back must be in target muscles");
   assert.equal(back.role, "primary");
   assert.deepEqual([back.beforeSets, back.directAdded, back.indirectAdded, back.addedSets, back.afterSets], [6, 8, 4, 10, 16]);
   assert.equal(res.bodyMap.back?.level, "primary");

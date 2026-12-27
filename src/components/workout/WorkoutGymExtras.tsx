@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
-import { Flame, History, Pin, StickyNote, TrendingUp } from "lucide-react";
+import { ArrowLeftRight, Disc, Dumbbell, Flame, History, Pin, StickyNote, Target, TrendingUp } from "lucide-react";
 import { BiomechanicsProfileStore, type BiomechanicsProfile } from "@tyaga-app/core/domain/BiomechanicsProfile";
 import { ExecutionIdentity } from "@tyaga-app/core/domain/ExecutionIdentity";
 import { ExerciseNotesStore } from "@tyaga-app/core/domain/ExerciseNotesStore";
 import { GymInventoryStore } from "@tyaga-app/core/domain/GymInventory";
 import { LaidDupPlan, type LaidDayPlan } from "@tyaga-app/core/domain/LaidDupPlan";
 import { LaidV2Log } from "@tyaga-app/core/domain/LaidV2Log";
+import { PlateApplication } from "@tyaga-app/core/domain/PlateApplication";
 import { toProgressionInventory } from "@tyaga-app/core/domain/ProgressionEngine";
 import type { RoutinePeriodization } from "@tyaga-app/core/lib/types";
 import { WarmupPlanner } from "@tyaga-app/core/domain/WarmupPlanner";
-import { entryName, exerciseForEntry, type Exercise, type SetEntry, type WorkoutExercise } from "@tyaga-app/core/lib/model";
+import { entryName, exerciseForEntry, fmt, type Exercise, type SetEntry, type WorkoutExercise } from "@tyaga-app/core/lib/model";
+import { computeLiveSetTelemetry } from "../../features/workout/gymTelemetry";
 import LaidExerciseGuidanceBar from "../LaidExerciseGuidanceBar";
 import Select from "../Select";
 import {
@@ -24,6 +26,7 @@ type Props = {
   selectedSet: SetEntry;
   jointNotice?: ReactNode;
   exerciseIndex: number;
+  currentSet?: SetEntry;
   readOnly: boolean;
   accountId: string;
   notesRevision: number;
@@ -53,18 +56,21 @@ type Props = {
     isLaidTopLift: boolean,
   ) => ReactNode;
   onOpenHistory: (ei: number, entry: WorkoutExercise) => void;
+  onOpenPlateCalc?: (weight: number, ei: number) => void;
+  onOpenSwap?: (ei: number, exercise: Exercise) => void;
   onSetEditingNote: (next: EditingNoteState | null | ((cur: EditingNoteState | null) => EditingNoteState | null)) => void;
   onSavePinnedNote: () => void;
   onPatchExercise: (ei: number, patch: Partial<WorkoutExercise>) => void;
   onSelectGymSet: (setId: string | null) => void;
 };
 
-/** Context strip inside Focus/Gym Mode: history, pinned note, biomechanics cue, DUP/DDP guidance, smart warmup. */
+/** Context strip inside Focus/Gym Mode: live e1RM/plates telemetry, history, pinned note, swap, biomechanics cue, DUP/DDP guidance, smart warmup. */
 export function WorkoutGymExtras({
   entry,
   selectedSet,
   jointNotice,
   exerciseIndex,
+  currentSet,
   readOnly,
   accountId,
   notesRevision,
@@ -78,6 +84,8 @@ export function WorkoutGymExtras({
   renderDdpGoalLine,
   renderIntraAutoregBar,
   onOpenHistory,
+  onOpenPlateCalc,
+  onOpenSwap,
   onSetEditingNote,
   onSavePinnedNote,
   onPatchExercise,
@@ -142,9 +150,67 @@ export function WorkoutGymExtras({
   const isEditingGymNote = editingNote?.key === gymNoteKey;
   const gymDdpLine = exDef ? renderDdpGoalLine(entry, exDef, gymBefore, isLaidTopLift) : null;
   const gymAutoregBar = exDef ? renderIntraAutoregBar(entry, exerciseIndex, exDef, gymBefore, isLaidTopLift) : null;
+  const activeSetForTelemetry = currentSet ?? entry.sets[0];
+  const liveTelemetry = activeSetForTelemetry
+    ? computeLiveSetTelemetry(entry, activeSetForTelemetry, exDef, {
+        barWeightKg: inv.barWeightKg,
+      })
+    : null;
+  const hasTelemetryChips = Boolean(
+    liveTelemetry &&
+      (liveTelemetry.liveE1rmKg !== null ||
+        liveTelemetry.rirMeta !== null ||
+        liveTelemetry.exerciseDoneVolumeKg > 0 ||
+        liveTelemetry.platesLabel !== null),
+  );
 
   return (
     <div className="gym-guidance-stack">
+      {hasTelemetryChips && liveTelemetry ? (
+        <div className="gym-live-telemetry" aria-label="Живые показатели подхода">
+          {liveTelemetry.liveE1rmKg !== null ? (
+            <span className="gym-telemetry-chip is-e1rm">
+              <TrendingUp size={13} aria-hidden="true" />
+              <span>e1RM ~{fmt(liveTelemetry.liveE1rmKg)} кг</span>
+            </span>
+          ) : null}
+          {liveTelemetry.rirMeta ? (
+            <span className={`gym-telemetry-chip is-rir is-tone-${liveTelemetry.rirMeta.tone}`}>
+              <Target size={13} aria-hidden="true" />
+              <span>
+                RIR {liveTelemetry.rirMeta.value} · {liveTelemetry.rirMeta.label}
+              </span>
+            </span>
+          ) : null}
+          {liveTelemetry.exerciseDoneVolumeKg > 0 ? (
+            <span className="gym-telemetry-chip">
+              <Dumbbell size={13} aria-hidden="true" />
+              <span>{fmt(liveTelemetry.exerciseDoneVolumeKg)} кг</span>
+            </span>
+          ) : null}
+          {liveTelemetry.platesLabel && onOpenPlateCalc && !readOnly ? (
+            <button
+              type="button"
+              className="gym-telemetry-plate-btn"
+              onClick={() =>
+                onOpenPlateCalc(
+                  activeSetForTelemetry?.weight || PlateApplication.openWeight(entry.sets),
+                  exerciseIndex,
+                )
+              }
+            >
+              <Disc size={13} aria-hidden="true" />
+              <span>На сторону: {liveTelemetry.platesLabel}</span>
+            </button>
+          ) : liveTelemetry.platesLabel ? (
+            <span className="gym-telemetry-chip">
+              <Disc size={13} aria-hidden="true" />
+              <span>На сторону: {liveTelemetry.platesLabel}</span>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="gym-utility-row">
         <button
           type="button"
@@ -174,6 +240,31 @@ export function WorkoutGymExtras({
           <StickyNote size={14} aria-hidden="true" />
           <span>{gymPinnedNote ? "Изменить заметку" : "Заметка"}</span>
         </button>
+        {liveTelemetry?.isBarbell && !liveTelemetry.platesLabel && onOpenPlateCalc && !readOnly ? (
+          <button
+            type="button"
+            className="gym-utility-btn"
+            onClick={() =>
+              onOpenPlateCalc(
+                activeSetForTelemetry?.weight || PlateApplication.openWeight(entry.sets),
+                exerciseIndex,
+              )
+            }
+          >
+            <Disc size={14} aria-hidden="true" />
+            <span>Блины</span>
+          </button>
+        ) : null}
+        {exDef && onOpenSwap && !readOnly ? (
+          <button
+            type="button"
+            className="gym-utility-btn"
+            onClick={() => onOpenSwap(exerciseIndex, exDef)}
+          >
+            <ArrowLeftRight size={14} aria-hidden="true" />
+            <span>Замена</span>
+          </button>
+        ) : null}
         {gymWarmups.length > 0 ? (
           <button
             type="button"

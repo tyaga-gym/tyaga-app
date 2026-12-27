@@ -13,6 +13,16 @@ test.use({
   timezoneId: "Europe/Saratov",
 });
 
+async function enableRirRepeat(page: Page) {
+  const settings = page.getByRole("button", { name: "Параметры тренировки", exact: true });
+  await settings.click();
+  const repeat = page.getByRole("menuitemcheckbox", { name: /^Повторять RIR в следующих подходах/ });
+  await expect(repeat).toHaveAttribute("aria-checked", "false");
+  await repeat.click();
+  await expect(repeat).toHaveAttribute("aria-checked", "true");
+  await settings.click();
+}
+
 const BENCH = "Жим штанги лёжа";
 const SQUAT = "Приседания со штангой";
 const weight = (page: Page, n: number, name = BENCH) => page.getByLabel(`${name}, подход ${n}, вес`, { exact: true });
@@ -144,11 +154,12 @@ test("R01-REQ04: касание выделяет число, набор «100» 
   await expect(rir(page, 1)).toBeFocused();
   await page.keyboard.type("1");
   await mark(page, 1);
-  // Подходы 2 и 3 не набирались: достаточно ✓.
+  await expect(rir(page, 1)).toHaveValue("1");
+  // По умолчанию вес и повторы переходят в следующие строки, а субъективный запас — нет.
   for (const n of [2, 3]) {
     await expect(weight(page, n)).toHaveValue("100");
     await expect(reps(page, n)).toHaveValue("8");
-    await expect(rir(page, n)).toHaveValue("1");
+    await expect(rir(page, n)).toHaveValue("");
     await expect(check(page, n)).toHaveAttribute("aria-pressed", "false");
     await mark(page, n);
   }
@@ -177,7 +188,10 @@ test("R01-REQ05: цифры недели ссылаются на пояснен�
   await expect(week).toContainText("1 тренировка");
   await expect(week).toContainText("4 подхода");
   const summary = page.locator(".week-summary");
-  await expect(summary).toContainText(/8,5 \/ \d+ экв\. подх\./);
+  // Три приседа (квадрицепсы + ягодичные) и один жим (грудь); трицепс косвенный.
+  await expect(summary.locator(".week-summary-head strong")).toHaveText("7");
+  await expect(summary).toContainText(/7 \/ \d+ прямых подх\./);
+  await expect(summary).toContainText("Косвенные — отдельно");
   await expect(summary).not.toContainText("Один подход засчитывается каждой зоне");
   await summary.click();
   await page.getByText("Как считается нагрузка по твоим целям", { exact: true }).click();
@@ -372,7 +386,7 @@ test("R01-REQ11: вес, введённый сразу после открыти
   await page.keyboard.press("Escape");
   await nav(page, "Прогресс").click();
   await page.getByRole("tab", { name: "Вес тела", exact: true }).click();
-  await expect(page.getByRole("tabpanel").or(page.locator(".page-content"))).toContainText("82,5");
+  await expect(page.getByRole("tabpanel", { name: "Вес тела", exact: true })).toContainText("82,5");
 });
 
 test("R01-REQ11: вес, введённый вместе со сменой часового пояса, не стирается и попадает в журнал", async ({ page }) => {
@@ -480,6 +494,7 @@ for (const size of [
 test("D2: шаги веса, RIR и «прошлый результат» тоже ведут нетронутые строки, а поправленные вручную остаются", async ({ page }) => {
   await round01Fixture(page, { workouts: history });
   await startWith(page, BENCH);
+  await enableRirRepeat(page);
   await weight(page, 1).fill("60");
   await weight(page, 3).fill("90"); // поправлено вручную
   const dock = page.locator(".set-quick-controls-dock");
@@ -506,6 +521,7 @@ test("D2: шаги веса, RIR и «прошлый результат» тож
 test("D3: цифры при наборе не затирают поправленную вручную строку (повторы, вес, RIR через «пусто»)", async ({ page }) => {
   await round01Fixture(page);
   await startWith(page, BENCH);
+  await enableRirRepeat(page);
   // Повторы: [10, 10, 1] → набираем «12» в строке 1 → [12, 12, 1].
   await reps(page, 1).fill("10");
   await reps(page, 3).fill("1");
@@ -523,6 +539,7 @@ test("D3: цифры при наборе не затирают поправле�
   await expect(weight(page, 3)).toHaveValue("10");
   // RIR: [2, 2, пусто] → стираем строку 1 и набираем «3» → [3, 3, пусто].
   await rir(page, 1).fill("2");
+  for (const n of [2, 3]) await expect(rir(page, n)).toHaveValue("2");
   await rir(page, 3).fill("");
   await rir(page, 1).click();
   await page.keyboard.press("Backspace");
@@ -592,11 +609,11 @@ test("D5: на 360 px в поле веса помещается «222,5», по�
   }
 });
 
-test("D6: пояснение «число больше» не показывается при «0 / 80», а на «Мышцах» оно есть", async ({ page }) => {
+test("D6: при нуле подходов на «Сегодня» нет объяснения суммы по зонам", async ({ page }) => {
   await round01Fixture(page);
   await expect(page.locator(".week-summary")).toContainText("0 / ");
   await expect(page.locator(".week-summary-note")).toHaveCount(0);
-  await expect(page.locator("body")).not.toContainText("Поэтому число больше");
+  await expect(page.locator("body")).not.toContainText(/Поэтому число больше|сумма по зонам может быть больше/);
 });
 
 test("D6: подробное пояснение переехало с «Сегодня» в «Прогресс → Мышцы»", async ({ page }) => {
@@ -607,7 +624,9 @@ test("D6: подробное пояснение переехало с «Сего
   await page.getByText("Как считается нагрузка по твоим целям").click();
   const explanation = page.getByText(/Один подход засчитывается каждой зоне/);
   await expect(explanation).toBeVisible();
-  await expect(explanation).toContainText("Поэтому число больше, чем подходов в записи");
+  await expect(explanation).toContainText("целиком для прямой, наполовину для косвенной");
+  await expect(explanation).toContainText("Поэтому сумма по зонам может быть больше, чем подходов в записи");
+  await expect(explanation).toContainText("В личную цель идут только прямые подходы");
 });
 
 test("D7: «Вес тела» при единственном замере показывает «—» в «За всё время»", async ({ page }) => {

@@ -1,6 +1,7 @@
 import { m, useReducedMotion } from "motion/react";
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
-import { ArrowLeftRight, ChevronRight, Play, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Play, Plus, Save, Search, Sparkles, Trash2, X } from "lucide-react";
+import { MUSCLES } from "@tyaga-app/core/data/muscles";
 import { TrainingProgram, DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
 import { PickerAdditions } from "@tyaga-app/core/domain/PickerAdditions";
 import { PlanLine } from "@tyaga-app/core/domain/PlanLine";
@@ -28,6 +29,16 @@ import { dateLabel } from "@tyaga-app/core/lib/calendar";
 import { LaidDupPlan, type LaidVersion } from "@tyaga-app/core/domain/LaidDupPlan";
 import { inferEnergyAndBodyweight } from "@tyaga-app/core/domain/SmartCoach";
 import { useLaidCycleActions } from "../features/programs/useLaidCycleActions";
+import ProgramsHeroDeck from "../features/programs/ProgramsHeroDeck";
+import SplitAuditPanel from "../features/programs/SplitAuditPanel";
+import TemplateGallery from "../features/programs/TemplateGallery";
+import RoutineEditorTelemetry from "../features/programs/RoutineEditorTelemetry";
+import {
+  analyzeProgramSplit,
+  routineMatchesFilter,
+  type RoutineFilterKind,
+  type SplitAuditScope,
+} from "../features/programs/splitAudit";
 import type { EnergyStatus } from "@tyaga-app/core/lib/energy";
 import LaidDupModal from "./LaidDupModal";
 import { LaidDupCard, LaidDupSchedule, LaidSubstitutionsModal, LaidWeekScheduleModal } from "./LaidDupPanel";
@@ -53,6 +64,7 @@ type Props = {
   onReplaceRoutines?: (toDelete: Routine[], toCreate: Routine[]) => Promise<void>;
   onStart: (r: Routine, slot?: ScheduledTraining) => void;
   onOpenWorkout?: (workout: Workout) => void;
+  onOpenAiCoach?: (prompt?: string) => void;
   /** Действующая разгрузка на неделю (R04-REQ02) и её отмена. */
   deload?: DeloadPlanRecord | null;
   onCancelDeload?: () => void;
@@ -105,6 +117,10 @@ export default function ProgramsScreen(props: Props) {
   const [info, setInfo] = useState<Exercise | null>(null);
   const [previewTarget, setPreviewTarget] = useState<{ routine: Routine; date: string } | null>(null);
   const [previewMuscle, setPreviewMuscle] = useState<Muscle | null>(null);
+  const [splitScope, setSplitScope] = useState<SplitAuditScope>("scheduled");
+  const [routineFilter, setRoutineFilter] = useState<RoutineFilterKind>("all");
+  const [routineQuery, setRoutineQuery] = useState("");
+  const [routineMuscle, setRoutineMuscle] = useState<Muscle | "all">("all");
   // R03-REQ03: закрытие редактора с несохранёнными правками спрашивает, а не стирает работу.
   const baseline = useRef<string | null>(null);
   const editing = !!editor;
@@ -149,6 +165,23 @@ export default function ProgramsScreen(props: Props) {
     () => LaidDupPlan.ordered(props.routines.filter((r) => !!LaidDupPlan.periodizationOf(r))),
     [props.routines],
   );
+  const splitReport = useMemo(
+    () => analyzeProgramSplit(props.routines, props.workouts, today, splitScope),
+    [props.routines, props.workouts, today, splitScope],
+  );
+  const filteredNonLaid = useMemo(
+    () =>
+      nonLaidRoutines.filter((r) =>
+        routineMatchesFilter(r, routineFilter, routineQuery, routineMuscle),
+      ),
+    [nonLaidRoutines, routineFilter, routineQuery, routineMuscle],
+  );
+  const hasActiveFilters =
+    routineFilter !== "all" || routineQuery.trim().length > 0 || routineMuscle !== "all";
+  const selectedMuscleName =
+    routineMuscle !== "all"
+      ? (MUSCLES.find((item) => item.id === routineMuscle)?.name ?? routineMuscle)
+      : null;
   const cycleById = (id?: string) => laidCycles.find((c) => c[0].periodization!.cycleId === id) ?? laidCycles[0];
   /** isDeload walks the whole history per routine, so it stays off the keystroke path. */
   const deloadRoutineIds = useMemo(
@@ -429,6 +462,22 @@ export default function ProgramsScreen(props: Props) {
       <header className="screen-head">
         <h1>Программы</h1>
         <div className="routine-heading-actions">
+          {props.onOpenAiCoach ? (
+            <m.button
+              type="button"
+              className="button secondary programs-ai-head-btn"
+              aria-label="Собрать программу с ИИ-коучем"
+              whileTap={reduceMotion ? undefined : { scale: 0.98 }}
+              onClick={() =>
+                props.onOpenAiCoach?.(
+                  "Собери для меня программу тренировок по дням с подходами, повторениями и кнопкой сохранения в Программы.",
+                )
+              }
+            >
+              <Sparkles size={16} aria-hidden="true" />
+              <span>ИИ-сборка</span>
+            </m.button>
+          ) : null}
           <m.button
             type="button"
             className="button primary"
@@ -454,6 +503,16 @@ export default function ProgramsScreen(props: Props) {
           ) : null}
         </div>
       ) : null}
+      <ProgramsHeroDeck
+        report={splitReport}
+        onStartNext={(routine, slot) => props.onStart(routine, slot)}
+        onPreviewNext={(routine, date) => {
+          setPreviewMuscle(null);
+          setPreviewTarget({ routine, date });
+        }}
+        onCreateNew={() => open({ ...TrainingProgram.empty(), name: "" })}
+        onOpenAiBuilder={props.onOpenAiCoach}
+      />
       {props.routines.length > 0 && (
         <ProgramWeek
           routines={props.routines}
@@ -469,6 +528,16 @@ export default function ProgramsScreen(props: Props) {
           }}
           onStart={props.onStart}
           onOpenWorkout={props.onOpenWorkout}
+        />
+      )}
+      {props.routines.length > 0 && (
+        <SplitAuditPanel
+          report={splitReport}
+          scope={splitReport.scope}
+          selectedMuscle={routineMuscle}
+          onScopeChange={setSplitScope}
+          onSelectMuscle={setRoutineMuscle}
+          onOpenAiBuilder={props.onOpenAiCoach}
         />
       )}
       {adjustment ? (
@@ -544,41 +613,101 @@ export default function ProgramsScreen(props: Props) {
         })}
         {props.routines.length ? (
           <>
-            {nonLaidRoutines.length > 0 ? (
-              <div className="routine-grid">
-                {nonLaidRoutines.map((r) => (
-                  <ProgramRoutineCard
-                    key={r.id}
-                    routine={r}
-                    workouts={props.workouts}
-                    timeZone={props.timeZone}
-                    today={today}
-                    deload={deloadRoutineIds.has(r.id)}
-                    onEdit={() => open(r)}
-                    onStart={() => {
-                      const slot = TrainingCalendar.onDate([r], today).find((item) => !TrainingCalendar.completed(item, props.workouts));
-                      props.onStart(r, slot);
-                    }}
-                    onPreview={() => {
-                      setPreviewMuscle(null);
-                      setPreviewTarget({ routine: r, date: today });
-                    }}
-                    onCopy={() => {
-                      open({
-                        ...r,
-                        periodization: undefined,
-                        occurrenceOverrides: undefined,
-                        eightDayCycle: undefined,
-                        id: crypto.randomUUID(),
-                        revision: 0,
-                        name: (r.name + " (копия)").slice(0, 120),
-                      });
-                      setPendingNote("");
-                    }}
-                    onDelete={() => { setDeleting(r); setError(""); }}
+            {nonLaidRoutines.length >= 2 || hasActiveFilters ? (
+              <div className="programs-filter-bar" aria-label="Фильтр программ">
+                <div className="programs-filter-pills" role="group" aria-label="Расписание программ">
+                  {(
+                    [
+                      { id: "all", label: `Все (${nonLaidRoutines.length})` },
+                      { id: "scheduled", label: "По расписанию" },
+                      { id: "unscheduled", label: "Свободные" },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={routineFilter === item.id ? "is-active" : undefined}
+                      aria-pressed={routineFilter === item.id}
+                      onClick={() => setRoutineFilter(item.id)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                <label className="programs-search-box">
+                  <Search size={15} aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={routineQuery}
+                    onChange={(e) => setRoutineQuery(e.target.value)}
+                    placeholder="Найти программу или упражнение…"
+                    aria-label="Поиск программ"
                   />
-                ))}
+                </label>
+                {selectedMuscleName ? (
+                  <button
+                    type="button"
+                    className="programs-muscle-filter-chip"
+                    onClick={() => setRoutineMuscle("all")}
+                  >
+                    <span>Мышца: {selectedMuscleName}</span>
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                ) : null}
               </div>
+            ) : null}
+            {nonLaidRoutines.length > 0 ? (
+              filteredNonLaid.length > 0 ? (
+                <div className="routine-grid">
+                  {filteredNonLaid.map((r) => (
+                    <ProgramRoutineCard
+                      key={r.id}
+                      routine={r}
+                      workouts={props.workouts}
+                      timeZone={props.timeZone}
+                      today={today}
+                      deload={deloadRoutineIds.has(r.id)}
+                      onEdit={() => open(r)}
+                      onStart={() => {
+                        const slot = TrainingCalendar.onDate([r], today).find((item) => !TrainingCalendar.completed(item, props.workouts));
+                        props.onStart(r, slot);
+                      }}
+                      onPreview={() => {
+                        setPreviewMuscle(null);
+                        setPreviewTarget({ routine: r, date: today });
+                      }}
+                      onCopy={() => {
+                        open({
+                          ...r,
+                          periodization: undefined,
+                          occurrenceOverrides: undefined,
+                          eightDayCycle: undefined,
+                          id: crypto.randomUUID(),
+                          revision: 0,
+                          name: (r.name + " (копия)").slice(0, 120),
+                        });
+                        setPendingNote("");
+                      }}
+                      onDelete={() => { setDeleting(r); setError(""); }}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="programs-filter-empty" role="status">
+                  <p>По текущему фильтру ничего не нашлось.</p>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() => {
+                      setRoutineFilter("all");
+                      setRoutineQuery("");
+                      setRoutineMuscle("all");
+                    }}
+                  >
+                    Сбросить фильтры
+                  </button>
+                </div>
+              )
             ) : null}
             {laidRoutines.length > 0 ? (
               <details className="laid-routines-disclosure">
@@ -647,49 +776,27 @@ export default function ProgramsScreen(props: Props) {
           </>
         ) : <p className="program-empty">Нет сохранённых программ. Создай свою или выбери шаблон.</p>}
       </section>
-      <section className="starter-plans" aria-labelledby="starter-plans-title">
-        <header className="section-heading">
-          <h2 id="starter-plans-title">Шаблоны</h2>
-        </header>
-        <div className="starter-grid">
-          {([
-            { id: "full", name: "Всё тело", note: "Одна программа · 3 дня" },
-            { id: "split", name: "Верх / низ", note: "Две программы · 4 дня" },
-            { id: "ppl", name: "Жимы / тяги / ноги", note: "Три программы · 3 дня" },
-            { id: "strength", name: "База 5 × 5", note: "Три движения · 3 дня" },
-            { id: "laid", name: "Дэвид Лейд · DUP · 9 недель · 6 дней", note: laidCycles.length ? "Настроить цикл" : "Веса от 1ПМ" },
-            { id: "v2", name: "Программа v2 · 5 дней", note: hasCycle ? "Добавить недостающие дни" : "Разгрузка каждую пятую неделю" },
-          ] as const).map((template) => (
-            <m.button
-              type="button"
-              className="starter-card"
-              key={template.id}
-              disabled={busy}
-              whileTap={reduceMotion ? undefined : { scale: 0.985 }}
-              onClick={() => {
-                if (template.id === "laid") {
-                  setNotice("");
-                  setLaid({ mode: "create", initialVersion: "v1" });
-                } else if (props.routines.length > 0) {
-                  setError("");
-                  setTemplateChoice({ id: template.id, name: template.name });
-                } else {
-                  void starter(template.id, "add");
-                }
-              }}
-            >
-              <span><b>{template.name}</b><small>{template.note}</small></span>
-              {template.id === "laid" ? <ChevronRight size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
-            </m.button>
-          ))}
-          <m.button type="button" className="starter-card" disabled={busy}
-            whileTap={reduceMotion ? undefined : { scale: 0.985 }}
-            onClick={() => { setError(""); setNotice(""); setAdaptive(true); }}>
-            <span><b>Тяга · Adaptive</b><small>4 или 5 дней в неделю · 6 тренировок за 8 дней</small></span>
-            <ChevronRight size={18} aria-hidden="true" />
-          </m.button>
-        </div>
-      </section>
+      <TemplateGallery
+        busy={busy}
+        hasLaidCycle={laidCycles.length > 0}
+        hasV2Cycle={hasCycle}
+        onOpenAiBuilder={props.onOpenAiCoach}
+        onSelectTemplate={(template) => {
+          if (template.id === "laid") {
+            setNotice("");
+            setLaid({ mode: "create", initialVersion: "v1" });
+          } else if (template.id === "adaptive") {
+            setError("");
+            setNotice("");
+            setAdaptive(true);
+          } else if (props.routines.length > 0) {
+            setError("");
+            setTemplateChoice({ id: template.id, name: template.name });
+          } else {
+            void starter(template.id, "add");
+          }
+        }}
+      />
       {adaptive && <AdaptiveTemplatesModal
         today={today} routines={props.routines} onClose={() => setAdaptive(false)}
         onAdd={async (days) => {
@@ -1069,6 +1176,7 @@ export default function ProgramsScreen(props: Props) {
                   </p>
                 </>
               ) : null}
+              <RoutineEditorTelemetry routine={editor} workouts={props.workouts} />
               <div className="routine-editor-exercises">
                 <p className="tiny">
                   У каждого упражнения может быть свой диапазон повторений.
@@ -1308,23 +1416,6 @@ export default function ProgramsScreen(props: Props) {
                   );
                 })}
               </div>
-              {removed ? (
-                <div className="undo-bar" role="status">
-                  <span>Упражнение убрано</span>
-                  <button type="button" onClick={restoreExercise}>
-                    Отменить
-                  </button>
-                </div>
-              ) : null}
-              <button
-                type="button"
-                className="button secondary full-width"
-                disabled={editor.exercises.length >= 30}
-                onClick={() => setPicker(new PickerAdditions())}
-              >
-                <Plus size={18} />
-                Добавить упражнение в программу
-              </button>
               <label>
                 Заметки к программе
                 <textarea
@@ -1361,14 +1452,6 @@ export default function ProgramsScreen(props: Props) {
                   </button>
                 </div>
               ) : null}
-              <button
-                className="button primary full-width"
-                type="submit"
-                disabled={!editor.exercises.length}
-              >
-                <Save size={17} />
-                {busy ? "Сохраняем…" : "Сохранить программу"}
-              </button>
             </fieldset>
             <footer className="routine-editor-footer">
               {removed ? (

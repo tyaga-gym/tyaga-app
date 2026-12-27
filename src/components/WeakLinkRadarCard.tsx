@@ -166,7 +166,7 @@ function RadarSvg({
 }) {
   const n = axes.length;
   const rings = [0.4, 0.7, 1.0];
-  const dataRadii = axes.map((a) => a.score === null ? null : (a.score / 100) * MAX_R);
+  const dataRadii = axes.map((a) => a.status === "missing" || a.score === null ? null : (a.score / 100) * MAX_R);
   const measuredRadii = dataRadii.filter((r): r is number => r !== null);
 
   return (

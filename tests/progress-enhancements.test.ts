@@ -67,7 +67,7 @@ test("TrainingVolume.e1rm, StrengthTotal and StrengthForecast share unified vali
   const benchWorkout = makeDoneWorkout("Жим штанги", "2026-11-08", [{ id: "bench", weight: 100, reps: 5 }]);
   const benchEntry = benchWorkout.exercises[0];
 
-  assert.equal(Math.round(TrainingVolume.e1rm(benchEntry.sets[0], benchEntry)! * 10) / 10, 116.7);
+  assert.equal(Math.round(TrainingVolume.e1rm(benchEntry.sets[0], benchEntry)! * 10) / 10, 115.9);
   assert.equal(TrainingVolume.e1rm({ ...benchEntry.sets[0], reps: 15 }, benchEntry), null);
   assert.equal(
     TrainingVolume.e1rm({ ...benchEntry.sets[0], execution: { rom: "shortened_partial" } }, benchEntry),
@@ -94,7 +94,7 @@ test("TrainingVolume.e1rm, StrengthTotal and StrengthForecast share unified vali
     80,
     new Date("2026-11-10T12:00:00Z"),
   );
-  assert.equal(total.lifts.bench.e1rmKg, 116.7);
+  assert.equal(total.lifts.bench.e1rmKg, 115.9);
   assert.equal(total.lifts.squat.e1rmKg, null);
 
   const forecast = new StrengthForecast([benchWorkout, deloadHuge, partialHuge], {
@@ -103,11 +103,12 @@ test("TrainingVolume.e1rm, StrengthTotal and StrengthForecast share unified vali
     bodyMassKg: 80,
     now: new Date("2026-11-10T12:00:00Z"),
   }).build();
-  assert.equal(forecast.lifts.bench.currentE1rm, 116.7);
+  assert.equal(forecast.lifts.bench.currentE1rm, 115.9);
   assert.equal(forecast.lifts.squat.currentE1rm, null);
 });
 
-test("Тренировочный DOTS использует датированный замер, без надбавок и разрядов", () => {
+test("Тренировочный DOTS использует датированный замер, без надбавок, уровень считается отдельно", () => {
+  // Total = 395 kg at 80 kg male -> raw DOTS ~ 269 (< 275 "intermediate"), never inflated by longLevers.
   const workouts = [
     makeDoneWorkout("Тяжёлая база", "2026-11-08", [
       { id: "squat", weight: 150, reps: 1 },
@@ -120,6 +121,7 @@ test("Тренировочный DOTS использует датированн�
     today: "2026-11-10",
     bodyMassKg: 80,
     sex: "male",
+    longLevers: true,
     weighIns: [{ date: "2026-11-08", weightKg: 80 }, { date: "2026-11-10", weightKg: 83 }],
     now: new Date("2026-11-10T12:00:00Z"),
   }).build();
@@ -128,6 +130,11 @@ test("Тренировочный DOTS использует датированн�
   assert.equal(report.dots.dots, StrengthForecast.computeDots(395, 80, "male"));
   assert.equal(report.dots.mass?.date, "2026-11-08");
   assert.ok(!("tier" in report.dots || "adjustedDots" in report.dots));
+  assert.ok(report.dots.dots !== null && report.dots.dots < 275, `expected rawDots < 275, got ${report.dots.dots}`);
+  assert.ok(report.dots.wilks !== null && report.dots.wilks > 250);
+  const tier = StrengthForecast.classifyTier(report.dots.dots);
+  assert.equal(tier?.id, "basic");
+  assert.equal(tier?.label, "Базовый");
 });
 
 test("ProgressSeries.strength calculates per-session working load volume and 0 for bodyweight exercises", () => {

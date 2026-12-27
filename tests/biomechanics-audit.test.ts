@@ -250,7 +250,8 @@ test("David Laid DUP updates wave-aux reps across weeks, excludes partial ROM fr
   const partialSquat = makeDone("squat", "2026-11-12", [{ weight: 180, reps: 5, rir: 1, rom: "shortened_partial" }]);
   const fullSquat = makeDone("squat", "2026-11-12", [{ weight: 110, reps: 5, rir: 1, rom: "full" }]);
   assert.equal(LaidDupPlan.estimate([partialSquat], "squat"), null);
-  assert.equal(LaidDupPlan.estimate([partialSquat, fullSquat], "squat"), 128.3);
+  assert.equal(LaidDupPlan.estimate([fullSquat], "squat"), 127.4);
+  assert.equal(LaidDupPlan.estimate([partialSquat, fullSquat], "squat"), 127.4);
 
   // Deduplication keeps latest revision of a workout
   const badRev = makeDone("bench", "2026-11-12", [{ weight: 250, reps: 5, rir: 0 }]);
@@ -259,7 +260,7 @@ test("David Laid DUP updates wave-aux reps across weeks, excludes partial ROM fr
   const fixedRev = makeDone("bench", "2026-11-12", [{ weight: 90, reps: 5, rir: 1 }]);
   fixedRev.id = "same-workout";
   fixedRev.revision = 2;
-  assert.equal(LaidDupPlan.estimate([badRev, fixedRev], "bench"), 105);
+  assert.equal(LaidDupPlan.estimate([badRev, fixedRev], "bench"), 104.3);
 
   // Audit flags pull-before-legs in classic 6x1 (Pull 1 Wed → Legs 2 Thu)
   const audit = BiomechanicsEngine.auditLaidCycle(cycle, [], "2026-11-12");

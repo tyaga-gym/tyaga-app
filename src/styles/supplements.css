@@ -174,7 +174,7 @@
   .sup-week-dot.done {
     background: var(--accent);
     border-color: var(--accent);
-    color: var(--on-accent, #ffffff);
+    color: var(--on-accent);
     box-shadow: 0 0 14px color-mix(in oklab, var(--accent) 42%, transparent);
   }
   .sup-week-dot.partial {
@@ -215,7 +215,7 @@
   .sup-mode-tab.active {
     background: var(--accent);
     border-color: var(--accent);
-    color: var(--on-accent, #ffffff);
+    color: var(--on-accent);
   }
   .sup-stack-panel {
     display: grid;
@@ -373,7 +373,7 @@
   .sup-card.is-taken .sup-check-btn {
     background: var(--sup-accent, var(--accent));
     border-color: var(--sup-accent, var(--accent));
-    color: #ffffff;
+    color: var(--on-accent);
     box-shadow: 0 6px 18px color-mix(in oklab, var(--sup-accent, var(--accent)) 35%, transparent);
   }
   .sup-card-body {
@@ -445,8 +445,8 @@
     border-color: var(--line);
   }
   .sup-icon-btn.danger:hover {
-    color: #f87171;
-    border-color: color-mix(in oklab, #f87171 38%, var(--line));
+    color: var(--danger);
+    border-color: color-mix(in oklab, var(--danger) 38%, var(--line));
   }
   .sup-edit-panel {
     grid-column: 1 / -1;
@@ -491,12 +491,12 @@
     gap: 6px;
   }
   .sup-dose-inputs input:is(:user-invalid, .user-invalid-fallback) {
-    border-color: #ef4444;
-    background: color-mix(in oklab, #ef4444 10%, var(--bg-card));
+    border-color: var(--danger);
+    background: color-mix(in oklab, var(--danger) 10%, var(--bg-card));
   }
   .sup-dose-error {
     font-size: 0.75rem;
-    color: #f87171;
+    color: var(--danger);
   }
   .sup-edit-days {
     display: grid;
@@ -620,7 +620,7 @@
   .sup-timeline-row.is-taken .sup-timeline-check {
     background: var(--sup-accent, var(--accent));
     border-color: var(--sup-accent, var(--accent));
-    color: #ffffff;
+    color: var(--on-accent);
   }
   .sup-timeline-copy {
     display: grid;
@@ -739,7 +739,7 @@
     cursor: pointer;
   }
   .sup-cat-tab.active {
-    color: var(--on-accent, #ffffff);
+    color: var(--on-accent);
     background: var(--accent);
     border-color: var(--accent);
   }
