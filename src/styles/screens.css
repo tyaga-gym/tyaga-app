@@ -8,6 +8,8 @@
 @import "../components/torque-chart.css";
 @import "../components/resistance-lab.css";
 @import "../components/exercise-fit.css";
+@import "./muscle-length.css";
+@import "./mechanical-pairs.css";
 @import "./screens/athletic.css";
 @import "./screens/journal.css";
 @import "./screens/iron-lab.css";

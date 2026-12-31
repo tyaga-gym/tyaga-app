@@ -1,0 +1,63 @@
+@layer screens {
+  .phase-picker {
+    color: var(--text);
+    font-size: .88rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+    text-align: start;
+  }
+  .phase-picker > summary {
+    display: block;
+    list-style: none;
+    position: relative;
+    color: var(--accent);
+    font-weight: 600;
+    min-height: 44px;
+    padding: .8rem 1.5rem .8rem 0;
+    cursor: pointer;
+  }
+  .phase-picker > summary::-webkit-details-marker { display: none; }
+  .phase-picker > summary svg { position: absolute; right: 0; top: calc(50% - 8px); }
+  .phase-picker[open] > summary svg { transform: rotate(180deg); }
+  .phase-input, .phase-choices {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .55rem;
+    min-width: 0;
+  }
+  .phase-input { padding-block: .2rem .8rem; }
+  .phase-input p { font-size: .83rem; color: var(--text-soft); margin: 0; }
+  .phase-input select { min-width: 0; max-width: 100%; width: 100%; min-height: 44px; font-size: 1rem; text-overflow: ellipsis; }
+  .phase-choices { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.2rem), 1fr)); gap: .4rem; }
+  .phase-choices button {
+    min-height: 52px;
+    height: auto;
+    padding: .48rem .4rem;
+    min-width: 0;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    color: var(--text-soft);
+    background: var(--surface-2);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: center;
+    gap: .28rem;
+    font: inherit;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .phase-choices button[aria-pressed=true] {
+    border-color: var(--accent);
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+    font-weight: 650;
+  }
+  .phase-choices button:disabled { opacity: .55; }
+  .phase-choices button span svg { display: inline-block; vertical-align: middle; margin-right: .18rem; }
+  .phase-mark { display: flex; gap: 2px; width: min(4rem, 80%); }
+  .phase-mark i { flex: 1; background: var(--muted); opacity: .32; border-radius: 4px; height: 4px; }
+  .phase-mark .is-lit { background: var(--accent); opacity: 1; }
+}

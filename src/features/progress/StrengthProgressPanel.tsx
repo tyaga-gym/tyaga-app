@@ -3,6 +3,7 @@ import InteractiveStrengthChart, { type StrengthChartMode } from "../../componen
 import { exerciseResults } from "@tyaga-app/core/domain/ExerciseResults";
 import type { WeakLinkSource } from "@tyaga-app/core/domain/WeakLinkAnalyzer";
 import { useStrengthJournal } from "../../hooks/useStrengthJournal";
+import { PhaseReport } from "./PhaseReport";
 import { SeriesGoalCard } from "./SeriesGoalCard";
 import { ExerciseGuidance, RepetitionChart, VisitComparison } from "./ExerciseChanges";
 import { ExerciseGoal } from "../../components/StrengthForecastCard";
@@ -231,6 +232,11 @@ export default function StrengthProgressPanel({
           load={fixed ? load : undefined} onOpen={onOpenWorkoutSource} />}
       </section>
 
+      {series && coach && !demo && <PhaseReport key={`${accountId}:${series.context}:${period}:${fixed ? load : "all"}`}
+        series={series} accountId={accountId} today={today} load={fixed ? load : undefined} onOpen={onOpenWorkoutSource}
+        pause={minorMode ? "В этом режиме тренировочные эксперименты отключены."
+          : coach.painExerciseIds.has(series.entry.exerciseId) ? "У упражнения есть отметка боли."
+          : coach.silenceActive ? `${coach.stateLabel}. Подсказки на паузе.` : undefined} />}
       {guidance && coach && <ExerciseGuidance key={`${accountId}:${guidance.context}`} accountId={accountId} series={guidance}
         visits={!goal && fixed ? fixed : guidance.top}
         context={{ today, routines, inventory, goal, lesson, pause: coach.painExerciseIds.has(guidance.entry.exerciseId)

@@ -11,6 +11,7 @@
 @import "./progress/workspace.css";
 @import "./progress/exercise-changes.css";
 @import "./progress/series-goals.css";
+@import "./progress/phase-report.css";
 @import "./progress/progress-calendar.css";
 @import "./progress/personal-trends.css";
 @import "./progress/week-in-review.css";

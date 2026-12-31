@@ -16,8 +16,9 @@ const filters: Array<{ id: Filter; label: string }> = [
 
 export default function MuscleVolumePanel({
   loads, anatomy, selectedMuscle, onSelectMuscle, hardSetsOnly, onHardSetsChange,
-  hasLegacy, mapping, onMappingChange, unmarkedNote, weekOffset = 0, dateWindow, unknownRirSets, volumeReferences,
+  hasLegacy, mapping, onMappingChange, unmarkedNote, mechanics, weekOffset = 0, dateWindow, unknownRirSets, volumeReferences,
 }: {
+  mechanics?: ReactNode;
   loads: MuscleLoad[];
   anatomy: Array<{ id: string; name: string; zone: Muscle; direct: number; assisting: number; stabilizing: number }>;
   selectedMuscle: Muscle | null;
@@ -71,6 +72,7 @@ export default function MuscleVolumePanel({
           ? `Показана только часть объёма: рабочие подходы с указанным RIR от 0 до 3. Без RIR исключено: ${unknownRirSets}. Ориентиры относятся к полному объёму.`
           : `Все выполненные рабочие подходы, в том числе без RIR: ${unknownRirSets}.`}</p>
         {unmarkedNote}
+        {mechanics}
         <div className="tel-pill-row" role="tablist" aria-label="Диапазоны объёма">
           {filters.map(f => <button key={f.id} type="button" role="tab" aria-selected={filter === f.id}
             className={`tel-pill-btn${filter === f.id ? " active" : ""}`} onClick={() => setFilter(f.id)}>{f.label}</button>)}

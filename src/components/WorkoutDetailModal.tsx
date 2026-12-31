@@ -3,7 +3,9 @@ import { CalendarDays, Clock3, Dumbbell, Layers3, Trash2, Trophy } from "lucide-
 import Modal from "./Modal";
 import SessionInsights from "./SessionInsights";
 import SessionProgress from "./SessionProgress";
+import { JournalMechanics } from "./MuscleLengthMap";
 import { AppleHealthPanel } from "./chunks";
+import { phaseNote } from "@tyaga-app/core/domain/PhaseMovement";
 import { DateText } from "@tyaga-app/core/domain/DateText";
 import { recordedTechnique, techniqueNote } from "@tyaga-app/core/domain/SetTechnique";
 import { ExecutionIdentity } from "@tyaga-app/core/domain/ExecutionIdentity";
@@ -72,6 +74,7 @@ function SetLine({ entry, set, n, best, isSource }: {
   const execution = ExecutionIdentity.profile(entry, set);
   const rom = execution?.rom;
   const technique = !timed && recordedTechnique(exercise, execution);
+  const phase = phaseNote(entry, set);
   return (
     <span
       className={`detail-set${set.warmup ? " is-warmup" : ""}${best ? " is-best" : ""}${isSource ? " is-detector-source" : ""}`}
@@ -99,6 +102,7 @@ function SetLine({ entry, set, n, best, isSource }: {
           )}
         </b>
         {technique && <small>{techniqueNote(technique)}</small>}
+        {phase && <small>Усилие: {phase}</small>}
         {!timed ? (
           <small>RIR {set.rir ?? "—"}</small>
         ) : set.distanceKm !== undefined ? (
@@ -224,6 +228,7 @@ export default function WorkoutDetailModal({
         </span>
       </div>
       <SessionProgress accountId={demo ? undefined : account.id} workout={detail} history={history} timeZone={timeZone} onStrength={onStrength} />
+      <JournalMechanics workout={detail} timeZone={timeZone} />
       {detail.sessionTiming ? (() => {
         const st = detail.sessionTiming;
         const activeMin = Math.max(1, Math.round(st.activeWorkoutSec / 60));

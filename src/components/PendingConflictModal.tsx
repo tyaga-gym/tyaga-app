@@ -2,6 +2,7 @@ import { useState } from "react";
 import Modal from "./Modal";
 import { entryName, exerciseForEntry, fmt, recordedLoad, recordingLabel, type Workout } from "@tyaga-app/core/lib/model";
 import type { PendingDecision, PendingItem, QueueChange } from "@tyaga-app/core/domain/PendingWorkouts";
+import { phaseNote } from "@tyaga-app/core/domain/PhaseMovement";
 import { WorkoutDigest } from "@tyaga-app/core/domain/WorkoutConflict";
 
 function Version({ label, workout }: { label: string; workout: Workout | null }) {
@@ -21,7 +22,9 @@ function Version({ label, workout }: { label: string; workout: Workout | null })
               const value = spec?.type === "duration" ? `${set.durationSeconds ?? "—"} с`
                 : spec?.loadMode === "bodyweight" ? `${set.reps} повт.`
                 : `${fmt(recordedLoad(entry, set))} ${recordingLabel(entry)} × ${set.reps}`;
-              return <span key={set.id}>{set.warmup ? "Разминка · " : ""}{value}{set.rir != null && ` · RIR ${set.rir}`}{!set.done && " · не выполнен"}<br /></span>;
+              const phase = phaseNote(entry, set);
+              return <span key={set.id}>{set.warmup ? "Разминка · " : ""}{value}{set.rir != null && ` · RIR ${set.rir}`}
+                {phase && ` · Усилие: ${phase}`}{!set.done && " · не выполнен"}<br /></span>;
             })}
           </p>)}
         </details>

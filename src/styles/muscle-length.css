@@ -1,0 +1,68 @@
+@layer tokens, base, layout, components, screens, utilities;
+@layer screens {
+  .mv-controls > .length-map { flex: 1 0 100%; margin: 0; }
+  .mv-controls .chip-toggle { min-height: 44px; }
+  .mv-controls .chip-toggle input { scroll-margin-block: 7rem; }
+  .length-map, .length-example {
+    min-width: 0;
+    margin-block: .6rem;
+    padding-inline: clamp(10px, 3vw, 18px);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    color: var(--text);
+    background: var(--surface);
+    overflow-wrap: anywhere;
+    font-size: .9rem;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+  .session-load > .length-map { margin-block: 0; }
+  :is(.length-map,.length-example) summary {
+    position: relative; display: grid; align-content: center; grid-template-columns: minmax(0, 1fr);
+    cursor: pointer; min-height: 46px; gap: .5rem; padding: 10px 24px 10px 0;
+    list-style: none; font-weight: 650; color: var(--text); text-align: start;
+  }
+  :is(.length-map,.length-example) summary::-webkit-details-marker { display: none; }
+  :is(.length-map,.length-example) > summary { font-size: 1rem; }
+  :is(.length-map,.length-example) summary > svg { position: absolute; right: 0; top: calc(50% - 9px); color: var(--muted); }
+  :is(.length-map,.length-example,.length-row,.length-help,.length-force,.length-unmapped)[open] > summary > svg { transform: rotate(180deg); }
+  :is(.length-map,.length-example) :is(summary,button,select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  :is(.length-map,.length-example) :is(p,small) { margin: 0; color: var(--text-soft); font-size: .84rem; line-height: 1.5; }
+  .length-map .length-empty { padding-bottom: .8rem; }
+  .length-body, .length-breakdown, .length-condition, .length-sources, .length-unmapped[open] > div {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; min-width: 0;
+  }
+  .length-body, .length-breakdown { padding-bottom: .7rem; }
+  .length-body select {
+    width: 100%; min-width: 0; max-width: 100%; min-height: 46px;
+    background-color: var(--surface-2); color: var(--text); border: 1px solid var(--line-strong);
+    border-radius: 10px; padding: 8px; text-overflow: ellipsis; font-size: max(16px, .87rem);
+  }
+  .length-row, .length-help, .length-unmapped { border-top: 1px solid var(--line); }
+  .length-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .5rem; }
+  .length-title strong, .length-condition strong { color: var(--text); font-size: 1rem; }
+  .length-title b { font-size: .8125rem; color: var(--text-soft); }
+  .length-bar { display: flex; gap: 2px; height: 9px; border-radius: 6px; overflow: hidden; }
+  .length-body [data-position="long"] { --zone-fill: var(--stabilize); }
+  .length-body [data-position="neutral"] { --zone-fill: var(--muted); }
+  .length-body [data-position="short"] { --zone-fill: light-dark(#aa5515, #f8ac52); }
+  .length-body [data-position="unknown"] { --zone-fill: repeating-linear-gradient(120deg, var(--line-strong) 0 3px, var(--surface-3) 3px 6px); }
+  .length-bar > span, .length-key::before { background: var(--zone-fill); }
+  .length-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.6rem), 1fr)); gap: .2rem .7rem; }
+  .length-key { display: flex; align-items: center; gap: .32rem; font-size: .8rem; font-weight: 500; color: var(--text-soft); }
+  .length-key::before { content: ""; flex: none; width: .56rem; height: .56rem; border-radius: 3px; }
+  .length-key b { margin-inline-start: auto; color: var(--text); font-family: var(--font-mono); }
+  .length-repeat { color: var(--accent-hover); font-size: .84rem; }
+  .length-condition { background: var(--surface-2); border-radius: 12px; padding: clamp(9px, 2.5vw, 14px); gap: .3rem; }
+  .length-force { border-inline-start: 2px solid var(--accent-line); padding-inline-start: .55rem; }
+  .length-body .length-force summary { color: var(--accent-hover); font-size: .84rem; }
+  .length-force p + p, .length-help p + p, .length-unmapped > div { margin-block-start: .45rem; }
+  .length-sources { gap: .28rem; }
+  :is(.length-map,.pair-journal) .length-source { font-size: .8125rem; text-align: start; color: var(--text-soft); overflow-wrap: anywhere; }
+  :is(.length-map,.pair-journal) button.length-source {
+    min-height: 44px; display: flex; align-items: center; gap: .25rem; justify-content: space-between;
+    background: var(--surface); color: var(--text); border-radius: 9px; border: 1px solid var(--line); padding: 7px 9px;
+  }
+  .length-source > svg { flex: none; color: var(--accent); }
+  :is(.length-map,.pair-journal) button.length-source:hover { border-color: var(--accent); }
+}

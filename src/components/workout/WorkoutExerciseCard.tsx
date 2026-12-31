@@ -52,6 +52,7 @@ import {
 import { setsWord } from "@tyaga-app/core/lib/quantity";
 import LaidExerciseGuidanceBar from "../LaidExerciseGuidanceBar";
 import Select from "../Select";
+import { EffortPhasePicker } from "./EffortPhasePicker";
 import { describeRir } from "../../features/workout/gymTelemetry";
 import {
   cardIdentityKey,
@@ -814,6 +815,7 @@ export function WorkoutExerciseCard({
             </div>
             {/* При смене активного окна подсказка появляется, но кнопки подходов должны остаться на месте. */}
             {renderIntraAutoregBar(we, ei, exercise)}
+            <EffortPhasePicker entries={[we]} onEdit={(_, sets) => onPatchExercise(ei, { sets })} />
           </>
         )}
       </article>

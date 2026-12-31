@@ -4,9 +4,11 @@ import { sessionMuscleLoad, withSetRom, type MuscleContribution, type SessionZon
 import { entryName, exerciseForEntry, fmt } from "@tyaga-app/core/lib/model";
 import { ExecutionIdentity } from "@tyaga-app/core/domain/ExecutionIdentity";
 import { ResistanceDetails } from "../ResistanceDetails";
+import { JournalMechanics } from "../MuscleLengthMap";
 import type { ExecutionProfile, Settings, Workout, WorkoutExercise } from "@tyaga-app/core/lib/types";
 import Modal from "../Modal";
 import type { ArmProfile } from "@tyaga-app/core/domain/ArmGuide";
+import { EffortPhasePicker } from "./EffortPhasePicker";
 import { WorkoutSetTechnique } from "./WorkoutSetTechnique";
 
 const romLabels = {
@@ -103,11 +105,13 @@ export function WorkoutMuscleModal({ workout, history, settings, biomechanics, o
               </label>
             ))}
           </details>}
+          <EffortPhasePicker entries={workout.exercises} onEdit={onEdit} />
           <WorkoutSetTechnique rows={load.editable} onEdit={onEdit} biomechanics={biomechanics} />
           <ResistanceDetails measurements={biomechanics?.measurements} items={load.editable.map(({ entry, set, number }) => ({
             key: set.id, exercise: exerciseForEntry(entry), label: `${entryName(entry)} · подход ${number}`,
             weight: set.weight, execution: ExecutionIdentity.profile(entry, set),
           }))} />
+          <JournalMechanics workout={workout} timeZone={workout.timeZone ?? settings.timeZone} />
           {load.zones.map(zone => <MuscleRow key={zone.id} zone={zone} />)}
           {load.stabilization.length > 0 && <p>Стабилизация отдельно: {load.stabilization.map(m => `${m.name} — ${m.count}`).join(" · ")}. В объём не входит.</p>}
           {load.zones.length > 0 && <details className="session-load-info">
