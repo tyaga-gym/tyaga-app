@@ -59,6 +59,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-bottom: 8px;
   }
+  .routine-technique-options > summary { min-height: 44px; padding-block: .7rem; cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
   .routine-technique { display: grid; gap: .45rem; margin-block: .8rem; min-width: 0; overflow-wrap: anywhere; }
   .routine-technique .session-technique-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; }
   .routine-technique label { min-width: 0; display: grid; gap: .25rem; }
@@ -78,6 +79,10 @@
     .routine-order-controls { flex-wrap: wrap; min-width: 0; }
     .routine-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr)); }
     .product-form.routine-editor fieldset { gap: 8px; }
+    .routine-editor .routine-rules { display: flex; flex-wrap: wrap; gap: 8px; }
+    .routine-rules > label:first-child { flex: 1 1 7.5rem; }
+    .routine-rules > label:last-child { flex: 2 1 11rem; }
+    .routine-rules .select-trigger > span { white-space: normal; overflow-wrap: anywhere; }
     .product-form.routine-editor label { gap: 4px; }
     .routine-editor .routine-editor-exercise { padding-block: 4px; }
     .routine-editor-head > div:first-child { flex-basis: 100%; display: flex; align-items: baseline; gap: 6px; }

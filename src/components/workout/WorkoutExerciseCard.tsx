@@ -614,7 +614,6 @@ export function WorkoutExerciseCard({
             {jointNotice}
 
             {renderDdpGoalLine(we, exercise, before, isLaidTopLift)}
-            {renderIntraAutoregBar(we, ei, exercise)}
 
             {cardGuidance ? (
               <LaidExerciseGuidanceBar
@@ -813,6 +812,8 @@ export function WorkoutExerciseCard({
                 <Minus size={15} aria-hidden="true" />
               </button>
             </div>
+            {/* При смене активного окна подсказка появляется, но кнопки подходов должны остаться на месте. */}
+            {renderIntraAutoregBar(we, ei, exercise)}
           </>
         )}
       </article>

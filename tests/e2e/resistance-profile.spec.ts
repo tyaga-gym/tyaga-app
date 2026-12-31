@@ -163,6 +163,8 @@ test("Программа: для тяги берём угол плана, при
   await expect(editor.getByLabel("Начальный вес, кг", { exact: true })).toHaveValue("55");
   await expect(panel(page)).toContainText("Пик ≈ 235,36 Н·м · в начале");
   await input(panel(page), "Угол в начале, °").fill("30");
+  await expect(editor.getByRole("combobox", { name: "Угол корпуса к полу" })).toBeHidden();
+  await editor.getByText("Техника по умолчанию", { exact: true }).tap();
   await expect(editor.getByRole("combobox", { name: "Угол корпуса к полу" })).toHaveValue("60");
   await fits(page);
   expect(fixture.errors).toEqual([]);

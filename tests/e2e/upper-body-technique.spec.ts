@@ -54,6 +54,7 @@ test("Жим: от программы до истории — хват, два �
   await page.getByRole("button", { name: "Редактировать программу Мой жим" }).tap();
   const editor = page.getByRole("dialog", { name: "Редактировать программу" });
   await editor.locator(".routine-more > summary").tap();
+  await editor.getByText("Техника по умолчанию", { exact: true }).tap();
   for (const name of [elbow, grip, path, "Угол скамьи"]) await expect(select(editor, name)).toHaveValue("");
   await expect(editor).toContainText("укажи сгибание локтя внизу жима");
   await expect(editor.locator(".arm-diagram")).toHaveCount(0);

@@ -1101,7 +1101,7 @@ export default function ProgramsScreen(props: Props) {
                   ))}
                 </div>
               </div>}
-              <div className="form-grid">
+              <div className="form-grid routine-rules">
                 <label>
                   Отдых, секунды
                   <ClearableNumberInput
@@ -1206,9 +1206,7 @@ export default function ProgramsScreen(props: Props) {
               <RoutineEditorTelemetry routine={editor} workouts={props.workouts} />
               <div className="routine-editor-exercises">
                 <p className="tiny">
-                  У каждого упражнения может быть свой диапазон повторений.
-                  Пустые поля «Повторы от» и «Повторы до» означают общий
-                  диапазон программы.
+                  Свой диапазон повторов — в «Ещё». Пустые поля оставляют диапазон программы.
                 </p>
                 {editor.exercises.map((entry, index) => {
                   const exercise = exerciseForEntry(entry)!,
@@ -1425,19 +1423,21 @@ export default function ProgramsScreen(props: Props) {
                             />
                           </label>
                         </div>
-                        {guide && <div className="routine-technique" role="group" aria-label={`Техника: ${entryName(entry)}`}>
-                          {technique && technique !== "legCurl" && <>
-                            <strong>Техника по умолчанию</strong>
-                            {upper ? <UpperTechniqueFields exerciseId={entry.exerciseId} kind={technique} value={entry.execution}
-                              onEdit={patch => updateExercise(index, { execution: withTechniqueProfile(entry.execution, patch) })} />
-                              : <LowerTechniqueFields exerciseId={entry.exerciseId} kind={technique} value={entry.execution}
-                                onEdit={patch => updateExercise(index, { execution: withTechniqueProfile(entry.execution, patch) })} />}
-                            <p className="tiny">В тренировке можно уточнить каждый подход отдельно.</p>
-                          </>}
-                          {guide.personal && <p className="tiny" aria-live="polite"><b>По твоим замерам:</b> {guide.personal.cue} {guide.personal.explanation}</p>}
-                          {armGuide && <ArmDiagram model={armGuide.model} />}
-                          <p className="tiny" aria-live="polite">{guide.accent} {armGuide?.path} {guide.length}</p>
-                        </div>}
+                        {guide && <details className="routine-technique-options">
+                          <summary>Техника по умолчанию</summary>
+                          <div className="routine-technique" role="group" aria-label={`Техника: ${entryName(entry)}`}>
+                            {technique && technique !== "legCurl" && <>
+                              {upper ? <UpperTechniqueFields exerciseId={entry.exerciseId} kind={technique} value={entry.execution}
+                                onEdit={patch => updateExercise(index, { execution: withTechniqueProfile(entry.execution, patch) })} />
+                                : <LowerTechniqueFields exerciseId={entry.exerciseId} kind={technique} value={entry.execution}
+                                  onEdit={patch => updateExercise(index, { execution: withTechniqueProfile(entry.execution, patch) })} />}
+                              <p className="tiny">В тренировке можно уточнить каждый подход отдельно.</p>
+                            </>}
+                            {guide.personal && <p className="tiny" aria-live="polite"><b>По твоим замерам:</b> {guide.personal.cue} {guide.personal.explanation}</p>}
+                            {armGuide && <ArmDiagram model={armGuide.model} />}
+                            <p className="tiny" aria-live="polite">{guide.accent} {armGuide?.path} {guide.length}</p>
+                          </div>
+                        </details>}
                         <ResistanceDetails key={props.accountId} measurements={biomechanics.measurements}
                           items={[{ exercise, key: exercise.id, execution: entry.execution, weight: entry.sets.find(set => !set.warmup && !set.droppedBy)?.weight }]} />
                         {["machine_stack", "assisted_bodyweight"].includes(

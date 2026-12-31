@@ -164,6 +164,10 @@ test("Техника в программе: сохранение по умолч
   await page.getByRole("button", { name: "Редактировать программу Платформа" }).tap();
   const dialog = page.getByRole("dialog", { name: "Редактировать программу" });
   await dialog.locator(".routine-more > summary").tap();
+  await expect(dialog.getByLabel("Глубина жима ногами")).toBeHidden();
+  const technique = dialog.getByText("Техника по умолчанию", { exact: true });
+  expect(await technique.evaluate(el => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await technique.tap();
   await dialog.getByLabel("Глубина жима ногами").selectOption("deep");
   await dialog.getByLabel("Высота стоп на платформе").selectOption("high");
   await expect(dialog.getByRole("group", { name: "Техника: Жим ногами" })).toContainText("Квадрицепс продолжает работать");

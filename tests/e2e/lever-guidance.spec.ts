@@ -33,6 +33,7 @@ test("Румынская тяга: угол плана, изменение и с
   await page.getByRole("button", { name: "Редактировать программу Моя тяга" }).tap();
   const editor = page.getByRole("dialog", { name: "Редактировать программу" });
   await editor.locator(".routine-more > summary").tap();
+  await editor.getByText("Техника по умолчанию", { exact: true }).press("Enter");
   const select = editor.getByRole("combobox", { name: angle });
   await expect(select).toHaveValue("");
   await expect(editor).toContainText("укажи угол корпуса");
