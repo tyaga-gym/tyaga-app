@@ -3,6 +3,9 @@ import { EXERCISES } from "@tyaga-app/core/lib/catalog";
 import { useMemo } from "react";
 import { ANATOMICAL_MUSCLES, evidenceById, type Exercise } from "@tyaga-app/core/lib/model";
 import BodyMap from "./BodyMap";
+import { useBiomechanicsProfile } from "../lib/useBiomechanicsProfile";
+import { ResistanceDetails } from "./ResistanceDetails";
+import { ExerciseFitDetails } from "./ExerciseFitDetails";
 import { ExternalLink, Globe2, Sparkles } from "lucide-react";
 import { MuscleParticipation } from "@tyaga-app/core/domain/MuscleParticipation";
 import { SubstitutionPolicy } from "@tyaga-app/core/domain/SubstitutionPolicy";
@@ -27,11 +30,20 @@ export default function ExerciseInfo({
   exercise: e,
   onAdd,
   disabled,
+  accountId,
+  excludeIds,
+  onExplore,
+  addLabel = "Добавить в тренировку",
 }: {
   exercise: Exercise;
   onAdd: () => void;
   disabled: boolean;
+  accountId?: string;
+  excludeIds?: readonly string[];
+  onExplore?: (exercise: Exercise) => void;
+  addLabel?: string;
 }) {
+  const { measurements } = useBiomechanicsProfile(accountId);
   const sources = [
     ...new Set([
       ...e.muscles.flatMap((m) => m.sources),
@@ -106,6 +118,8 @@ export default function ExerciseInfo({
         {ANATOMICAL_MUSCLES.find((m)=>m.id===record.muscleId)?.name}: {record.role} · уверенность {record.confidence} · {record.evidenceLevel} · модель {record.modelRevision}. Источники: {record.evidenceIds.join(", ")}.
       </p>)}</details>
       <p className="exercise-instructions">{e.tip}</p>
+      {accountId && <ExerciseFitDetails source={e} accountId={accountId} mode="library" excludeIds={excludeIds} onChoose={onExplore} />}
+      <ResistanceDetails key={accountId} measurements={accountId ? measurements : undefined} items={[{ exercise: e, key: e.id }]} />
       {e.aliases?.length ? (
         <details className="exercise-aliases">
           <summary>Другие названия и алиасы</summary>
@@ -255,7 +269,7 @@ export default function ExerciseInfo({
         onClick={onAdd}
         disabled={disabled || e.source?.record.loggable === false}
       >
-        Добавить в тренировку
+        {addLabel}
       </button>
     </div>
   );

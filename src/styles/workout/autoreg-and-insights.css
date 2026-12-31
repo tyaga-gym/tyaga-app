@@ -733,6 +733,74 @@
     color: var(--text);
   }
 
+  .live-set-hint, .live-set-undo {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    padding: 12px;
+  }
+
+  .live-set-hint {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: start;
+    gap: 8px;
+  }
+
+  .live-set-hint.status-hold, .live-set-undo {
+    background: var(--surface-2);
+    border-color: var(--line);
+  }
+
+  .live-set-hint.status-rest {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+  }
+
+  .live-set-copy {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    gap: 6px;
+  }
+
+  .live-set-copy > strong {
+    font-size: 0.94rem;
+    line-height: 1.25;
+    min-block-size: 32px;
+    align-content: center;
+  }
+
+  .live-set-copy > :not(strong) {
+    grid-column: 1 / -1;
+  }
+
+  .live-set-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 12px;
+    color: var(--muted);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .live-set-hint .intra-autoreg-dismiss {
+    grid-column: 2;
+    grid-row: 1;
+    margin-block-start: -6px;
+  }
+
+  .live-set-hint .intra-autoreg-apply, .live-set-undo .intra-autoreg-apply {
+    grid-column: 1 / -1;
+    justify-self: start;
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-block: 8px;
+  }
+
   .intra-autoreg-bar.status-severe_drop {
     border-color: color-mix(in oklab, var(--danger) 38%, var(--line));
     background: color-mix(in oklab, var(--danger) 7%, var(--bg-elevated));

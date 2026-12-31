@@ -1,9 +1,12 @@
 import { useMemo } from "react";
 import { CheckCircle2, ChevronDown } from "lucide-react";
 import { sessionMuscleLoad, withSetRom, type MuscleContribution, type SessionZone } from "@tyaga-app/core/domain/SessionMuscleLoad";
-import { entryName, fmt } from "@tyaga-app/core/lib/model";
+import { entryName, exerciseForEntry, fmt } from "@tyaga-app/core/lib/model";
+import { ExecutionIdentity } from "@tyaga-app/core/domain/ExecutionIdentity";
+import { ResistanceDetails } from "../ResistanceDetails";
 import type { ExecutionProfile, Settings, Workout, WorkoutExercise } from "@tyaga-app/core/lib/types";
 import Modal from "../Modal";
+import type { ArmProfile } from "@tyaga-app/core/domain/ArmGuide";
 import { WorkoutSetTechnique } from "./WorkoutSetTechnique";
 
 const romLabels = {
@@ -67,7 +70,8 @@ function MuscleRow({ zone: z }: { zone: SessionZone }) {
   );
 }
 
-export function WorkoutMuscleModal({ workout, history, settings, onClose, onEdit }: {
+export function WorkoutMuscleModal({ workout, history, settings, biomechanics, onClose, onEdit }: {
+  biomechanics?: ArmProfile;
   workout: Workout;
   history: Workout[];
   settings: Settings;
@@ -99,13 +103,17 @@ export function WorkoutMuscleModal({ workout, history, settings, onClose, onEdit
               </label>
             ))}
           </details>}
-          <WorkoutSetTechnique rows={load.editable} onEdit={onEdit} />
+          <WorkoutSetTechnique rows={load.editable} onEdit={onEdit} biomechanics={biomechanics} />
+          <ResistanceDetails measurements={biomechanics?.measurements} items={load.editable.map(({ entry, set, number }) => ({
+            key: set.id, exercise: exerciseForEntry(entry), label: `${entryName(entry)} · подход ${number}`,
+            weight: set.weight, execution: ExecutionIdentity.profile(entry, set),
+          }))} />
           {load.zones.map(zone => <MuscleRow key={zone.id} zone={zone} />)}
           {load.stabilization.length > 0 && <p>Стабилизация отдельно: {load.stabilization.map(m => `${m.name} — ${m.count}`).join(" · ")}. В объём не входит.</p>}
           {load.zones.length > 0 && <details className="session-load-info">
             <summary>Как читать расчёт <ChevronDown size={18} aria-hidden="true" /></summary>
             <p>Один подход может затронуть несколько групп, но в каждой даёт максимум один зачёт. Полоса показывает выполненные подходы из текущего списка. При оценке нагрузки помощь даёт половину подхода, в цель недели идут только прямые.</p>
-            <p>Частичная амплитуда берётся из твоей записи. Акцент по каталогу — примерное положение наибольшего сопротивления для основной цели упражнения, а не измерение твоей техники. Это не оценка восстановления.</p>
+            <p>Частичная амплитуда — твоя запись о части повтора. Акцент по каталогу — примерное положение пика сопротивления. Мышца может быть растянута в другой точке. По позе нельзя определить пик сопротивления конкретного тренажёра.</p>
           </details>}
         </>}
       </div>

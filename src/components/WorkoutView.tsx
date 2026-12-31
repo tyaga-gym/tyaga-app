@@ -12,7 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { BackdatedWorkout } from "@tyaga-app/core/domain/BackdatedWorkout";
-import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
+import { useBiomechanicsProfile } from "../lib/useBiomechanicsProfile";
 import { BodyweightTracker } from "@tyaga-app/core/domain/BodyweightTracker";
 import { DELOAD_PRESETS, DeloadEngine, type DeloadMode } from "@tyaga-app/core/domain/DeloadEngine";
 import { DeloadHint } from "@tyaga-app/core/domain/DeloadHint";
@@ -25,6 +25,9 @@ import { JointGuardEngine, JointPainStore } from "@tyaga-app/core/domain/JointGu
 import { LaidDupPlan } from "@tyaga-app/core/domain/LaidDupPlan";
 import { LaidV2Log } from "@tyaga-app/core/domain/LaidV2Log";
 import { LaidV2Progression } from "@tyaga-app/core/domain/LaidV2Progression";
+import { applyLiveAdvice, undoLiveAdvice } from "@tyaga-app/core/domain/LiveSetAction";
+import { liveSetAdvice, type LiveSetAdvice } from "@tyaga-app/core/domain/LiveSetAdvice";
+import { LiveSetHint } from "./workout/LiveSetHint";
 import { LivePrDetector } from "@tyaga-app/core/domain/LivePrDetector";
 import { ManualSetEdits } from "@tyaga-app/core/domain/ManualSetEdits";
 import { OneRepMaxFormulas } from "@tyaga-app/core/domain/OneRepMaxFormulas";
@@ -174,10 +177,12 @@ export default function WorkoutView({
   const [keepAwake, setKeepAwake] = useState(readWakeLock);
   const wakeLock = useWakeLock(keepAwake && !readOnly && !!draft);
   const avoidStore = useMemo(() => new ExerciseAvoidStore(accountId), [accountId]);
+  const avoidanceRevision = useStorageRevision(["tyaga:avoid-exercises-change", "storage", "focus"]);
+  useStorageRevision(["tyaga:gym-inventory-change"]);
   const [avoidedIds, setAvoidedIds] = useState<Set<string>>(() => avoidStore.ids());
   useEffect(() => {
     setAvoidedIds(avoidStore.ids());
-  }, [avoidStore]);
+  }, [avoidStore, avoidanceRevision]);
 
   const [undoError, setUndoError] = useState("");
   const reducedMotion = useReducedMotion();
@@ -249,6 +254,7 @@ export default function WorkoutView({
   const [editingNote, setEditingNote] = useState<EditingNoteState | null>(null);
   const [historyTarget, setHistoryTarget] = useState<{ ei: number; entry: WorkoutExercise } | null>(null);
   const [savingTemplate, setSavingTemplate] = useState(false);
+  const [appliedAdvice, setAppliedAdvice] = useState<LiveSetAdvice>();
   const [dismissedAutoreg, setDismissedAutoreg] = useState<Record<string, boolean>>({});
   const [detrainingAppliedFor, setDetrainingAppliedFor] = useState<string | null>(null);
   const [detrainingDismissedFor, setDetrainingDismissedFor] = useState<string | null>(null);
@@ -447,11 +453,8 @@ export default function WorkoutView({
     [activeRoutine],
   );
 
-  const bioRev = useStorageRevision(["tyaga:biomechanics-profile-change", "tyaga:joint-pain-change"]);
-  const biomechanicsProfile = useMemo(() => {
-    void bioRev;
-    return BiomechanicsProfileStore.read(undefined, accountId);
-  }, [accountId, bioRev]);
+  const biomechanicsProfile = useBiomechanicsProfile(accountId);
+  const bioRev = useStorageRevision(["tyaga:joint-pain-change"]);
 
   const activeLaidPlan = useMemo(() => {
     void bioRev;
@@ -582,7 +585,7 @@ export default function WorkoutView({
     ? flow.positions.find(({ set }) => set.done && !set.warmup && set.id === end.setId) : undefined;
   const started = flow.positions.find(({ set }) => !set.done && set.laidV2?.startedAt)?.set;
   const nextV2RestSet = draft.restFocus
-    ? flow.positions.find(({ set }) => set.id === draft.restFocus?.setId && !set.done)
+    ? flow.positions.find(({ set }) => set.id === draft.restFocus?.setId && !set.done && !set.droppedBy)
     : undefined;
   const nextStartId = nextV2RestSet?.set.id ?? flow.current(null)?.set.id;
   const canStart = (entry: WorkoutExercise, set: SetEntry) => (liveSession || liveV2) && !set.done && !set.droppedBy &&
@@ -601,7 +604,7 @@ export default function WorkoutView({
 
   const setWorkout = (workout: Workout) => update({ ...draft, workout });
   const jointNow = Date.now();
-  const jointLogs = liveSession ? JointPainStore.read(undefined, jointNow, accountId) : [];
+  const jointLogs = liveSession || liveV2 ? JointPainStore.read(undefined, jointNow, accountId) : [];
   const excludedSwaps = new Set([...avoidedIds, ...w.exercises.map(entry => entry.exerciseId)]);
   const jointNotice = (entry: WorkoutExercise, index: number) => !jointLogs.length ? null : (
     <WorkoutJointGuard entry={entry} logs={jointLogs} now={jointNow} longLevers={biomechanicsProfile.longLevers}
@@ -715,7 +718,7 @@ export default function WorkoutView({
       const loadMode = def?.recording.loadMode ?? "total_external";
       const timedEx = def?.recording.type === "duration";
       const scalable = !timedEx && DeloadEngine.isScalable(loadMode);
-      const workingSetsList = entry.sets.filter((s) => !s.warmup);
+      const workingSetsList = entry.sets.filter((s) => !s.warmup && !s.droppedBy);
       const sampleWeight = workingSetsList.find((s) => s.weight > 0)?.weight ?? 0;
       const adjusted = ProgressionEngine.applyDetrainingToPlan(
         sampleWeight,
@@ -726,7 +729,7 @@ export default function WorkoutView({
       );
       let keptWorking = 0;
       const nextSets = entry.sets.flatMap((s) => {
-        if (s.warmup) return [s];
+        if (s.warmup || s.droppedBy) return [s];
         if (s.done) {
           keptWorking++;
           return [s];
@@ -755,7 +758,7 @@ export default function WorkoutView({
       });
       return { ...entry, sets: nextSets };
     });
-    setWorkout({ ...w, exercises: nextExercises });
+    update({ ...draft, workout: { ...w, exercises: nextExercises }, effortFloor: detrainingPlan.rirFloor ?? draft.effortFloor });
     setDetrainingAppliedFor(w.id);
     onToast?.(
       `Применён мягкий вход после паузы ${detrainingPlan.gapDays} дн. (${Math.round(detrainingPlan.weightMultiplier * 100)} % веса, ${Math.round(detrainingPlan.volumeMultiplier * 100)} % объёма).`,
@@ -811,14 +814,32 @@ export default function WorkoutView({
     );
   };
 
+  const liveContext = (entry: WorkoutExercise) => {
+    const now = Date.now();
+    const logs = JointPainStore.read(undefined, now, accountId);
+    return {
+      now, timeZone: settings.timeZone, inventory: GymInventoryStore.read(accountId), readOnly,
+      protectedPlan: !!(settings.minorMode || inDeload || activeLaidPeriodization || LaidDupPlan.hasPlanWeight(entry) ||
+        detrainingAppliedFor === w.id || appliedReadiness || readiness === "hard" || readiness === "worse"),
+      blocked: avoidStore.ids().has(entry.exerciseId) || (logs.length > 0 && new JointGuardEngine()
+        .evaluateExerciseSafety(entry.exerciseId, logs, biomechanicsProfile.longLevers, now).action !== "allow"),
+    };
+  };
+  const saveAdvice = (changed: Draft) => {
+    const result = commitSet(draft, changed);
+    if (result === "failed") onToast?.("Не удалось записать изменение. Попробуй ещё раз.");
+    return result === "saved";
+  };
+  const undoAdvice = appliedAdvice && !readOnly ? undoLiveAdvice(draft, appliedAdvice) : draft;
   const renderIntraAutoregBar = (
     entry: WorkoutExercise,
     ei: number,
     exercise: Exercise,
-    before: { working: SetEntry[]; warmup: SetEntry[] } | undefined,
-    isLaidTopLift: boolean,
   ): ReactNode => {
     const spec = exercise.recording;
+    if ((!liveSession && !liveV2) || readOnly || settings.minorMode || inDeload || avoidedIds.has(entry.exerciseId) ||
+        (jointLogs.length && new JointGuardEngine().evaluateExerciseSafety(
+          entry.exerciseId, jointLogs, biomechanicsProfile.longLevers, jointNow).action !== "allow")) return null;
     if (isLaidV2) {
       if (!liveV2 || inDeload) return null;
       const completed = entry.sets
@@ -963,10 +984,10 @@ export default function WorkoutView({
       );
     }
 
-    if (spec.type === "duration" || spec.loadMode === "bodyweight") return null;
-    if (isLaidTopLift && activeLaidPlan && activeLaidPlan.heavy.weightKg !== activeLaidPlan.work.weightKg) {
-      return null;
-    }
+    if (previousSet?.entry !== entry || started || spec.type === "duration" || entry.supersetId || draft.effortFloor) return null;
+    const context = liveContext(entry);
+    if (context.protectedPlan || context.blocked) return null;
+    if (appliedAdvice && undoAdvice !== draft && appliedAdvice.source === previousSet.set.id) return null;
 
     // Проверка на холодную паузу >=15 мин перед тяжёлым подходом -> предложить 1 реактивационный сет (Блок 3.3)
     const workingSetsAll = entry.sets.filter((s) => !s.warmup && s.kind !== "reactivation");
@@ -974,7 +995,7 @@ export default function WorkoutView({
     const remainingUndone = workingSetsAll.filter((s) => !s.done && !s.droppedBy);
     if (!doneWorkingSets.length || remainingUndone.length === 0) return null;
 
-    if (!draft.editing && !manualClock) {
+    if (entry.sets.length < 30 && spec.loadMode !== "bodyweight" && spec.loadMode !== "assisted_bodyweight") {
       const lastDoneAny = w.exercises
         .flatMap((ex) => ex.sets)
         .filter((s) => s.done && (s.timing?.completedAtMs ?? s.laidV2?.endedAt))
@@ -989,10 +1010,10 @@ export default function WorkoutView({
         if (!dismissedAutoreg[reactKey]) {
           const bestHist1Rm = prDetector.bestBefore(entry.exerciseId);
           const curEst1Rm =
-            doneWorkingSets[0]?.weight > 0 && doneWorkingSets[0]?.reps > 0
+            doneWorkingSets[0].weight > 0 && doneWorkingSets[0].reps > 0 && LaidV2Log.effectiveRir(doneWorkingSets[0]) !== null
               ? OneRepMaxFormulas.anchoredE1rm(
                   doneWorkingSets[0].weight,
-                  doneWorkingSets[0].reps + (LaidV2Log.effectiveRir(doneWorkingSets[0]) ?? 2),
+                  doneWorkingSets[0].reps + LaidV2Log.effectiveRir(doneWorkingSets[0])!,
                 )
               : null;
           const reactAdvice = SessionTelemetry.checkReactivation({
@@ -1045,221 +1066,27 @@ export default function WorkoutView({
       }
     }
 
-    // Оцениваем последний выполненный рабочий подход (1..N) с учётом фактического отдыха (Блок 1.3)
-    const firstDone = doneWorkingSets[0];
-    const latestDone = doneWorkingSets[doneWorkingSets.length - 1];
-    const setNumber = doneWorkingSets.length;
-    const prevDone = setNumber >= 2 ? doneWorkingSets[setNumber - 2] : null;
-    const latestRir = LaidV2Log.effectiveRir(latestDone);
-    const firstDoneRir = LaidV2Log.effectiveRir(firstDone);
-    const prevRir = prevDone ? LaidV2Log.effectiveRir(prevDone) : null;
-    const restClass = latestDone.timing?.restClass;
-    const actualRestSec = latestDone.timing?.effectiveRestSec ?? null;
-    const plannedRestSec =
-      latestDone.timing?.plannedRestSec ??
-      SessionTelemetry.plannedRestSeconds(exercise, latestDone, {
-        fallbackSeconds: restSeconds,
-        inDeload,
-      });
-
-    const autoregKey = `${w.id}:${ei}:${latestDone.id}:${latestDone.reps}:${latestRir ?? "n"}:${restClass ?? "u"}`;
-    if (dismissedAutoreg[autoregKey]) return null;
-
-    const targetReps =
-      isLaidTopLift && activeLaidPlan
-        ? activeLaidPlan.heavy.reps
-        : (entry.repMin ?? entry.repMax ?? before?.working?.[0]?.reps ?? 0);
-    if (targetReps <= 0) return null;
-
-    const plannedWeight =
-      spec.loadMode === "assisted_bodyweight"
-        ? (remainingUndone[0].assistanceKg ?? latestDone.assistanceKg ?? 0)
-        : remainingUndone[0].weight || latestDone.weight;
-    const inv = toProgressionInventory(GymInventoryStore.read(accountId));
-    const fallbackBw = readFallbackBodyweight();
-    const targetRirFromPlan = LaidV2Log.target(latestDone)?.rir;
-
-    // Проверяем боль в суставе для блокировки автоподъёма веса (P0 JointGuard)
-    const nowMs = Date.now();
-    const painLogs = JointPainStore.read(undefined, nowMs, accountId);
-    const hasJointPain =
-      painLogs.length > 0 &&
-      new JointGuardEngine().evaluateExerciseSafety(
-        entry.exerciseId,
-        painLogs,
-        biomechanicsProfile.longLevers,
-        nowMs,
-      ).action !== "allow";
-
-    // Подсчёт последовательных спадов при нормальном отдыхе (для гистерезиса на k >= 2)
-    let consecutiveFatigueDrops = 0;
-    if (setNumber >= 3 && prevDone) {
-      const prevRestClass = prevDone.timing?.restClass;
-      if (prevRestClass !== "short" && prevRestClass !== "cold_gap") {
-        const prevRirVal = LaidV2Log.effectiveRir(prevDone) ?? (targetRirFromPlan ?? 2);
-        const bwEst = entry.bodyMassKg ?? fallbackBw ?? 75;
-        const prevExpected = OneRepMaxFormulas.anchoredE1rm(
-          spec.loadMode === "assisted_bodyweight"
-            ? Math.max(5, bwEst - (firstDone.assistanceKg ?? plannedWeight))
-            : Math.max(1, firstDone.weight || plannedWeight),
-          Math.max(1, firstDone.reps + (firstDoneRir ?? targetRirFromPlan ?? 2)),
-        );
-        const prevActual = OneRepMaxFormulas.anchoredE1rm(
-          spec.loadMode === "assisted_bodyweight"
-            ? Math.max(5, bwEst - (prevDone.assistanceKg ?? plannedWeight))
-            : Math.max(1, prevDone.weight || plannedWeight),
-          Math.max(1, prevDone.reps + prevRirVal),
-        );
-        const prevDeltaPct = prevExpected > 0 ? ((prevActual - prevExpected) / prevExpected) * 100 : 0;
-        if (prevDeltaPct < -2.8) {
-          consecutiveFatigueDrops = 1;
+    const advice = liveSetAdvice(draft, context);
+    if (!advice || (gymMode && flow.current(gymSetId)?.set.id !== advice.next)) return null;
+    const key = `${w.id}:${JSON.stringify(advice)}`;
+    if (dismissedAutoreg[key]) return null;
+    const dismiss = () => setDismissedAutoreg(prev => ({ ...prev, [key]: true }));
+    return <LiveSetHint advice={advice} entry={entry} draft={draft} onDismiss={dismiss} onApply={() => {
+      if (draftRef.current !== draft || saving || !canEdit()) return;
+      const changed = applyLiveAdvice(draft, advice, liveContext(entry));
+      if (changed === draft || !saveAdvice(changed)) return;
+      if (advice.decision.kind === "rest") {
+        dismiss();
+        onToast?.(`Пауза до ${SmartRestPlanner.formatShort(advice.decision.seconds)} с конца подхода`);
+      } else {
+        setAppliedAdvice(advice);
+        if (advice.decision.kind === "finish") {
+          const following = new WorkoutFlow(changed.workout.exercises).after(advice.source)?.position;
+          selectGymSet(following?.set.id ?? null);
+          setActiveSetKey(null);
         }
       }
-    }
-
-    const tier = SessionTelemetry.classifyTier(exercise);
-    const adj = IntraSessionAutoregulator.evaluateV3({
-      exerciseId: entry.exerciseId,
-      isCompoundAxial: DeloadEngine.axialLoadMultiplier(exercise) >= 1.0,
-      tier,
-      loadMode: spec.loadMode,
-      bodyMassKg: entry.bodyMassKg ?? fallbackBw,
-      plannedWeight,
-      targetReps,
-      targetRIR: targetRirFromPlan !== undefined ? targetRirFromPlan : 2,
-      actualReps: latestDone.reps,
-      actualRIR: latestRir,
-      remainingSetsCount: remainingUndone.length,
-      inventory: inv,
-      setNumber,
-      baseWeight:
-        spec.loadMode === "assisted_bodyweight"
-          ? (firstDone.assistanceKg ?? plannedWeight)
-          : (firstDone.weight || plannedWeight),
-      baseReps: setNumber === 1 ? targetReps : firstDone.reps,
-      baseRIR: setNumber === 1 ? (targetRirFromPlan ?? 2) : firstDoneRir,
-      prevRIR: prevRir,
-      actualRestSec,
-      plannedRestSec,
-      restClass,
-      consecutiveFatigueDrops,
-      hasJointPain,
-      isCircuit: Boolean(entry.supersetId) && w.exercises.filter((x) => x.supersetId === entry.supersetId).length >= 3,
-    });
-    if (!adj.shouldNotify || (inDeload && adj.status === "high_performance")) {
-      return null;
-    }
-
-    const nextUndone = remainingUndone[0];
-    const isRestOnlyAdvice = adj.status === "short_rest" || (adj.extraRestSec !== undefined && adj.loadDropPct === 0);
-    const isInfoOnly = adj.status === "super_long_guard" || adj.status === "cold_gap";
-
-    return (
-      <div className={`intra-autoreg-bar status-${adj.status}`} role="status">
-        <span>{adj.messageShort}</span>
-        <div className="intra-autoreg-actions">
-          {isRestOnlyAdvice && adj.recommendedRestSec ? (
-            <>
-              <button
-                type="button"
-                className="button secondary intra-autoreg-apply"
-                onClick={() => {
-                  update(
-                    WorkoutRestTimer.ensureMinimum(draft, adj.recommendedRestSec!, Date.now(), {
-                      exerciseId: entry.exerciseId,
-                      setId: nextUndone.id,
-                    }),
-                  );
-                  setDismissedAutoreg((prev) => ({ ...prev, [autoregKey]: true }));
-                  onToast?.(`Пауза увеличена до ${SmartRestPlanner.formatShort(adj.recommendedRestSec!)}`);
-                }}
-              >
-                Отдых {SmartRestPlanner.formatShort(adj.recommendedRestSec)}
-              </button>
-              {adj.rushAlternative ? (
-                <button
-                  type="button"
-                  className="button secondary"
-                  onClick={() => {
-                    const alt = adj.rushAlternative!;
-                    const nextSets = entry.sets.map((s) => {
-                      if (s.warmup || s.done || s.droppedBy || s.kind === "reactivation") return s;
-                      const updated =
-                        alt.adjustedWeight !== undefined ? LaidV2Log.withLoad(entry, s, alt.adjustedWeight) : s;
-                      return {
-                        ...updated,
-                        ...(alt.repCap !== undefined && s.reps > alt.repCap ? { reps: alt.repCap } : {}),
-                      };
-                    });
-                    patchExercise(ei, { sets: nextSets });
-                    setDismissedAutoreg((prev) => ({ ...prev, [autoregKey]: true }));
-                  }}
-                >
-                  {adj.rushAlternative.label}
-                </button>
-              ) : null}
-            </>
-          ) : !isInfoOnly ? (
-            <button
-              type="button"
-              className="button secondary intra-autoreg-apply"
-              onClick={() => {
-                let nextSets = entry.sets.map((s) => {
-                  if (s.warmup || s.done || s.droppedBy || s.kind === "reactivation") return s;
-                  if (s.laidV2?.plan) {
-                    return LaidV2Log.mod(
-                      entry,
-                      s,
-                      {
-                        loadKg: adj.adjustedWeight,
-                        ...(adj.repCap !== null && s.reps > adj.repCap ? { reps: adj.repCap } : {}),
-                      },
-                      "adjusted",
-                    );
-                  }
-                  const updated = LaidV2Log.withLoad(entry, s, adj.adjustedWeight);
-                  return {
-                    ...updated,
-                    ...(adj.repCap !== null && s.reps > adj.repCap ? { reps: adj.repCap } : {}),
-                  };
-                });
-                if (adj.dropLastSet) {
-                  for (let idx = nextSets.length - 1; idx >= 0; idx--) {
-                    if (
-                      !nextSets[idx].warmup &&
-                      nextSets[idx].kind !== "reactivation" &&
-                      !nextSets[idx].done &&
-                      !nextSets[idx].laidV2?.startedAt &&
-                      !nextSets[idx].droppedBy
-                    ) {
-                      nextSets = nextSets.map((s, j) =>
-                        j === idx ? { ...s, done: false, droppedBy: "stop_set" as const } : s,
-                      );
-                      break;
-                    }
-                  }
-                }
-                patchExercise(ei, { sets: nextSets });
-                setDismissedAutoreg((prev) => ({ ...prev, [autoregKey]: true }));
-                onToast?.(
-                  `${spec.loadMode === "assisted_bodyweight" ? `Применено: помощь ${adj.adjustedWeight} кг` : `Применено: ${adj.adjustedWeight} кг`}${adj.dropLastSet ? " · −1 подход" : ""}.`,
-                );
-              }}
-            >
-              Применить
-            </button>
-          ) : null}
-          <button
-            type="button"
-            className="icon-button intra-autoreg-dismiss"
-            aria-label="Скрыть подсказку"
-            onClick={() => setDismissedAutoreg((prev) => ({ ...prev, [autoregKey]: true }))}
-          >
-            <X size={14} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-    );
+    }} />;
   };
 
   const applyReadinessAdjustment = (level: "worse" | "hard") => {
@@ -1341,7 +1168,7 @@ export default function WorkoutView({
       }
       return { ...entry, sets };
     });
-    setWorkout({ ...w, exercises: nextExercises });
+    update({ ...draft, workout: { ...w, exercises: nextExercises }, effortFloor: targetRir });
     setReadinessApplied({ workoutId: w.id, level });
     onToast?.(
       level === "worse"
@@ -1363,7 +1190,7 @@ export default function WorkoutView({
 
   const changeSet = (ei: number, si: number, patch: Partial<SetEntry>, propagate = false, rirCopied = false) => {
     const targetEx = w.exercises[ei], targetSet = targetEx.sets[si];
-    if (patch.done !== undefined && (readOnly || saving || patch.done === targetSet.done)) return false;
+    if (targetSet.droppedBy || (patch.done !== undefined && (readOnly || saving || patch.done === targetSet.done))) return false;
     const now = Date.now();
     if (rirCopied && !repeatRir && "rir" in patch) {
       const { rir: _copiedRir, ...rest } = patch;
@@ -1405,26 +1232,7 @@ export default function WorkoutView({
     // Универсальная запись персистентной временной метки на каждом выполненном подходе (Блок 1.2 + Блок 3.1)
     if (liveSession) {
       if (patch.done === true) {
-        const existingTiming = targetSet.timing;
-        entry.sets[si] = {
-          ...entry.sets[si],
-          timing: {
-            startedAtMs: existingTiming?.startedAtMs ?? patch.laidV2?.startedAt ?? null,
-            completedAtMs: now,
-            estimatedWorkSec: existingTiming?.estimatedWorkSec ?? 30,
-            plannedRestSec: rest?.seconds ?? restSeconds,
-            localRestSec: null,
-            systemicRestSec: null,
-            effectiveRestSec: null,
-            overtimeSec: 0,
-            restRatio: null,
-            restClass: "unknown",
-            reliability: "passive_reliable",
-            restConfidence: 1.0,
-            idleGapTrimmedSec: 0,
-            userOverrodeIdleAsRest: draft.idleOverrides?.[targetSet.id] ?? false,
-          },
-        };
+        entry.sets[si] = WorkoutSetRest.completed(entry.sets[si], now, rest?.seconds ?? restSeconds, draft.idleOverrides?.[targetSet.id]);
       } else if (patch.done === false && targetSet.timing) {
         entry.sets[si] = { ...entry.sets[si], timing: undefined };
       }
@@ -1503,7 +1311,7 @@ export default function WorkoutView({
     const entry = w.exercises[ei];
     if (entry.sets.length >= 30) return;
     const spec = exerciseForEntry(entry)!.recording;
-    const last = entry.sets.filter((set) => set.warmup === warmup).at(-1);
+    const last = entry.sets.filter((set) => set.warmup === warmup && !set.droppedBy).at(-1);
     const timed = spec.type === "duration";
     const next: SetEntry = {
       ...makeSets(1, last?.weight ?? 0, timed ? 1 : (last?.reps ?? 0), last?.rir ?? null)[0],
@@ -1997,7 +1805,7 @@ export default function WorkoutView({
           ? (() => {
               const completedCards = w.exercises
                 .map((entry, idx) => ({ entry, key: cardIdentityKey(entry, idx) }))
-                .filter(({ entry }) => entry.sets.length > 0 && entry.sets.every((s) => s.done));
+                .filter(({ entry }) => entry.sets.some(s => s.done) && entry.sets.every(s => s.done || s.droppedBy));
               const allDoneCollapsed =
                 completedCards.length > 0 && completedCards.every(({ key }) => !!collapsedCards[key]);
               const pct = totalWorking > 0 ? Math.round((doneWorking / totalWorking) * 100) : 0;
@@ -2067,6 +1875,16 @@ export default function WorkoutView({
           </div>
         ) : null}
 
+        {appliedAdvice && undoAdvice !== draft && (
+          <div className="intra-autoreg-bar live-set-undo" role="status">
+            <span>{appliedAdvice.decision.kind === "finish" ? "Оставшиеся подходы сняты" : "Изменения внесены в тренировку"}</span>
+            <button type="button" className="button secondary intra-autoreg-apply" onClick={() => {
+              if (draftRef.current !== draft || saving || !canEdit() || !saveAdvice(undoAdvice)) return;
+              if (gymMode) selectGymSet(appliedAdvice.next);
+              setAppliedAdvice(undefined);
+            }}>Отменить изменение</button>
+          </div>
+        )}
         {!w.exercises.length ? <p className="workout-empty-clean">Добавь первое упражнение</p> : null}
 
         {gymMode ? (
@@ -2255,7 +2073,7 @@ export default function WorkoutView({
         {announcement}
       </span>
 
-      {muscleWorkoutId === w.id && <WorkoutMuscleModal workout={w} history={history} settings={settings} onClose={() => setMuscleWorkoutId(undefined)}
+      {muscleWorkoutId === w.id && <WorkoutMuscleModal workout={w} history={history} settings={settings} biomechanics={biomechanicsProfile} onClose={() => setMuscleWorkoutId(undefined)}
         onEdit={(entry, sets) => { const i = w.exercises.indexOf(entry); if (i >= 0 && !saving && canEdit()) patchExercise(i, { sets }); }} />}
       {!readOnly && reviewWorkoutId === w.id && (
         <Modal title="Есть неотмеченные подходы" onClose={() => setReviewWorkoutId(null)}>

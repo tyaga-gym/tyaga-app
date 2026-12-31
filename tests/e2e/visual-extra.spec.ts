@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import { DEFAULT_SETTINGS, demoWorkouts, makeExerciseEntry } from "@tyaga-app/core/lib/model";
+import { addCalendarDays, weekStart } from "@tyaga-app/core/lib/calendar";
 import { TrainingProgram } from "@tyaga-app/core/domain/TrainingProgram";
 import { mockWeights } from "./fixtures/bodyweight";
 import { mockLive } from "./fixtures/live";
@@ -133,7 +134,12 @@ test("живая анимация и окна выглядят цельно", as
   const plate = page.locator(".training-hero img");
   await expect(plate).toBeVisible();
   await expect.poll(() => plate.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
-  const week = page.getByRole("button", { name: /^Текущая неделя \(Пн–Вс\): \d{2}\.\d{2}–\d{2}\.\d{2}/ });
+  // На стыке лет в подписи есть оба года. Проверяем сами даты, а не только их формат.
+  const monday = weekStart(NOW, PROFILE.timeZone);
+  const sunday = addCalendarDays(monday, 6);
+  const showYear = monday.slice(0, 4) !== sunday.slice(0, 4);
+  const format = (iso: string) => iso.split("-").reverse().slice(0, showYear ? 3 : 2).join(".");
+  const week = page.getByRole("button", { name: `Текущая неделя (Пн–Вс): ${format(monday)}–${format(sunday)}` });
   await expect(week).toBeVisible();
   await expect(week).toContainText(/\d+ \/ \d+ прямых подх\./);
   await expect(week.locator(".load-dial")).toBeVisible();

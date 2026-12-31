@@ -16,6 +16,7 @@ import {
   type SwapScope,
 } from "@tyaga-app/core/domain/SubstitutionPolicy";
 import Modal from "./Modal";
+import { ExerciseFitDetails, type FitProps } from "./ExerciseFitDetails";
 import { matchesSearch } from "@tyaga-app/core/lib/search";
 
 function isWeightedEligible(e: Exercise): boolean {
@@ -44,7 +45,9 @@ export default function ExerciseSwapModal({
   onReset,
   workouts,
   today,
+  fit,
 }: {
+  fit?: Omit<FitProps, "source" | "pool" | "excludeIds" | "mode"> & { mode: "today" | "program" };
   currentExercise: Exercise;
   onSwap: (newExercise: Exercise) => void;
   onSwapWithScope?: (newExercise: Exercise, scope: SwapScope, avoidReason?: AvoidReason) => void;
@@ -111,17 +114,13 @@ export default function ExerciseSwapModal({
       .slice(0, 12);
   }, [suggested, selectedEquip, injuryZone]);
 
-  const searchResults = useMemo(() => {
-    if (!search.trim()) return [];
-    return pool
-      .filter(
-        (e) =>
-          ExerciseLabels.matches(e, selectedEquip) &&
-          (!injuryZone || SubstitutionPolicy.isZoneFriendly(e, injuryZone)) &&
-          matchesSearch(`${e.name} ${e.nameEn} ${(e.aliases ?? []).join(" ")}`, search),
-      )
-      .slice(0, 14);
-  }, [search, pool, selectedEquip, injuryZone]);
+  const [fitting, setFitting] = useState(false);
+  const matchingPool = useMemo(() => pool.filter(e =>
+    ExerciseLabels.matches(e, selectedEquip) &&
+    (!injuryZone || SubstitutionPolicy.isZoneFriendly(e, injuryZone)) &&
+    (!search.trim() || matchesSearch(`${e.name} ${e.nameEn} ${(e.aliases ?? []).join(" ")}`, search)),
+  ), [search, pool, selectedEquip, injuryZone]);
+  const searchResults = useMemo(() => search.trim() ? matchingPool.slice(0, 14) : [], [matchingPool, search]);
 
   const historyLabels = useMemo(() => {
     const map = new Map<string, string>();
@@ -280,8 +279,12 @@ export default function ExerciseSwapModal({
           </div>
         </details>
 
-        {/* Alternatives List */}
-        {search.trim() ? (
+        {fit && <ExerciseFitDetails {...fit} source={currentExercise} pool={matchingPool} onToggle={setFitting}
+          locked={fit.locked ?? (showScopePicker && scope !== "today" ? "Только сравнение. Для замены из подбора выбери «Только сегодня». Программу и исключения здесь не меняем." : undefined)}
+          onChoose={fit.mode === "program" ? commitSwap : fit.onChoose} />}
+
+        {/* В персональном режиме не показываем вторую выдачу без его ограничений. */}
+        {fitting ? null : search.trim() ? (
           <div className="swap-results-section">
             <div className="swap-section-headline">
               <span>Результаты поиска ({searchResults.length})</span>

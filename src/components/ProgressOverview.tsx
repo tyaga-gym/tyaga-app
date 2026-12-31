@@ -120,7 +120,9 @@ export default function ProgressOverview({
   onOpenWorkoutSource,
   openAnalysis,
   coach,
+  deload,
 }: {
+  deload?: import("@tyaga-app/core/domain/DeloadPlan").DeloadPlanRecord | null;
   demo?: boolean;
   accountId: string;
   workouts: Workout[];
@@ -166,7 +168,8 @@ export default function ProgressOverview({
 
   return (
     <div className="progress-overview tel-panel">
-      {!demo && <SeriesGoalsOverview accountId={accountId} workouts={workouts} timeZone={zone} today={today} onStrength={onStrength} />}
+      {!demo && <SeriesGoalsOverview accountId={accountId} workouts={workouts} timeZone={zone} today={today} onStrength={onStrength}
+        routines={routines} bodyMassKg={bodyMassKg} minorMode={settings.minorMode} deload={deload} />}
       <section className="progress-analysis-accordion progress-insights" aria-label="Календарь и анализ прогресса">
         <AnalysisSection title="Календарь прогресса" hint="Недели, месяцы и регулярность">
           <ProgressCalendar workouts={workouts} today={today} timeZone={zone} onOpen={onOpenWorkoutSource} />

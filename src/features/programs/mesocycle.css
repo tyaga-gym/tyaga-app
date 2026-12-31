@@ -1,0 +1,47 @@
+@layer product {
+  .plan-review :is(.meso-body, .meso-decision, .meso-options, .meso-next, .meso-check, .meso-step, .meso-proof) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .plan-review .meso-body {
+    --decision: var(--accent);
+    font-size: .92rem;
+    font-variant-numeric: tabular-nums;
+    gap: 15px;
+    padding-top: 6px;
+  }
+  .meso-body:is([data-mode=deload], [data-mode=watch], [data-mode=local], [data-mode=return]) { --decision: var(--warn); }
+  .meso-body:is([data-mode=pause], [data-mode=empty], [data-mode=baseline]) { --decision: var(--text-soft); }
+  .meso-decision, .meso-next { padding: clamp(11px, 3cqi, 17px); border-radius: 16px; }
+  .meso-decision { background: color-mix(in srgb, var(--decision) 7%, var(--surface)); }
+  .plan-review .meso-decision > small, .plan-review .meso-next > small:first-child { color: var(--decision); font-weight: 650; }
+  .meso-decision strong { font-size: 1.12rem; line-height: 1.24; }
+  .meso-body .meso-decision p + p { margin: 0; }
+  .meso-step, .meso-proof { margin-top: 5px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .plan-review .meso-step { gap: 3px; }
+  .meso-step strong { color: var(--decision); }
+  .meso-options > button { justify-self: start; }
+  .meso-options .review-pills button { flex: 1 1 3.9rem; padding-inline: 5px; }
+  .plan-review .meso-check { gap: 2px; padding-inline-start: 10px; border-inline-start: 3px solid var(--decision); }
+  .meso-timeline > b { display: block; margin-bottom: 8px; }
+  .meso-timeline .meso-week { position: relative; border: 0; padding-inline-start: 20px; }
+  .meso-week::before { content: ""; position: absolute; inset: 0 auto 0 4px; width: 2px; background: var(--line); }
+  .meso-week:first-of-type::before { top: 19px; }
+  .meso-week:last-of-type::before { bottom: auto; height: 19px; }
+  .meso-week:only-of-type::before { display: none; }
+  .meso-week::after { content: ""; position: absolute; top: 14px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--text-soft); }
+  .meso-week:is(:first-of-type,[data-stage=review],[data-stage=lighter])::after { background: var(--decision); }
+  .meso-week[data-stage=restart]::after { background: var(--surface); border: 2px solid var(--accent); }
+  .meso-week summary b { display: block; margin-block: 1px; }
+  .meso-week:first-of-type summary small:first-child { color: var(--decision); font-weight: 650; }
+  .meso-week p { padding-bottom: 4px; }
+  .meso-next { border: 1px solid var(--line); }
+  .meso-history ul { color: var(--text-soft); margin-bottom: 10px; }
+  .plan-review .meso-proof { gap: 3px; margin-top: 10px; }
+  @container review (max-width: 16rem) {
+    .meso-timeline .meso-week { padding-inline-start: 0; }
+    .meso-week::before, .meso-week::after { display: none; }
+    .meso-body summary { gap: 4px; }
+  }
+}

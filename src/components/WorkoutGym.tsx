@@ -131,11 +131,12 @@ export default function WorkoutGym({
   const group = flow.groups[exerciseIndex];
   const next = flow.after(set.id);
   const canAdd = group.positions.length < 30;
-  const canRemove = group.positions.length > 1;
-  const groupDoneCount = group.positions.filter(({ set: item }) => item.done).length;
-  const groupComplete = group.positions.length > 0 && groupDoneCount === group.positions.length;
+  const active = group.positions.filter(p => !p.set.droppedBy);
+  const canRemove = active.length > 1;
+  const groupDoneCount = active.filter(({ set: item }) => item.done).length;
+  const groupComplete = active.length > 0 && groupDoneCount === active.length;
   const groupProgressPct =
-    group.positions.length > 0 ? Math.round((groupDoneCount / group.positions.length) * 100) : 0;
+    active.length > 0 ? Math.round((groupDoneCount / active.length) * 100) : 0;
   const currentExerciseDef = exerciseForEntry(entry);
 
   const selectExercise = (index: number) => {
@@ -174,7 +175,8 @@ export default function WorkoutGym({
           <p className="gym-exercise-hint">Зажми название и перетащи упражнение</p>
         )}
         <ol id={listId} className="gym-exercise-list" data-expanded={expanded}>
-          {flow.groups.map(({ entry: exercise, positions }, index) => {
+          {flow.groups.map(({ entry: exercise, positions: all }, index) => {
+            const positions = all.filter(p => !p.set.droppedBy);
             const name = entryName(exercise);
             const count = positions.filter(({ set: item }) => item.done).length;
             const complete = count > 0 && count === positions.length;
@@ -270,13 +272,13 @@ export default function WorkoutGym({
 
         <div className="gym-set-nav">
           <SetGroup
-            positions={group.positions.filter(({ set: item }) => item.warmup)}
+            positions={active.filter(({ set: item }) => item.warmup)}
             warmup
             selected={set.id}
             onSelect={onSelect}
           />
           <SetGroup
-            positions={group.positions.filter(({ set: item }) => !item.warmup)}
+            positions={active.filter(({ set: item }) => !item.warmup)}
             warmup={false}
             selected={set.id}
             onSelect={onSelect}
@@ -336,7 +338,7 @@ export default function WorkoutGym({
             aria-label="Удалить выбранный подход"
             title={canRemove ? "Удалить выбранный подход" : "В упражнении должен остаться хотя бы один подход"}
             onClick={(event) => {
-              if (event.detail === 0 && group.positions.length === 2) addWorking.current?.focus();
+              if (event.detail === 0 && active.length === 2) addWorking.current?.focus();
               onRemoveSet(current);
             }}
           >

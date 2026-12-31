@@ -48,13 +48,7 @@ type Props = {
     before: { working: SetEntry[]; warmup: SetEntry[] } | undefined,
     isLaidTopLift: boolean,
   ) => ReactNode;
-  renderIntraAutoregBar: (
-    entry: WorkoutExercise,
-    ei: number,
-    exercise: Exercise,
-    before: { working: SetEntry[]; warmup: SetEntry[] } | undefined,
-    isLaidTopLift: boolean,
-  ) => ReactNode;
+  renderIntraAutoregBar: (entry: WorkoutExercise, ei: number, exercise: Exercise) => ReactNode;
   onOpenHistory: (ei: number, entry: WorkoutExercise) => void;
   onOpenPlateCalc?: (weight: number, ei: number) => void;
   onOpenSwap?: (ei: number, exercise: Exercise) => void;
@@ -128,7 +122,7 @@ export function WorkoutGymExtras({
     isLaidTopLift && exDef?.recording.loadMode === "total_external"
       ? (entry.sets.find((s) => !s.warmup && s.weight > 0)?.weight ?? null)
       : null;
-  const gymWorkSets = entry.sets.filter((s) => !s.warmup);
+  const gymWorkSets = entry.sets.filter((s) => !s.warmup && !s.droppedBy);
   const gymTargetReps =
     isLaidTopLift && activeLaidPlan
       ? `1×${activeLaidPlan.heavy.reps} + ${activeLaidPlan.work.sets}×${activeLaidPlan.work.reps}`
@@ -149,7 +143,7 @@ export function WorkoutGymExtras({
   const gymNoteKey = cardIdentityKey(entry, exerciseIndex);
   const isEditingGymNote = editingNote?.key === gymNoteKey;
   const gymDdpLine = exDef ? renderDdpGoalLine(entry, exDef, gymBefore, isLaidTopLift) : null;
-  const gymAutoregBar = exDef ? renderIntraAutoregBar(entry, exerciseIndex, exDef, gymBefore, isLaidTopLift) : null;
+  const gymAutoregBar = exDef ? renderIntraAutoregBar(entry, exerciseIndex, exDef) : null;
   const activeSetForTelemetry = currentSet ?? entry.sets[0];
   const liveTelemetry = activeSetForTelemetry
     ? computeLiveSetTelemetry(entry, activeSetForTelemetry, exDef, {

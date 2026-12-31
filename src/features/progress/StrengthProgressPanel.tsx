@@ -2,17 +2,15 @@ import { useMemo, useState } from "react";
 import InteractiveStrengthChart, { type StrengthChartMode } from "../../components/InteractiveStrengthChart";
 import { exerciseResults } from "@tyaga-app/core/domain/ExerciseResults";
 import type { WeakLinkSource } from "@tyaga-app/core/domain/WeakLinkAnalyzer";
-import { useSeriesGoals } from "../../hooks/useSeriesGoals";
+import { useStrengthJournal } from "../../hooks/useStrengthJournal";
 import { SeriesGoalCard } from "./SeriesGoalCard";
 import { ExerciseGuidance, RepetitionChart, VisitComparison } from "./ExerciseChanges";
 import { ExerciseGoal } from "../../components/StrengthForecastCard";
-import { SmartCoach } from "@tyaga-app/core/domain/SmartCoach";
-import { GymInventoryStore } from "@tyaga-app/core/domain/GymInventory";
 import { toProgressionInventory } from "@tyaga-app/core/domain/ProgressionEngine";
 import { needsStation } from "@tyaga-app/core/domain/ExerciseProgress";
 import type { DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
 import type { Routine } from "@tyaga-app/core/lib/types";
-import { useStorageRevision } from "../../lib/useNow";
+import { useCoachMemory } from "../../hooks/useCoachMemory";
 import Select from "../../components/Select";
 import { DateText } from "@tyaga-app/core/domain/DateText";
 import { ExecutionIdentity } from "@tyaga-app/core/domain/ExecutionIdentity";
@@ -55,8 +53,9 @@ export default function StrengthProgressPanel({
   onExerciseChange,
   onOpenLibrary,
   onOpenWorkoutSource,
-  demo, accountId, routines, deload, bodyMassKg,
+  demo, accountId, routines, deload, bodyMassKg, minorMode,
 }: {
+  minorMode?: boolean;
   demo: boolean;
   accountId: string;
   routines: Routine[];
@@ -80,27 +79,21 @@ export default function StrengthProgressPanel({
   const key = selected?.key;
   const days = STRENGTH_PERIODS.find(p => p.id === period)?.days;
   const from = days ? addCalendarDays(today, 1 - days) : undefined;
+  const { goals, now, book, coach, predict, gear } = useStrengthJournal(
+    { demo, minorMode, accountId, workouts, routines, today, timeZone, bodyMassKg, deload }, "strength", key);
+  // Список и график показывают весь день в поясе профиля. У прогноза и советов
+  // строже граница: известное время тренировки ещё не должно быть в будущем.
   const filteredPoints = useMemo(
     () => key ? ProgressSeries.strength(workouts, key, { ...options, from }) : [],
     [workouts, key, options, from],
   );
-  const goals = useSeriesGoals(demo ? undefined : accountId);
-  const latest = useMemo(() => key ? exerciseResults(workouts, options, key)[0] : undefined, [workouts, options, key]);
-  const series = useMemo(() => key && from ? exerciseResults(workouts, { ...options, from }, key)[0] : latest,
-    [workouts, key, options, from, latest]);
+  const { lesson } = useCoachMemory(demo ? undefined : accountId, { routines, workouts, nowMs: now.getTime(), timeZone });
+  const latest = book?.rows[0];
+  const series = useMemo(() => key && from && book ? exerciseResults(book.journal, { ...options, now, from }, key)[0] : latest,
+    [key, options, now, from, book, latest]);
   const goal = goals.find(g => g.context === latest?.context);
   const guidance = goal ? latest : series;
-
-  const storeRev = useStorageRevision(["tyaga:biomechanics-profile-change", "tyaga:joint-pain-change", "tyaga:nutrition-change",
-    "tyaga:avoid-exercises-change", "tyaga:gym-inventory-change", "tyaga:feel", "storage"]);
-  const { coach, inventory } = useMemo(() => {
-    void storeRev;
-    return {
-      coach: SmartCoach.analyze(workouts, routines, today, timeZone, undefined, accountId, deload,
-        { seriesGoals: goals, currentBodyweightKg: bodyMassKg ?? undefined }).v2,
-      inventory: toProgressionInventory(GymInventoryStore.read(accountId)),
-    };
-  }, [storeRev, workouts, routines, today, timeZone, accountId, deload, bodyMassKg, goals]);
+  const inventory = useMemo(() => toProgressionInventory(gear), [gear]);
 
   if (!selected) {
     return (
@@ -234,12 +227,13 @@ export default function StrengthProgressPanel({
           </dl>
         </section>
         {!demo && latest && <SeriesGoalCard key={`${accountId}:${latest.context}`} accountId={accountId}
-          goal={goal} series={series ?? latest} emptyPeriod={!series} load={fixed ? load : undefined} onOpen={onOpenWorkoutSource} />}
+          goal={goal} forecast={goal && predict(goal)} series={series ?? latest} emptyPeriod={!series}
+          load={fixed ? load : undefined} onOpen={onOpenWorkoutSource} />}
       </section>
 
-      {guidance && <ExerciseGuidance key={`${accountId}:${guidance.context}`} accountId={accountId} series={guidance}
+      {guidance && coach && <ExerciseGuidance key={`${accountId}:${guidance.context}`} accountId={accountId} series={guidance}
         visits={!goal && fixed ? fixed : guidance.top}
-        context={{ today, routines, inventory, goal, pause: coach.painExerciseIds.has(guidance.entry.exerciseId)
+        context={{ today, routines, inventory, goal, lesson, pause: coach.painExerciseIds.has(guidance.entry.exerciseId)
           ? "У упражнения есть отметка боли. Повышение нагрузки не предлагаем."
           : coach.silenceActive ? `${coach.stateLabel}. Подсказка по прибавке временно отключена.` : null }} />}
       {series && <VisitComparison key={`${selected.key}:${period}:${fixed ? load : "top"}`} series={series}

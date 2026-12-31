@@ -539,7 +539,13 @@
   .bma-panel {
     display: grid;
     gap: 14px;
+    overflow-wrap: anywhere;
   }
+  .bma-panel, .bma-header, .bma-input-box, .bma-result, .bma-live-exec .session-technique-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bma-header .tel-eyebrow-pill { max-width: 100%; white-space: normal; }
+  .bma-live-exec .session-technique-fields { display: grid; gap: .55rem; }
 
   .bma-panel.is-compact {
     padding: 12px;
@@ -716,7 +722,9 @@
     font-size: 0.75rem;
     font-weight: 600;
     cursor: pointer;
-    min-height: 32px;
+    min-height: 44px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   .bma-clarify-chip:hover,
@@ -728,8 +736,12 @@
 
   .bma-live-exec {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
+  .bma-live-exec label { display: grid; min-width: 0; gap: .3rem; font-size: .85rem; overflow-wrap: anywhere; }
+  .bma-live-exec label select { min-width: 0; width: 100%; min-height: 44px; font-size: 1rem; }
+  .bma-live-exec > p { overflow-wrap: anywhere; }
 
   .bma-live-label {
     display: inline-flex;

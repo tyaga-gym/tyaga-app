@@ -1,0 +1,55 @@
+@layer product {
+  .plan-review :is(.effect-body, .effect-group, .effect-dose, .effect-note, .effect-pair, .effect-bar) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .plan-review .effect-body {
+    font-size: .92rem;
+    font-variant-numeric: tabular-nums;
+    gap: 14px;
+    padding-top: 6px;
+  }
+  .effect-view button { flex: 1 1 6rem; font-weight: 650; }
+  .effect-group .review-pills button { padding-inline: 10px; }
+  .effect-item > summary > span { display: grid; gap: 2px; }
+  .effect-item summary strong { color: var(--text-soft); font-size: .84rem; font-weight: 580; }
+  .effect-item[data-result=gains] summary strong { color: var(--accent); }
+  .effect-item[data-result=losses] summary strong { color: var(--warn); }
+  .effect-item > summary b { font-size: 1.04rem; }
+  .plan-review .effect-dose { padding-block-start: 5px; gap: 13px; }
+  .plan-review .effect-note {
+    padding: clamp(11px, 3cqi, 17px);
+    gap: 5px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  }
+  .effect-note b, .effect-bar[data-leader=true] b, .effect-pair b { color: var(--accent); }
+  .plan-review .effect-bar { gap: 4px; }
+  .effect-bar > div { display: flex; flex-wrap: wrap; gap: 3px 8px; justify-content: space-between; }
+  .effect-bar > span { display: block; height: 7px; border-radius: 9px; background: var(--line); margin-block: 1px 3px; }
+  .effect-bar > span i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+  .effect-bar:not([data-leader=true]) > span i { background: color-mix(in srgb, var(--accent) 66%, var(--text-soft)); }
+  .effect-pair { padding: 10px 0; border-top: 1px solid var(--line); }
+  .effect-pairs button { margin: 5px 0 10px; }
+  .plan-review .effect-metrics {
+    font-size: .87rem;
+    table-layout: fixed;
+    border-collapse: collapse;
+    text-align: start;
+    line-height: 1.32;
+    width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .effect-metrics caption { text-align: start; font-weight: 650; padding-block: 4px 8px; }
+  .effect-metrics tr > :first-child { width: 43%; text-align: start; }
+  .effect-metrics :is(th,td) { text-align: end; padding: 9px 3px; border-bottom: 1px solid var(--line); }
+  .effect-metrics tbody th { color: var(--text-soft); font-weight: 490; }
+  .effect-metrics td { font-weight: 630; }
+  .effect-metrics tr > :last-child { color: var(--accent); }
+  @container review (max-width: 17rem) {
+    .effect-group .review-pills button { flex: 1 1 4.5rem; }
+    .plan-review .effect-metrics { font-size: .79rem; }
+    .effect-metrics tr > :first-child { width: 40%; }
+  }
+}

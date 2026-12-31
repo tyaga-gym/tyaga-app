@@ -26,6 +26,7 @@ import { addCalendarDays, dateWindowLabel, trailingWindow } from "@tyaga-app/cor
 import type { DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
 import type { SupplementsState } from "@tyaga-app/core/domain/Supplements";
 import { fmt, localDate, type Routine, type Workout } from "@tyaga-app/core/lib/model";
+import { useCoachMemory } from "../hooks/useCoachMemory";
 import { useSeriesGoals } from "../hooks/useSeriesGoals";
 import { useLiveClock, useStorageRevision } from "../lib/useNow";
 import { useUnifiedAthleteState } from "../hooks/useUnifiedAthleteState";
@@ -110,6 +111,7 @@ export default function SmartCoachPanel({
   ]);
 
   const seriesGoals = useSeriesGoals(demo ? undefined : accountId);
+  const { lesson, memory } = useCoachMemory(demo ? undefined : accountId, { workouts, routines, timeZone, nowMs: (effectiveNow ?? liveNow).getTime() });
   const report = useMemo(() => {
     void storeRev;
     return SmartCoach.analyze(
@@ -120,9 +122,9 @@ export default function SmartCoachPanel({
       effectiveNow,
       accountId,
       deload,
-      { seriesGoals, volumeReferences, ...(bodyMassKg && bodyMassKg > 0 ? { currentBodyweightKg: bodyMassKg } : {}) },
+      { lesson, seriesGoals, volumeReferences, ...(bodyMassKg && bodyMassKg > 0 ? { currentBodyweightKg: bodyMassKg } : {}) },
     );
-  }, [workouts, routines, today, timeZone, effectiveNow, accountId, bodyMassKg, deload, storeRev, volumeReferences, seriesGoals]);
+  }, [workouts, routines, today, timeZone, effectiveNow, accountId, bodyMassKg, deload, storeRev, volumeReferences, seriesGoals, lesson]);
 
   const v2 = report.v2;
   const { deload: ewma } = v2;
@@ -280,6 +282,7 @@ export default function SmartCoachPanel({
         <BodyweightStrengthCard state={athleteState} />
       ) : null}
 
+      {memory.history.length > 0 && <p className="tiny coach-v2-disclaimer">Личный тренер · {memory.history[0].name}. {memory.history[0].reason} Подробности: Программы → Разбор программы → Личный тренер.</p>}
       {v2.actions.length > 0 && (
         <div className="coach-v2-actions-wrap">
           <section className="coach-v2-actions" aria-label="Главные действия">

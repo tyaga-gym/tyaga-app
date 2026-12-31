@@ -372,6 +372,7 @@ export default function ProgressScreen({
         {progressTab === "analytics" || progressTab === "coach" ? (
           <ProgressOverview
             demo={demo}
+            deload={deload}
             accountId={accountId}
             workouts={displayed}
             routines={routines}
@@ -473,6 +474,7 @@ export default function ProgressScreen({
         {progressTab === "strength" ? (
           <StrengthProgressPanel
             demo={demo}
+            minorMode={settings.minorMode}
             accountId={accountId}
             routines={routines}
             deload={deload}

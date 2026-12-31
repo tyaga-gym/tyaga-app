@@ -61,7 +61,7 @@ test("Техника строки: нулевой угол, смена акце�
   await page.locator(".progress-disclosure > summary").filter({ hasText: "Аудит гипертрофии" }).tap();
   const card = page.getByRole("region", { name: "Аудит гипертрофии" });
   await expect(card).toContainText("Учтено 4 из 4 рабочих подходов");
-  await card.getByRole("button", { name: "Все зоны (21)" }).tap();
+  await card.getByRole("button", { name: "Все зоны (22)" }).tap();
   const upper = card.locator('[data-region="chest_upper"]');
   await upper.locator("summary").tap();
   await expect(upper).toContainText("Прямые: 1 · Косвенные: 2");

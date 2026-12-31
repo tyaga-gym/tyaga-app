@@ -1,0 +1,23 @@
+@layer product {
+  .trial-body { display: grid; gap: 12px; padding-block-start: 4px; font-variant-numeric: tabular-nums; }
+  .trial-body [role=status]:empty { position: absolute; width: 1px; height: 1px; }
+  .trial-body [role=status]:not(:empty) { color: var(--accent); }
+  .trial-offer { background: color-mix(in srgb, var(--accent) 4%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+  .trial-body article b { font-size: 1.03rem; }
+  .trial-body article strong { font-size: 1.12rem; line-height: 1.3; color: var(--accent); }
+  .trial-body [data-status=cost] strong { color: var(--warn); }
+  .trial-body article:is([data-status=mixed], [data-status=missing], [data-status=different], [data-status=expired]) strong { color: var(--text); }
+  .trial-goal { border-inline-start: 3px solid var(--accent); padding-inline-start: 10px; }
+  .trial-goal small { margin-top: 4px; }
+  .trial-dates { display: grid; gap: 12px; list-style: none; padding: 0; margin: 4px 0; }
+  .trial-dates li { display: flex; gap: 10px; font-size: .88rem; position: relative; }
+  .trial-dates li + li { margin: 0; }
+  .trial-dates li:not(:last-child)::after { content: ""; position: absolute; inset: 25px auto -11px 11px; border-left: 1px solid var(--line); }
+  .trial-body .trial-dates b { font-size: .88rem; }
+  .trial-mark { display: grid; place-items: center; flex: 0 0 24px; height: 24px; border-radius: 50%; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); font-size: .8rem; font-weight: 700; }
+  .trial-body .trial-accept { border: 1px solid var(--accent); border-radius: 14px; padding: 12px; color: var(--text); font-weight: 700; font-size: .95rem; background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
+  .trial-body .trial-accept:active { background: color-mix(in srgb, var(--accent) 24%, var(--surface)); }
+  .trial-body :is(button, summary, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .trial-body select { max-width: 100%; text-overflow: ellipsis; }
+  .trial-body .review-actions p { flex-basis: 100%; }
+}

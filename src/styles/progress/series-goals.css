@@ -56,6 +56,48 @@
   .series-history .progress-chart-foot label { min-width: 0; max-width: 100%; }
   .series-history .progress-chart-foot select { min-width: 0; text-overflow: ellipsis; }
   .series-overview h2 { font-size: 1.08rem; }
+  .pace-panel, .pace-note, .pace-evidence {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .45rem;
+    color: var(--text-soft);
+    font-size: .85rem;
+    min-inline-size: 0;
+  }
+  .pace-panel, .pace-note {
+    padding: .8rem;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    border-radius: 14px;
+  }
+  .pace-note { gap: .22rem; }
+  .pace-panel, .exercise-change .pace-brief {
+    --pace-ink: var(--accent-hover);
+    color: var(--pace-ink);
+    font-weight: 650;
+  }
+  .pace-panel.is-behind, .exercise-change .pace-brief.is-behind { --pace-ink: var(--warn); }
+  .pace-panel {
+    border-color: color-mix(in srgb, var(--pace-ink) 28%, var(--line));
+    background: color-mix(in srgb, var(--pace-ink) 5%, var(--surface));
+    color: var(--text-soft);
+    font-weight: 400;
+    padding-bottom: .15rem;
+  }
+  .pace-panel > strong { color: var(--pace-ink); font-size: 1.2rem; line-height: 1.2; }
+  .pace-title, .pace-date { display: flex; align-items: center; gap: .45rem; font-weight: 650; }
+  .pace-title svg, .pace-date svg { flex: none; color: var(--pace-ink); }
+  .pace-date { font-size: .95rem; }
+  .pace-plot svg { width: 100%; height: auto; display: block; color: var(--pace-ink); }
+  .pace-plot div { display: flex; gap: .15rem .8rem; flex-wrap: wrap; margin-top: .2rem; font-size: .77rem; }
+  .pace-plot span { display: flex; align-items: center; gap: .28rem; }
+  .pace-plot span::before { content: ""; flex: none; width: 1rem; border-top: 2px solid currentColor; }
+  .pace-plot span + span::before { border-top: 2px dashed var(--pace-ink); }
+  .pace-panel details { border-top: 1px solid var(--line); }
+  .pace-panel summary { cursor: pointer; font-weight: 650; padding-block: .7rem; color: var(--pace-ink); }
+  .pace-evidence dl, .pace-evidence dd { margin: 0; }
+  .pace-evidence dl > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .2rem .5rem; border-block-start: 1px solid var(--line); padding-block: .45rem; }
+  .pace-evidence dt { font-weight: 650; }
   .series-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
   .series-list progress { display: block; width: 100%; height: .55rem; margin-block: .15rem; accent-color: var(--accent); }
 }

@@ -1,0 +1,52 @@
+@layer product {
+  .plan-review :is(.weekly-body, .weekly-data, .weekly-series, .weekly-chart, .weekly-step) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+  .plan-review .weekly-body { padding-block: 4px; }
+  .plan-review .weekly-muscle {
+    --decision: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding-inline: clamp(10px, 3cqi, 16px);
+    background: var(--surface);
+  }
+  .weekly-muscle[data-volume=add] { --decision: var(--accent); }
+  .weekly-muscle:is([data-volume=reduce],[data-volume=recover]) { --decision: var(--warn); }
+  .weekly-muscle[data-volume=observe] { --decision: var(--text-soft); }
+  .plan-review .weekly-muscle > summary { padding-block: 13px; }
+  .weekly-muscle > summary > span { display: grid; gap: 3px; }
+  .weekly-muscle > summary b { font-size: 1.05rem; }
+  .weekly-muscle strong { color: var(--decision); font-size: .92rem; }
+  .plan-review .weekly-data { font-size: .89rem; padding-bottom: 4px; }
+  .plan-review .weekly-step {
+    gap: 4px;
+    padding: 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--decision) 8%, var(--surface));
+  }
+  .plan-review .weekly-step strong { font-size: 1.1rem; }
+  .weekly-chart, .weekly-recovery, .weekly-series { padding-top: 10px; border-top: 1px solid var(--line); }
+  .weekly-recovery > p { padding-block: 4px; }
+  .weekly-series > div { border-inline-start: 2px solid var(--line); padding-inline-start: 10px; }
+  .plan-review .weekly-series > div b { font-weight: 600; }
+  .plan-review .weekly-chart ol { display: grid; gap: 7px; padding: 0; margin: 0; list-style: none; }
+  .plan-review .weekly-chart li {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    font-size: .82rem;
+    color: var(--text-soft);
+  }
+  .weekly-chart li b { min-width: 2em; text-align: right; color: var(--text); }
+  .weekly-track { flex: 1; background: var(--line); height: 7px; min-width: 0; border-radius: 5px; }
+  .weekly-track i { display: block; height: 100%; background: var(--accent); border-radius: inherit; opacity: .6; }
+  .weekly-chart li:last-child i { opacity: 1; }
+  @container review (max-width: 16rem) {
+    .plan-review .weekly-chart li { flex-wrap: wrap; justify-content: space-between; gap: 3px; }
+    .weekly-track { order: 1; flex-basis: 100%; }
+  }
+}

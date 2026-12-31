@@ -81,5 +81,24 @@
   .session-technique-row { padding-block: .8rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
   .session-technique-row:first-of-type { margin-top: .75rem; }
   .session-technique-row small { display: block; margin-top: .5rem; color: var(--text-soft); }
+  .session-technique-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; margin-top: .6rem; }
+  .session-technique-fields label { min-width: 0; margin-top: 0; }
+  @media (min-width: 34rem) {
+    .session-technique-fields:has(> label + label) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .session-technique-guide { min-width: 0; margin-top: .2rem; }
+  .session-technique-guide > summary { color: var(--text-soft); font-size: .85rem; }
+  .session-technique-guide > dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .4rem;
+    margin: 0;
+    padding-inline-start: .65rem;
+    border-inline-start: 2px solid var(--line);
+    color: var(--text-soft);
+    font-size: .8125rem;
+  }
+  .session-technique-guide dt { font-weight: 650; color: var(--text); }
+  .session-technique-guide dd { margin: 0; }
   .session-load-info p + p { margin-top: .7rem; }
 }
