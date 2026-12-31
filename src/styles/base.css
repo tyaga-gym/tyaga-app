@@ -340,6 +340,8 @@
   }
 
   .modal-head h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-family: var(--font-display);
     font-size: clamp(1.45rem, 1.25rem + 0.8vw, 1.85rem);
     font-weight: 500;

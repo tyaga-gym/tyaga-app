@@ -102,13 +102,7 @@ type Props = {
     before: { working: SetEntry[]; warmup: SetEntry[] } | undefined,
     isLaidTopLift: boolean,
   ) => ReactNode;
-  renderIntraAutoregBar: (
-    entry: WorkoutExercise,
-    ei: number,
-    exercise: Exercise,
-    before: { working: SetEntry[]; warmup: SetEntry[] } | undefined,
-    isLaidTopLift: boolean,
-  ) => ReactNode;
+  renderIntraAutoregBar: (entry: WorkoutExercise, ei: number, exercise: Exercise) => ReactNode;
   renderSet: (
     entry: WorkoutExercise,
     ei: number,
@@ -223,9 +217,10 @@ export function WorkoutExerciseCard({
 
   const label = MuscleParticipation.primaryLabel(exercise);
   const headBadges = label ? [{ text: label, kind: "head-explicit" }] : [];
-  const allSetsDone = we.sets.length > 0 && we.sets.every((s) => s.done);
+  const activeCount = we.sets.filter((s) => !s.droppedBy).length;
+  const allSetsDone = activeCount > 0 && we.sets.every((s) => s.done || s.droppedBy);
   const completedSets = we.sets.filter((set) => set.done).length;
-  const exerciseProgressPct = we.sets.length > 0 ? Math.round((completedSets / we.sets.length) * 100) : 0;
+  const exerciseProgressPct = activeCount > 0 ? Math.round((completedSets / activeCount) * 100) : 0;
   const exerciseTonnage = !timed
     ? we.sets.reduce((sum, s) => {
         if (!s.done || s.warmup || s.weight <= 0 || s.reps <= 0) return sum;
@@ -381,11 +376,11 @@ export function WorkoutExerciseCard({
               <h3>{entryName(we)}</h3>
               <span
                 className={`exercise-set-status${allSetsDone ? " complete" : ""}`}
-                aria-label={`${completedSets} из ${we.sets.length} ${setsWord(we.sets.length)}`}
+                aria-label={`${completedSets} из ${activeCount} ${setsWord(activeCount)}`}
               >
                 {allSetsDone ? <CheckCircle2 size={13} aria-hidden="true" /> : null}
                 <span>
-                  {completedSets}/{we.sets.length}
+                  {completedSets}/{activeCount}
                 </span>
               </span>
             </div>
@@ -397,7 +392,7 @@ export function WorkoutExerciseCard({
                     .filter(Boolean)
                     .join(" · "),
                   ...headBadges.map((b) => b.text),
-                  !timed && plannedRange ? `${we.sets.filter((s) => !s.warmup).length} × ${plannedRange} повт.` : null,
+                  !timed && plannedRange ? `${we.sets.filter((s) => !s.warmup && !s.droppedBy).length} × ${plannedRange} повт.` : null,
                   exerciseTonnage > 0 ? `${fmt(exerciseTonnage)} кг` : null,
                 ]
                   .filter(Boolean)
@@ -619,7 +614,6 @@ export function WorkoutExerciseCard({
             {jointNotice}
 
             {renderDdpGoalLine(we, exercise, before, isLaidTopLift)}
-            {renderIntraAutoregBar(we, ei, exercise, before, isLaidTopLift)}
 
             {cardGuidance ? (
               <LaidExerciseGuidanceBar
@@ -630,7 +624,7 @@ export function WorkoutExerciseCard({
                   isLaidTopLift && activeLaidPlan
                     ? `1×${activeLaidPlan.heavy.reps} + ${activeLaidPlan.work.sets}×${activeLaidPlan.work.reps}`
                     : !timed && plannedRange
-                      ? `${we.sets.filter((s) => !s.warmup).length} × ${plannedRange}`
+                      ? `${we.sets.filter((s) => !s.warmup && !s.droppedBy).length} × ${plannedRange}`
                       : null
                 }
                 weightHint={laidWeightHint(we, exercise, before, isLaidTopLift)}
@@ -818,6 +812,8 @@ export function WorkoutExerciseCard({
                 <Minus size={15} aria-hidden="true" />
               </button>
             </div>
+            {/* При смене активного окна подсказка появляется, но кнопки подходов должны остаться на месте. */}
+            {renderIntraAutoregBar(we, ei, exercise)}
           </>
         )}
       </article>

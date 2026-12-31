@@ -100,9 +100,23 @@ export function WorkoutModals({
         </Modal>
       )}
 
-      {!readOnly && swapTarget && (
+      {!readOnly && swapTarget && w.exercises[swapTarget.ei]?.exerciseId === swapTarget.exercise.id && (
         <ExerciseSwapModal
           currentExercise={swapTarget.exercise}
+          fit={{
+            mode: "today", accountId, entry: w.exercises[swapTarget.ei],
+            locked: draft.editing || !ExerciseSwap.canSwapForDiscomfort(w.exercises[swapTarget.ei])
+              ? "Только сравнение. Для истории, отмеченных подходов и специальных серий замена из подбора отключена." : undefined,
+            onChoose: next => {
+              const entry = w.exercises[swapTarget.ei];
+              if (draft.editing || entry.exerciseId !== swapTarget.exercise.id || w.exercises.some(e => e.exerciseId === next.id)) return;
+              const replacement = ExerciseSwap.forDiscomfort(entry, next);
+              if (!replacement) return;
+              onSetWorkout({ ...w, exercises: w.exercises.map((e, i) => i === swapTarget.ei ? replacement : e) });
+              onCloseSwap();
+              onToast?.("Заменено на сегодня. Вес и повторы не перенесены.");
+            },
+          }}
           workouts={history}
           today={w.date}
           avoidedIds={avoidedIds}
@@ -124,15 +138,15 @@ export function WorkoutModals({
               ? find(history)
               : (find(DeloadEngine.regular(history)) ?? find(history));
             const previousWorking = last?.sets.filter((s) => s.done && !s.warmup) ?? [];
-            const swapped = ExerciseSwap.sets(target.sets, oldSpec?.loadMode, oldSpec?.type, newEx, previousWorking, oldEx);
+            const swapped = ExerciseSwap.sets(renamed.sets, oldSpec?.loadMode, oldSpec?.type, newEx, previousWorking, oldEx);
             const unstarted =
               swapped.carried &&
               previousWorking.length > 0 &&
               target.sets.every((s) => s.warmup || (!s.done && s.weight === 0));
             const finalSets = unstarted
-              ? target.sets.map((s) => {
+              ? swapped.sets.map((s) => {
                   if (s.warmup) return s;
-                  const idx = ExecutionIdentity.setIndex(target, s);
+                  const idx = ExecutionIdentity.setIndex(renamed, s);
                   const prior = PreviousSets.pick(previousWorking, idx);
                   return prior
                     ? {

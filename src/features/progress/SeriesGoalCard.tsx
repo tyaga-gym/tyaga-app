@@ -1,13 +1,15 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronRight, Target } from "lucide-react";
 import ProgressChart from "../../components/ProgressChart";
 import { DateText } from "@tyaga-app/core/domain/DateText";
 import { needsStation } from "@tyaga-app/core/domain/ExerciseProgress";
-import { exerciseResults, type ExerciseResults } from "@tyaga-app/core/domain/ExerciseResults";
+import type { ExerciseResults } from "@tyaga-app/core/domain/ExerciseResults";
 import { buildGoal, goalCaption as caption, goalLabel, goalProgress, SeriesGoals, type GoalAttempt, type GoalInput, type SeriesGoal } from "@tyaga-app/core/domain/SeriesGoals";
 import type { WeakLinkSource } from "@tyaga-app/core/domain/WeakLinkAnalyzer";
-import { recordingLabel, type Workout } from "@tyaga-app/core/lib/model";
-import { useSeriesGoals as useGoals } from "../../hooks/useSeriesGoals";
+import { recordingLabel } from "@tyaga-app/core/lib/model";
+import type { SeriesForecast } from "@tyaga-app/core/domain/SeriesForecast";
+import { useStrengthJournal, type StrengthInput } from "../../hooks/useStrengthJournal";
+import { ForecastBrief, ForecastPanel } from "./SeriesForecastPanel";
 const rule = "Считаем первые рабочие подходы на указанной отметке за одну тренировку. Лишние повторы в одном подходе не заменяют недостающие в другом.";
 const saveError = "Не удалось сохранить изменения. Проверь доступ к памяти устройства.";
 
@@ -78,7 +80,7 @@ function Attempt({ attempt }: { attempt: GoalAttempt }) {
 function GoalHistory({ goal, series, onOpen }: { goal: SeriesGoal; series: ExerciseResults; onOpen: (source: WeakLinkSource) => void }) {
   const { attempts, last, best, firstHit } = goalProgress(series, goal);
   const [expanded, setExpanded] = useState(false);
-  if (!last) return <p className="progress-caption">За выбранный период на этой отметке ещё нет подходов. Тренировки с другой нагрузкой не учитываем.</p>;
+  if (!last) return <p className="progress-caption">За выбранный период на этой отметке ещё нет подходов. Другой вес в зачёт не идёт.</p>;
   return <>
     <Attempt attempt={last} />
     {firstHit && <p className="progress-caption">Первое выполнение за период: {DateText.day(firstHit.visit.workout.date)}</p>}
@@ -103,7 +105,8 @@ function GoalHistory({ goal, series, onOpen }: { goal: SeriesGoal; series: Exerc
   </>;
 }
 
-export function SeriesGoalCard({ accountId, series, goal, load, onOpen, emptyPeriod }: {
+export function SeriesGoalCard({ accountId, series, goal, load, onOpen, emptyPeriod, forecast }: {
+  forecast?: SeriesForecast;
   accountId: string; series: ExerciseResults; goal?: SeriesGoal; load?: number; onOpen: (source: WeakLinkSource) => void; emptyPeriod: boolean;
 }) {
   const [editing, setEditing] = useState(false);
@@ -122,18 +125,17 @@ export function SeriesGoalCard({ accountId, series, goal, load, onOpen, emptyPer
         <strong className="series-target">{goalLabel(goal)}</strong>
         {emptyPeriod ? <p className="progress-caption">За выбранный период нет рабочих подходов. Цель сохранена.</p>
           : <GoalHistory goal={goal} series={series} onOpen={onOpen} />}
-      </> : <p className="progress-caption">Например, 3 подхода по 8 повторов. Отслеживай каждый подход отдельно от расчётного 1ПМ.</p>}
+        {forecast && <ForecastPanel result={forecast} goal={goal} />}
+      </> : <p className="progress-caption">Например, 3 подхода по 8 повторов. Сравним каждый подход отдельно и оценим срок по твоим тренировкам.</p>}
   </section>;
 }
 
-export function SeriesGoalsOverview({ accountId, workouts, timeZone, today, onStrength }: {
-  accountId: string; workouts: Workout[]; timeZone: string; today: string; onStrength: (key: string) => void;
-}) {
-  const goals = useGoals(accountId);
+export function SeriesGoalsOverview({ onStrength, ...input }: StrengthInput & { onStrength: (key: string) => void }) {
+  const { accountId } = input;
+  const { goals, book, predict } = useStrengthJournal(input, "overview");
   const [all, setAll] = useState(false);
-  const byContext = useMemo(() => new Map((goals.length ? exerciseResults(workouts, { timeZone, through: today }) : [])
-    .map(row => [row.context, row])), [goals.length, workouts, timeZone, today]);
-  if (!goals.length) return null;
+  if (!book || !goals.length) return null;
+  const { byContext } = book;
   const newest = goals.slice().reverse();
   return <section className="tel-card series-overview" aria-label="Цели на серии">
     <h2>Цели на серии</h2>
@@ -151,6 +153,7 @@ export function SeriesGoalsOverview({ accountId, workouts, timeZone, today, onSt
           {last && <><progress value={last.credit} max={goal.count * goal.reps} aria-label={`Последняя попытка: ${goal.name}`} />
             <small>{DateText.day(last.visit.workout.date)} · подходы: {last.completeSets} из {goal.count}</small></>}
           {firstHit && last?.remaining !== 0 && <small>Цель уже выполнялась · {DateText.day(firstHit.visit.workout.date)}</small>}
+          {!firstHit && <ForecastBrief result={predict(goal)} />}
           <ChevronRight size={18} aria-hidden="true" />
         </button>;
       })}

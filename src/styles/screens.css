@@ -4,6 +4,10 @@
 @import "./screens/dashboard-shell.css";
 @import "./screens/history-list.css";
 @import "./screens/features-v3.css";
+@import "../components/arm-diagram.css";
+@import "../components/torque-chart.css";
+@import "../components/resistance-lab.css";
+@import "../components/exercise-fit.css";
 @import "./screens/athletic.css";
 @import "./screens/journal.css";
 @import "./screens/iron-lab.css";

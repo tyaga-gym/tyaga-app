@@ -3,7 +3,13 @@ import { Camera, Check, Sparkles, ShieldAlert, SlidersHorizontal, Zap } from "lu
 import { ANATOMICAL_MUSCLES } from "@tyaga-app/core/data/muscles";
 import { JOINT_ZONES, JOINT_ZONE_LABELS, REGION_META, type HypertrophyRegionId } from "@tyaga-app/core/domain/BiomechanicsCatalogV3";
 import { BiomechanicalMuscleAgent, type AgentExerciseMarking } from "@tyaga-app/core/domain/BiomechanicalMuscleAgent";
-import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
+import { leverGuide } from "@tyaga-app/core/domain/LeverGuide";
+import { TorsoAngle } from "./LowerTechniqueFields";
+import { UpperTechniqueFields } from "./UpperTechniqueFields";
+import { ArmDiagram } from "./ArmDiagram";
+import { upperBodyGuide } from "@tyaga-app/core/domain/ArmGuide";
+import { upperKind } from "@tyaga-app/core/domain/UpperBodyTechnique";
+import { fieldsByKind, lowerFields, lowerLabels } from "@tyaga-app/core/domain/LowerBodyTechnique";
 import { KinematicMuscleSolver } from "@tyaga-app/core/domain/KinematicMuscleSolver";
 import type {
   AgentResolveResponse,
@@ -12,7 +18,7 @@ import type {
   ExecutionProfileV4,
 } from "@tyaga-app/core/domain/KinematicTypesV4";
 import { fmt } from "@tyaga-app/core/lib/model";
-import { useStorageRevision } from "../lib/useNow";
+import { useBiomechanicsProfile } from "../lib/useBiomechanicsProfile";
 
 const MUSCLE_NAME_BY_ID = new Map<string, string>(
   ANATOMICAL_MUSCLES.map((m) => [m.id, m.name]),
@@ -60,11 +66,8 @@ export default function BiomechanicalAgentPanel({
   const [execOverride, setExecOverride] = useState<ExecutionProfileV4>({});
 
   const agent = useMemo(() => new BiomechanicalMuscleAgent(), []);
-  const bioRev = useStorageRevision(["tyaga:biomechanics-profile-change"]);
-  const longLevers = useMemo(() => {
-    void bioRev;
-    return BiomechanicsProfileStore.read(undefined, accountId).longLevers;
-  }, [accountId, bioRev]);
+  const biomechanics = useBiomechanicsProfile(accountId);
+  const { longLevers, measurements } = biomechanics;
 
   const runResolve = async (textOverride?: string) => {
     const q = (textOverride ?? query).trim();
@@ -91,20 +94,21 @@ export default function BiomechanicalAgentPanel({
 
   const applyChip = (chip: ClarifyingChip) => {
     if (!result) return;
-    const refined = agent.applyClarifyingChip(result.descriptor, chip);
+    const refined = agent.applyClarifyingChip(baseDescriptor ?? result.descriptor, chip);
+    const patch = { ...execOverride, ...chip.executionPatch };
+    if (chip.id === "pull-high") delete patch.shoulderPlaneDeg;
+    const live = KinematicMuscleSolver.applyExecutionProfile(refined.descriptor, patch);
     const next: AgentResolveResponse = {
       ...result,
-      descriptor: refined.descriptor,
-      solved: refined.solved,
-      verification: refined.verification,
+      ...agent.applyClarifyingChip(live, { id: "live-exec", label: "live" }),
       confidence: Math.min(0.95, Math.max(result.confidence, 0.86)),
       clarifyingQuestions: result.clarifyingQuestions.filter(
         (q) => !q.chips.some((c) => c.id === chip.id) &&
           !(q.param === "shoulderPlaneDeg" && chip.id === "pull-high"),
       ),
     };
-    setBaseDescriptor(next.descriptor);
-    setExecOverride({});
+    setBaseDescriptor(refined.descriptor);
+    setExecOverride(patch);
     setResult(next);
     setApplied(false);
     // Асинхронная фиксация персонализации (не блокирует UI)
@@ -114,7 +118,7 @@ export default function BiomechanicalAgentPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           canonicalSlug: next.canonicalSlug,
-          updatedDescriptor: next.descriptor,
+          updatedDescriptor: refined.descriptor,
           executionPatch: chip.executionPatch,
         }),
       }).catch(() => {});
@@ -176,11 +180,25 @@ export default function BiomechanicalAgentPanel({
     ((result.descriptor.actions.shoulder_horizontal_adduction ?? 0) >= 0.4 ||
       (result.descriptor.actions.shoulder_flexion ?? 0) >= 0.65);
   const isRow = result && KinematicMuscleSolver.isHorizontalRow(result.descriptor);
-  const isLegPressOrSquat =
-    result &&
-    (result.descriptor.actions.knee_extension ?? 0) >= 0.6 &&
-    (result.descriptor.actions.hip_extension ?? 0) >= 0.35;
+  const armId = result && BiomechanicalMuscleAgent.armGuideVariant(result);
+  const armKind = armId && upperKind(armId);
+  const plane = result?.descriptor.geometry.shoulderPlaneDeg;
+  const armGuide = armId && result ? upperBodyGuide(armId, {
+    ...execOverride,
+    benchAngle: result.descriptor.geometry.benchAngleDeg,
+    elbowPath: result.clarifyingQuestions.some(q => q.param === "shoulderPlaneDeg") && execOverride.shoulderPlaneDeg == null
+      ? undefined : plane != null && plane <= 30 ? "tucked" : plane != null && plane >= 60 ? "flared" : undefined,
+  }, biomechanics) : undefined;
+  const lower = result && KinematicMuscleSolver.lowerTechniqueKind(result.descriptor);
+  const lowerControls = lower && lower !== "legCurl" ? fieldsByKind[lower] : [];
+  const freeTorso = result?.descriptor.profile.supportType === "free_standing" && (lower === "squat" || lower === "rdl");
+  const personal = result?.verification.passed && (freeTorso || lower === "legPress")
+    ? leverGuide(lower, measurements, {
+        ...execOverride,
+        footHeight: execOverride.footHeight ?? result.descriptor.geometry.stanceFootHeight,
+      }) : undefined;
 
+  const liveAccent = armGuide && (execOverride.benchAngle != null || execOverride.shoulderPlaneDeg != null) ? armGuide.accent : undefined;
   const marking = result ? BiomechanicalMuscleAgent.exerciseMarking(result) : null;
   const handleApply = () => {
     if (!result || !marking || !onApplyToExercise) return;
@@ -197,7 +215,7 @@ export default function BiomechanicalAgentPanel({
             : "total_external";
     onApplyToExercise({
       ...marking,
-      rationale: result.rationale,
+      rationale: liveAccent ?? result.rationale,
       unilateral: result.descriptor.profile.laterality === "unilateral",
       equipment,
       loadMode,
@@ -288,7 +306,7 @@ export default function BiomechanicalAgentPanel({
           <div className="bma-result-head">
             <div>
               <strong>{result.displayName}</strong>
-              <p className="bma-rationale">{result.rationale}</p>
+              <p className="bma-rationale">{liveAccent ?? result.rationale}</p>
             </div>
             {result.verification.passed ? <div className="bma-badges">
               <span className="bma-meta-pill">
@@ -314,6 +332,11 @@ export default function BiomechanicalAgentPanel({
             </p>
           ) : null}
 
+          {result.verification.passed && lower && <p className="tiny">
+            Оценка длины мышцы не показывает, где сопротивление максимально.
+            {result.descriptor.profile.implement === "machine" && " Для этого нужна кривая конкретного тренажёра."}
+          </p>}
+
           {/* 1-tap уточняющие вопросы (Active Clarification) */}
           {result.clarifyingQuestions.length > 0 ? (
             <div className="bma-clarify-box">
@@ -338,14 +361,14 @@ export default function BiomechanicalAgentPanel({
           ) : null}
 
           {/* Живой пересчёт техники ExecutionProfile (<0.1 мс оффлайн) */}
-          {result.verification.passed && (isPress || isRow || isLegPressOrSquat) ? (
+          {result.verification.passed && (isPress || isRow || lowerControls.length > 0) ? (
             <div className="bma-live-exec">
               <span className="bma-live-label">
                 <SlidersHorizontal size={13} aria-hidden="true" />
                 Подкрутить технику подхода (живой пересчёт):
               </span>
               <div className="bma-clarify-chips">
-                {isPress ? (
+                {isPress && armId !== "close-grip-bench" ? (
                   <>
                     {[
                       { label: "0° горизонт", angle: 0 },
@@ -381,25 +404,28 @@ export default function BiomechanicalAgentPanel({
                     </button>
                   </>
                 ) : null}
-                {isLegPressOrSquat ? (
-                  <>
-                    <button
-                      type="button"
-                      className={`bma-exec-chip${result.descriptor.geometry.stanceFootHeight === "low" ? " is-active" : ""}`}
-                      onClick={() => applyLiveExecution({ stance: "low narrow" })}
-                    >
-                      Стопы низко (квадрицепс)
-                    </button>
-                    <button
-                      type="button"
-                      className={`bma-exec-chip${result.descriptor.geometry.stanceFootHeight === "high" ? " is-active" : ""}`}
-                      onClick={() => applyLiveExecution({ stance: "high wide" })}
-                    >
-                      Стопы высоко и широко (ягодицы)
-                    </button>
-                  </>
-                ) : null}
+                {lowerControls.filter(field => field !== "footHeight" || !result.clarifyingQuestions.some(q => q.param === "stanceFootHeight")).map(field => (
+                  <div key={field} role="group" aria-label={lowerFields[field]}>
+                    <span className="bma-live-label">{lowerFields[field]}</span>
+                    <div className="bma-clarify-chips">
+                      {Object.entries(lowerLabels[field]).map(([value, label]) => {
+                        const active = (field === "footHeight" ? result.descriptor.geometry.stanceFootHeight : execOverride[field]) === value;
+                        return <button key={value} type="button" aria-pressed={active}
+                          className={`bma-exec-chip${active ? " is-active" : ""}`}
+                          onClick={() => applyLiveExecution({ [field]: value })}>{label}</button>;
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
+              {armGuide && armId && armKind && <>
+                <UpperTechniqueFields exerciseId={armId} kind={armKind} value={execOverride} live onEdit={applyLiveExecution} />
+                {armGuide.personal && <p className="tiny" aria-live="polite"><b>По твоим замерам:</b> {armGuide.personal.cue} {armGuide.personal.explanation}</p>}
+                <ArmDiagram model={armGuide.model} />
+                <p className="tiny" aria-live="polite">{armGuide.accent} {armGuide.path}</p>
+              </>}
+              {freeTorso && <TorsoAngle value={execOverride.torsoAngle} onChange={torsoAngle => applyLiveExecution({ torsoAngle })} />}
+              {personal && <p className="tiny" aria-live="polite"><b>По твоим замерам:</b> {personal.cue} {personal.explanation}</p>}
             </div>
           ) : null}
 

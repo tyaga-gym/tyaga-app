@@ -198,7 +198,7 @@ export default function HypertrophyAuditCard({
                 {report.unratedStretchSets < report.workingSets && <div className="ha-bar" aria-hidden="true">
                   <span style={{ width: `${Math.min(100, report.stretchStimulusShare)}%` }} />
                 </div>}
-                <small>По отмеченной части движения или профилю упражнения. Длина мышцы не измеряется.
+                <small>По амплитуде, технике или профилю упражнения. Это оценка работы на большой длине мышцы, а не место пика сопротивления.
                   {report.unratedStretchSets > 0 && ` Без оценки: ${fmt(report.unratedStretchSets)} из ${fmt(report.workingSets)}.`}
                 </small>
               </div>

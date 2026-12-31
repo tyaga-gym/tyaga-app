@@ -1,0 +1,88 @@
+@layer screens {
+  .resistance-details {
+    min-width: 0;
+    margin-block: .6rem;
+    border-block: 1px solid var(--line);
+    overflow-wrap: anywhere;
+    font-size: .9rem;
+    line-height: 1.45;
+  }
+  .resistance-details summary {
+    list-style: none;
+    position: relative;
+    display: grid;
+    align-content: center;
+    min-height: 44px;
+    padding: .5rem 1.55rem .5rem 0;
+    font-weight: 650;
+    color: var(--accent);
+    cursor: pointer;
+  }
+  .resistance-details summary::-webkit-details-marker { display: none; }
+  .resistance-details summary > svg { position: absolute; right: 0; top: calc(50% - 9px); }
+  .resistance-details :is(details[open]) > summary > svg,
+  .resistance-details[open] > summary > svg { transform: rotate(180deg); }
+  .resistance-panel, .resistance-panel > section, .resistance-plot, .resistance-reading, .resistance-inputs {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem;
+  }
+  .resistance-panel { padding: .25rem 0 1rem; }
+  .resistance-panel > section { gap: .35rem; }
+  .resistance-details .resistance-panel p, .resistance-details .resistance-panel small {
+    margin: 0;
+    font-size: .83rem;
+    color: var(--text-soft);
+    line-height: 1.48;
+  }
+  .resistance-panel > label, .resistance-scenario label {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .25rem;
+    font-size: .84rem;
+  }
+  .resistance-panel select, .resistance-inputs input {
+    min-height: 44px;
+    font-size: 1rem;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+  .resistance-scenario { border-top: 1px solid var(--line); padding-top: .8rem; }
+  .resistance-fields { min-width: 0; }
+  .resistance-fields > .button.secondary {
+    min-height: 44px;
+    height: auto;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+  .resistance-inputs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); margin-block: .75rem; align-items: end; }
+  .resistance-inputs input[aria-invalid=true] { border-color: var(--danger); }
+  .resistance-details .resistance-inputs small { font-size: .74rem; color: var(--muted); }
+  .resistance-panel .resistance-source { display: block; font-size: .79rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .resistance-panel .resistance-limit, .resistance-panel .resistance-example { border-inline-start: 3px solid var(--accent-line); padding-inline-start: .7rem; }
+  .resistance-plot { border-radius: var(--r-btn); padding: clamp(8px,2vw,16px); background: var(--surface-2); }
+  .resistance-chart-heading, .resistance-tabs { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
+  .resistance-tabs { flex: 1 1 100%; }
+  .resistance-tabs > button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-btn);
+    color: var(--text-soft);
+    font-size: .85rem;
+    padding: .45rem .6rem;
+  }
+  .resistance-tabs button[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); font-weight: 700; }
+  .resistance-reading { gap: .2rem; font-size: .83rem; font-variant-numeric: tabular-nums; }
+  .resistance-reading span { color: var(--text-soft); }
+  .resistance-method p + p { padding-top: .6rem; }
+}

@@ -6,6 +6,12 @@ import { TrainingProgram, DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgr
 import { PickerAdditions } from "@tyaga-app/core/domain/PickerAdditions";
 import { PlanLine } from "@tyaga-app/core/domain/PlanLine";
 import { TrainingCalendar, type ScheduledTraining } from "@tyaga-app/core/domain/TrainingCalendar";
+import { lowerBodyGuide, techniqueKind, withTechniqueProfile } from "@tyaga-app/core/domain/SetTechnique";
+import { LowerTechniqueFields } from "./LowerTechniqueFields";
+import { UpperTechniqueFields } from "./UpperTechniqueFields";
+import { upperBodyGuide } from "@tyaga-app/core/domain/ArmGuide";
+import { ArmDiagram } from "./ArmDiagram";
+import { useBiomechanicsProfile } from "../lib/useBiomechanicsProfile";
 import WorkoutPreviewCard from "./WorkoutPreviewCard";
 import {
   localDate,
@@ -17,8 +23,11 @@ import {
   fmt,
 } from "@tyaga-app/core/lib/model";
 import ExerciseInfo from "./ExerciseInfo";
+import { ResistanceDetails } from "./ResistanceDetails";
 import ExerciseSwapModal from "./ExerciseSwapModal";
-import type { Exercise, Muscle, Routine, Workout } from "@tyaga-app/core/lib/types";
+import { ExerciseSwap } from "@tyaga-app/core/domain/ExerciseSwap";
+import type { Exercise, Muscle, Routine, Settings, Workout } from "@tyaga-app/core/lib/types";
+import { useStorageRevision } from "../lib/useNow";
 import { ApiError } from "../services/ApiClient";
 import Modal from "./Modal";
 import Select from "./Select";
@@ -31,6 +40,7 @@ import { inferEnergyAndBodyweight } from "@tyaga-app/core/domain/SmartCoach";
 import { useLaidCycleActions } from "../features/programs/useLaidCycleActions";
 import ProgramsHeroDeck from "../features/programs/ProgramsHeroDeck";
 import SplitAuditPanel from "../features/programs/SplitAuditPanel";
+import ProgramReviewDetails from "../features/programs/ProgramReviewDetails";
 import TemplateGallery from "../features/programs/TemplateGallery";
 import RoutineEditorTelemetry from "../features/programs/RoutineEditorTelemetry";
 import {
@@ -53,7 +63,10 @@ type Props = {
   workouts: Workout[];
   timeZone: string;
   accountId?: string;
+  demo?: boolean;
   minorMode?: boolean;
+  volumeReferences?: Settings["volumeReferences"];
+  bodyMassKg?: number | null;
   v2BodyMassAt?: (dateIso: string) => number | undefined;
   personal: Exercise[];
   favorites: string[];
@@ -74,6 +87,7 @@ type Props = {
 const laidCopyNotice = (week: number) => "Копия сохранена. Веса из недели " + week + ", без периодизации.";
 
 export default function ProgramsScreen(props: Props) {
+  const biomechanics = useBiomechanicsProfile(props.accountId);
   const [editor, setEditor] = useState<Routine | null>(props.initial ?? null);
   const [editorDate, setEditorDate] = useState<string | null>(null);
   const reduceMotion = useReducedMotion();
@@ -125,7 +139,8 @@ export default function ProgramsScreen(props: Props) {
   const baseline = useRef<string | null>(null);
   const editing = !!editor;
   useEffect(() => {
-    baseline.current = editing ? JSON.stringify(editorRef.current) : null;
+    // Для примерки из разбора базой остаётся сохранённая программа, не изменённый черновик.
+    baseline.current = editing ? (baseline.current ?? JSON.stringify(editorRef.current)) : null;
     if (!editing) setAskClose(false);
   }, [editing]);
   const [askClose, setAskClose] = useState(false);
@@ -309,10 +324,11 @@ export default function ProgramsScreen(props: Props) {
     focusCalendarAfterSave.current = true;
     setAdjustment(null);
   }
-  const liveEnergyStatus: EnergyStatus = useMemo(
-    () => inferEnergyAndBodyweight(props.accountId, today, props.timeZone).energyStatus,
-    [props.accountId, props.timeZone, today],
-  );
+  const nutritionRevision = useStorageRevision(["tyaga:nutrition-change", "storage"]);
+  const liveEnergyStatus: EnergyStatus = useMemo(() => {
+    void nutritionRevision;
+    return inferEnergyAndBodyweight(props.accountId, today, props.timeZone).energyStatus;
+  }, [props.accountId, props.timeZone, today, nutritionRevision]);
 
   async function deleteRoutinesBatch(routinesToDelete: Routine[]) {
     if (props.onDeleteMany) {
@@ -529,6 +545,17 @@ export default function ProgramsScreen(props: Props) {
           onStart={props.onStart}
           onOpenWorkout={props.onOpenWorkout}
         />
+      )}
+      {props.routines.length > 0 && props.accountId && (
+        <ProgramReviewDetails key={props.accountId} accountId={props.accountId} routines={props.routines}
+          workouts={props.workouts} timeZone={props.timeZone} deload={props.deload}
+          volumeReferences={props.volumeReferences} bodyMassKg={props.bodyMassKg}
+          energyStatus={liveEnergyStatus} readOnly={props.minorMode} demo={props.demo}
+          onDraft={(original, draft) => {
+            if (editor || busy) return;
+            baseline.current = JSON.stringify(original);
+            open(draft);
+          }} />
       )}
       {props.routines.length > 0 && (
         <SplitAuditPanel
@@ -1074,7 +1101,7 @@ export default function ProgramsScreen(props: Props) {
                   ))}
                 </div>
               </div>}
-              <div className="form-grid">
+              <div className="form-grid routine-rules">
                 <label>
                   Отдых, секунды
                   <ClearableNumberInput
@@ -1179,13 +1206,15 @@ export default function ProgramsScreen(props: Props) {
               <RoutineEditorTelemetry routine={editor} workouts={props.workouts} />
               <div className="routine-editor-exercises">
                 <p className="tiny">
-                  У каждого упражнения может быть свой диапазон повторений.
-                  Пустые поля «Повторы от» и «Повторы до» означают общий
-                  диапазон программы.
+                  Свой диапазон повторов — в «Ещё». Пустые поля оставляют диапазон программы.
                 </p>
                 {editor.exercises.map((entry, index) => {
                   const exercise = exerciseForEntry(entry)!,
                     spec = exercise.recording;
+                  const technique = techniqueKind(exercise);
+                  const upper = technique === "press" || technique === "row" || technique === "bentRow";
+                  const armGuide = upper ? upperBodyGuide(entry.exerciseId, entry.execution, biomechanics) : undefined;
+                  const guide = armGuide ?? lowerBodyGuide(exercise, entry.execution, biomechanics.measurements);
                   return (
                     <article
                       className="routine-editor-exercise"
@@ -1394,6 +1423,23 @@ export default function ProgramsScreen(props: Props) {
                             />
                           </label>
                         </div>
+                        {guide && <details className="routine-technique-options">
+                          <summary>Техника по умолчанию</summary>
+                          <div className="routine-technique" role="group" aria-label={`Техника: ${entryName(entry)}`}>
+                            {technique && technique !== "legCurl" && <>
+                              {upper ? <UpperTechniqueFields exerciseId={entry.exerciseId} kind={technique} value={entry.execution}
+                                onEdit={patch => updateExercise(index, { execution: withTechniqueProfile(entry.execution, patch) })} />
+                                : <LowerTechniqueFields exerciseId={entry.exerciseId} kind={technique} value={entry.execution}
+                                  onEdit={patch => updateExercise(index, { execution: withTechniqueProfile(entry.execution, patch) })} />}
+                              <p className="tiny">В тренировке можно уточнить каждый подход отдельно.</p>
+                            </>}
+                            {guide.personal && <p className="tiny" aria-live="polite"><b>По твоим замерам:</b> {guide.personal.cue} {guide.personal.explanation}</p>}
+                            {armGuide && <ArmDiagram model={armGuide.model} />}
+                            <p className="tiny" aria-live="polite">{guide.accent} {armGuide?.path} {guide.length}</p>
+                          </div>
+                        </details>}
+                        <ResistanceDetails key={props.accountId} measurements={biomechanics.measurements}
+                          items={[{ exercise, key: exercise.id, execution: entry.execution, weight: entry.sets.find(set => !set.warmup && !set.droppedBy)?.weight }]} />
                         {["machine_stack", "assisted_bodyweight"].includes(
                           spec.loadMode,
                         ) ? (
@@ -1491,6 +1537,12 @@ export default function ProgramsScreen(props: Props) {
       {editor && swapIndex !== null && editor.exercises[swapIndex] && exerciseForEntry(editor.exercises[swapIndex]) ? (
         <ExerciseSwapModal
           currentExercise={exerciseForEntry(editor.exercises[swapIndex])!}
+          fit={props.accountId ? {
+            accountId: props.accountId, mode: "program", entry: editor.exercises[swapIndex],
+            locked: laidLift === editor.exercises[swapIndex].exerciseId
+              ? "Только сравнение. Для основного упражнения Лейда используй «Замены» на карточке цикла: результат может затронуть другие дни."
+              : undefined,
+          } : undefined}
           workouts={props.workouts}
           today={today}
           personal={props.personal}
@@ -1507,13 +1559,7 @@ export default function ProgramsScreen(props: Props) {
             const fresh = makeExerciseEntry(nextEx.id);
             const nextEntry = {
               ...fresh,
-              sets: target.sets.map((s) => ({
-                ...s,
-                id: crypto.randomUUID(),
-                weight: 0,
-                done: false,
-                ...(isDuration ? { reps: 0, durationSeconds: s.durationSeconds ?? 45 } : {}),
-              })),
+              sets: ExerciseSwap.routineSets(target.sets, nextEx),
               ...(isDuration ? {} : { repMin: target.repMin, repMax: target.repMax }),
             };
             const nextExercises = editor.exercises.map((e, i) => (i === swapIndex ? nextEntry : e));
@@ -1566,8 +1612,12 @@ export default function ProgramsScreen(props: Props) {
         </Modal>
       ) : null}
       {info && editor ? (
-        <Modal title={info.name} onClose={() => setInfo(null)}>
+        <Modal key={info.id} title={info.name} onClose={() => setInfo(null)}>
           <ExerciseInfo
+            accountId={props.accountId}
+            excludeIds={editor.exercises.map(entry => entry.exerciseId)}
+            onExplore={setInfo}
+            addLabel="Добавить в программу"
             exercise={info}
             disabled={
               editor.exercises.some((e) => e.exerciseId === info.id) ||

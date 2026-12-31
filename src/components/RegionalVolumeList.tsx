@@ -27,7 +27,9 @@ function RegionRow({ row, maximum }: { row: RegionVolume; maximum: number }) {
         {sources.map(item => (
           <div className="ha-source" key={JSON.stringify([item.exerciseId, item.grip, item.technique])}>
             <span>{exerciseById(item.exerciseId)?.name ?? item.exerciseId}
-              {item.grip ? <small>{item.grip}</small> : item.technique && <small>{techniqueNote(item.technique)}</small>}
+              {item.grip && <small>{item.grip}</small>}
+              {item.technique && (!item.grip || item.technique.gripWidthCm != null || item.technique.elbowFlexionDeg != null) &&
+                <small>{techniqueNote(item.grip ? { ...item.technique, elbowPath: undefined } : item.technique)}</small>}
             </span>
             <b>{fmt(item.sets)} × {fmt(item.weight)} = {fmt(item.sets * item.weight)}</b>
           </div>
@@ -66,7 +68,7 @@ export default function RegionalVolumeList({ report }: { report: HypertrophyAudi
           <button type="button" className="ha-expand" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
             {expanded ? "Свернуть список" : `Все зоны (${regions.length})`}
           </button>
-          {expanded && <p>Ориентиры заданы для {AUDITED_REGIONS.length} зон. Передняя дельта, пресс и разгибатели спины показаны отдельно от оценки покрытия. Ноль означает, что в выбранном периоде нет подходов с такой разметкой.</p>}
+          {expanded && <p>Ориентиры заданы для {AUDITED_REGIONS.length} зон. Большая приводящая, передняя дельта, пресс и разгибатели спины показаны отдельно от оценки покрытия. Ноль означает, что в выбранном периоде нет подходов с такой разметкой.</p>}
         </>
       )}
     </div>

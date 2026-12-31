@@ -1,0 +1,21 @@
+@layer components {
+  .arm-diagram {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .45rem;
+    padding: .8rem;
+    margin: .6rem 0;
+    border: 1px solid var(--line);
+    border-radius: .9rem;
+    color: var(--text-soft);
+    font-size: .82rem;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .arm-diagram figcaption { font-weight: 650; color: var(--text); }
+  .arm-diagram svg { width: 100%; max-width: 20rem; height: auto; justify-self: center; }
+  .arm-diagram dl { margin: 0; display: grid; gap: .35rem; }
+  .arm-diagram dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem .5rem; }
+  .arm-diagram dl dd { margin: 0; font-weight: 650; }
+  .arm-diagram dl > div:first-child dd { color: var(--accent); }
+}

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { m, useReducedMotion } from "motion/react";
 import { SmartCoach } from "@tyaga-app/core/domain/SmartCoach";
+import { useCoachMemory } from "../hooks/useCoachMemory";
 import { useSeriesGoals } from "../hooks/useSeriesGoals";
 import { StrengthTotal } from "@tyaga-app/core/domain/StrengthTotal";
 import { PersonalRecordsCalculator } from "@tyaga-app/core/domain/PersonalRecords";
@@ -210,6 +211,8 @@ export default function TodayDashboard({
     [workouts, timeZone, effectiveNow],
   );
   const seriesGoals = useSeriesGoals(demo ? undefined : accountId);
+  const { lesson } = useCoachMemory(!demo && showInsights && showStats ? accountId : undefined,
+    { workouts, routines, timeZone, nowMs: effectiveNow.getTime() });
   const coach = useMemo(() => {
     if (!showInsights || !showStats) return null;
     void storeRev;
@@ -221,9 +224,9 @@ export default function TodayDashboard({
       readinessNow,
       accountId,
       deload,
-      { seriesGoals, currentBodyweightKg: bodyMassKg && bodyMassKg > 0 ? bodyMassKg : undefined, volumeReferences },
+      { lesson, seriesGoals, currentBodyweightKg: bodyMassKg && bodyMassKg > 0 ? bodyMassKg : undefined, volumeReferences },
     );
-  }, [workouts, routines, todayKey, timeZone, readinessNow, accountId, deload, bodyMassKg, volumeReferences, seriesGoals, storeRev, showInsights, showStats]);
+  }, [workouts, routines, todayKey, timeZone, readinessNow, accountId, deload, bodyMassKg, volumeReferences, seriesGoals, storeRev, showInsights, showStats, lesson]);
   const athleteState = useUnifiedAthleteState({
     workouts,
     routines,

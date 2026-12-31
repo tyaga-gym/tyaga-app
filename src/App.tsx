@@ -43,7 +43,9 @@ import { useBodyweight } from "./state/bodyweightStore";
 import { useLiveRoom } from "./lib/liveRoomContext";
 import { useLiveBroadcast } from "./lib/useLiveBroadcast";
 import { useDraftTabs } from "./lib/useDraftTabs";
-import { useLiveClock } from "./lib/useNow";
+import { useLiveClock, useStorageRevision } from "./lib/useNow";
+import { coachMemory, trialPrefill } from "@tyaga-app/core/domain/CoachMemory";
+import { readTrials, trialEvent } from "./lib/coachTrialStore";
 import { usePowerSaver } from "./device/powerSaver";
 import { useAndroidWidget } from "./hooks/useAndroidWidget";
 import { useHistoryNavigation } from "./hooks/useHistoryNavigation";
@@ -77,6 +79,7 @@ import { friendsApi } from "./services/FriendsApi";
 import { BodyMass } from "@tyaga-app/core/domain/BodyMass";
 import { BackdatedWorkout } from "@tyaga-app/core/domain/BackdatedWorkout";
 import { DeloadEngine } from "@tyaga-app/core/domain/DeloadEngine";
+import { ExerciseSwap } from "@tyaga-app/core/domain/ExerciseSwap";
 import { DeloadHint } from "@tyaga-app/core/domain/DeloadHint";
 import { DeloadPlan, type DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
 import { ImportUndo, type ImportRecord } from "@tyaga-app/core/domain/ImportUndo";
@@ -620,11 +623,17 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
     })();
   }, [workouts, product.routines, loading, demo, offlineData, today, settings.minorMode, account.id, timeZone, deload, draft?.workout.routineId]);
 
+  const trialRevision = useStorageRevision([trialEvent, "storage"]);
   const programWorkout = useCallback(
     (routine: Routine, slot?: ScheduledTraining) => {
+      void trialRevision;
       const program = new TrainingProgram(routine);
       const date = slot?.date ?? today;
       const phaseDate = slot?.originalDate ?? date;
+      const trials = demo || settings.minorMode || date !== today || deload ? [] : readTrials(account.id).trials;
+      const trial = trials.some(t => t.routine === routine.id && (t.first.date === date || t.check.date === date))
+        ? trialPrefill(coachMemory({ routines: product.routines, workouts, timeZone, nowMs: Date.now() }, trials), routine.id, date, phaseDate)
+        : undefined;
       const base = deload ? DeloadEngine.regular(workouts) : workouts;
       const laidCycle = LaidDupPlan.cycleOf(product.routines, routine);
       const laidPlan = LaidDupPlan.planFor(routine, phaseDate, {
@@ -635,6 +644,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
       });
       return DeloadPlan.workout(
         program.start(base, timeZone, date, slot?.originalDate, {
+          trial,
           cycle: laidCycle,
           accountId: account.id,
           manualDeload: !!deload && deload.until >= date,
@@ -644,7 +654,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
         program.isDeload(workouts, phaseDate) || !!laidPlan?.isDeload,
       );
     },
-    [deload, workouts, product.routines, timeZone, today, account.id, weights],
+    [deload, workouts, product.routines, timeZone, today, account.id, weights, demo, settings.minorMode, trialRevision],
   );
   const todaySlots = useMemo(
     () => TrainingCalendar.onDate(product.routines, today),
@@ -1916,7 +1926,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                                 e.exerciseId === oldExerciseId
                                   ? {
                                       ...makeExerciseEntry(newExercise.id),
-                                      sets: e.sets.map((s) => ({ ...s, id: crypto.randomUUID(), weight: 0, done: false })),
+                                      sets: ExerciseSwap.routineSets(e.sets, newExercise),
                                       repMin: e.repMin,
                                       repMax: e.repMax,
                                     }
@@ -2067,11 +2077,14 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                   <>
                     <Suspense fallback={<p role="status">Открываем программы…</p>}>
                       <ProgramsScreen
+                        demo={demo}
                         routines={product.routines}
                         workouts={workouts}
                         timeZone={settings.timeZone ?? browserTimeZone()}
                         accountId={account.id}
                         minorMode={settings.minorMode}
+                        volumeReferences={settings.volumeReferences}
+                        bodyMassKg={weights.massAt(today, account.bodyMassKg)}
                         v2BodyMassAt={(dateIso) => weights.massAt(dateIso, null, 30) ?? undefined}
                         personal={product.customExercises}
                         favorites={product.favorites}

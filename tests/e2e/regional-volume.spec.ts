@@ -38,8 +38,9 @@ for (const width of [320, 390]) {
     await expect(card.locator(".ha-volumes")).toHaveCount(1);
     await expect(card).toContainText("Учтено 89 из 89 рабочих подходов");
     await expect(card.locator(".ha-omitted")).toHaveCount(0);
-    await card.getByRole("button", { name: "Все зоны (21)" }).click();
-    await expect(card.locator(".ha-region")).toHaveCount(21);
+    await card.getByRole("button", { name: "Все зоны (22)" }).click();
+    await expect(card.locator(".ha-region")).toHaveCount(22);
+    await expect(card.locator(".ha-region").filter({ hasText: "Большая приводящая" })).toHaveCount(1);
     await expect(lats).toHaveJSProperty("open", false);
     await lats.locator("summary").click();
     await expect(lats.getByText(ROW_GRIPS.close)).toBeVisible();

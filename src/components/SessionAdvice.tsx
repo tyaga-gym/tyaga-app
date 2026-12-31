@@ -8,6 +8,7 @@ import type { DeloadPlanRecord } from "@tyaga-app/core/domain/DeloadPlan";
 import type { SeriesGoal } from "@tyaga-app/core/domain/SeriesGoals";
 import type { SessionBaseline } from "@tyaga-app/core/domain/SessionComparison";
 import { localDate, recordingLabel, type Routine, type Workout } from "@tyaga-app/core/lib/model";
+import { useCoachMemory } from "../hooks/useCoachMemory";
 import { useLiveClock, useStorageRevision } from "../lib/useNow";
 
 export type SessionOptions = { routines: Routine[]; deload?: DeloadPlanRecord | null; bodyMassKg: number | null };
@@ -34,6 +35,8 @@ export default function SessionAdvice(props: Props) {
 
 function CurrentAdvice({ config, history, rows, goals, timeZone, accountId, today }: Props & { today: string }) {
   const { routines, deload, bodyMassKg } = config;
+  const now = useLiveClock();
+  const { lesson } = useCoachMemory(accountId, { workouts: history, routines, timeZone, nowMs: now.getTime() });
   const revision = useStorageRevision(["tyaga:biomechanics-profile-change", "tyaga:joint-pain-change", "tyaga:nutrition-change",
     "tyaga:avoid-exercises-change", "tyaga:gym-inventory-change", "tyaga:feel", "storage"]);
   const { coach, gym } = useMemo(() => {
@@ -51,7 +54,7 @@ function CurrentAdvice({ config, history, rows, goals, timeZone, accountId, toda
     const { entry, spec } = series;
     if (coach.painExerciseIds.has(entry.exerciseId)) return "Есть отметка боли. Повышение нагрузки не предлагаем.";
     const goal = goals.find(g => g.context === series.context);
-    const { step, last, plan } = seriesGuidance(series, { today, inventory, routines, pause, goal });
+    const { step, last, plan } = seriesGuidance(series, { today, inventory, routines, pause, goal, lesson });
     if (step.kind === "hold") return step.reason;
     const mark = (kg: number) => spec.loadMode === "bodyweight" ? "Свой вес" :
       `${kg.toLocaleString("ru-RU", { maximumFractionDigits: 3 })} ${recordingLabel(entry)}`;
