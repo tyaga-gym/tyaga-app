@@ -3,7 +3,6 @@ import { AnimatePresence, LayoutGroup, m } from "motion/react";
 import {
   Check,
   ChevronRight,
-  Pill,
   LayoutGrid,
   RotateCcw,
   Moon,
@@ -168,15 +167,6 @@ export function AppSidebar({
           >
             <Sparkles size={20} aria-hidden="true" />
             <span>ИИ-коуч</span>
-          </button>
-          <button
-            type="button"
-            className={`nav-item ${view === "supplements" ? "active" : ""}`}
-            aria-current={view === "supplements" ? "page" : undefined}
-            onClick={() => onNavigate("supplements")}
-          >
-            <Pill size={20} aria-hidden="true" />
-            <span>Добавки</span>
           </button>
           <button type="button" className="nav-item" onClick={onOpenTools}>
             <LayoutGrid size={20} aria-hidden="true" />

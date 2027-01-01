@@ -115,7 +115,6 @@ import {
   NutritionScreen,
   ProgramsScreen,
   ProgressScreen,
-  SupplementsScreen,
   WorkoutView,
 } from "./components/chunks";
 import type { ProgressTab } from "./features/progress/ProgressScreen";
@@ -206,15 +205,6 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
     GymInventoryStore.setActiveAccount(account.id);
     setSupplements(SupplementsStore.load(account.id));
   }, [account.id]);
-  const updateSupplements = useCallback(
-    (next: SupplementsState) => {
-      setSupplements(next);
-      if (!SupplementsStore.save(account.id, next)) {
-        setNotice({ text: "Не удалось сохранить план добавок на этом устройстве", tone: "warn" });
-      }
-    },
-    [account.id],
-  );
 
   const [notice, setNotice] = useState<{ text: string; tone: "ok" | "warn" }>({
     text: "",
@@ -323,7 +313,6 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
   const [settingsDraft, setSettingsDraft] = useState<Settings>(DEFAULT_SETTINGS);
   const [exerciseDetail, setExerciseDetail] = useState<string | null>(null);
   const [aiCoachPrompt, setAiCoachPrompt] = useState<string | null>(null);
-  const [nutritionAutoPhoto, setNutritionAutoPhoto] = useState(false);
 
   const load = useCallback(
     async (signal?: AbortSignal, options?: { background?: boolean }) => {
@@ -1759,35 +1748,20 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                       onAthlete={demo ? undefined : openAthlete}
                       onOpenCoach={() => go("progress", "coach")}
                       onOpenAiCoach={() => go("ai_coach")}
-                      onOpenSupplements={() => go("supplements")}
-                      onOpenNutrition={(autoPhoto) => {
-                        setNutritionAutoPhoto(Boolean(autoPhoto));
-                        go("nutrition");
-                      }}
+                      onOpenNutrition={() => go("nutrition")}
                       onHistory={() => go("history")}
                       onQuickTool={(tool) => setModal(tool)}
                     />
                   </>
                 ) : null}
 
-                {view === "nutrition" ? (
+                {view === "nutrition" || view === "supplements" ? (
                   <Suspense fallback={<p role="status">Открываем питание…</p>}>
                     <NutritionScreen
                       accountId={account.id}
                       today={today}
-                      initialOpenPhoto={nutritionAutoPhoto}
-                      onConsumeInitialPhoto={() => setNutritionAutoPhoto(false)}
                       onOpenProgressAnalytics={() => go("progress", "bodyweight")}
-                    />
-                  </Suspense>
-                ) : null}
-
-                {view === "supplements" ? (
-                  <Suspense fallback={<p role="status">Открываем добавки…</p>}>
-                    <SupplementsScreen
-                      state={supplements}
-                      today={today}
-                      onChange={updateSupplements}
+                      onOpenAiCoach={() => go("ai_coach")}
                     />
                   </Suspense>
                 ) : null}

@@ -3188,4 +3188,978 @@
     text-align: center;
     box-shadow: var(--shadow-float);
   }
+
+  /* =========================================================================
+     Flagship v3 Upgrades: WorkoutDayCard, WeightTrendChart, BodyAssessmentCard,
+     Supplements Tab, AI Chat Tab, 5-Tab Bottom Bar & Web Analytics Polish
+     ========================================================================= */
+
+  .nut-ma-tabbar.is-five {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding-inline: 6px;
+  }
+
+  .nut-ma-tabbar.is-five .nut-ma-tab span {
+    font-size: 0.64rem;
+    white-space: nowrap;
+  }
+
+  .nut-ma-tab-icon {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .nut-ma-tab-dot {
+    position: absolute;
+    top: -1px;
+    right: -3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+
+  .nut-page-head-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .nut-web-tg-btn,
+  .nut-today-tg-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    border-radius: 999px;
+  }
+
+  .nut-today-card {
+    background:
+      radial-gradient(ellipse 80% 100% at 96% 0%, color-mix(in oklab, var(--accent) 10%, transparent), transparent 65%),
+      var(--surface);
+    box-shadow: var(--shadow-card);
+  }
+
+  .nut-today-context {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-soft);
+  }
+
+  .nut-today-context svg {
+    color: var(--accent);
+  }
+
+  .nut-today-actions {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .nut-feed-row-static {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 2px;
+  }
+
+  /* 1. Automatic Workout-to-Nutrition Bridge Card */
+  .nut-wk-card {
+    container-type: inline-size;
+    display: grid;
+    gap: 10px;
+    padding: 16px 18px;
+    border-radius: var(--r-panel, 22px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
+    min-width: 0;
+  }
+
+  .nut-wk-card.is-training {
+    background:
+      radial-gradient(ellipse 75% 110% at 96% 0%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 64%),
+      linear-gradient(140deg, var(--hero-surface) 0%, var(--surface) 100%);
+    border-color: color-mix(in oklab, var(--accent) 28%, var(--line));
+  }
+
+  .nut-wk-card.is-cancelled {
+    background:
+      radial-gradient(ellipse 70% 100% at 96% 0%, color-mix(in oklab, var(--nut-overrun-bar) 14%, transparent), transparent 65%),
+      var(--surface);
+    border-color: color-mix(in oklab, var(--nut-overrun-bar) 32%, var(--line));
+  }
+
+  .nut-wk-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .nut-wk-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .nut-wk-card.is-rest .nut-wk-badge,
+  .nut-wk-card.is-cancelled .nut-wk-badge {
+    color: var(--muted);
+  }
+
+  .nut-wk-delta {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    font-weight: 650;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--text-soft);
+  }
+
+  .nut-wk-delta.is-plus {
+    background: color-mix(in oklab, var(--accent) 13%, var(--surface));
+    border-color: color-mix(in oklab, var(--accent) 30%, var(--line));
+    color: var(--accent);
+  }
+
+  .nut-wk-delta.is-minus {
+    color: var(--nut-overrun-text);
+  }
+
+  .nut-wk-title {
+    margin: 0;
+    font-family: var(--font-display, "Lora Variable", Georgia, serif);
+    font-size: 1.12rem;
+    font-weight: 560;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    color: var(--text);
+  }
+
+  .nut-wk-tip {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.48;
+    color: var(--text-soft);
+    text-wrap: pretty;
+  }
+
+  .nut-wk-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 2px;
+  }
+
+  .nut-wk-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .nut-wk-btn.is-restore {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .nut-wk-rest-pick {
+    display: grid;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .nut-wk-pick-label {
+    font-size: 0.74rem;
+    color: var(--muted);
+    font-weight: 550;
+  }
+
+  /* 2. Editorial Interactive Weight & Huber-EWMA Trend Chart */
+  .nut-wt-wrap {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .nut-wt-inspector {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--line-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-wt-insp-main {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
+  }
+
+  .nut-wt-insp-date {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+
+  .nut-wt-insp-main strong {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .nut-wt-insp-tag {
+    font-size: 0.7rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .nut-wt-insp-sub {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.76rem;
+    color: var(--text-soft);
+  }
+
+  .nut-wt-insp-sub .is-up {
+    color: var(--accent);
+    font-weight: 650;
+  }
+
+  .nut-wt-insp-sub .is-down {
+    color: var(--success);
+    font-weight: 650;
+  }
+
+  .nut-wt-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+  }
+
+  .nut-wt-axis-text {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 10px;
+    fill: var(--muted);
+  }
+
+  .nut-wt-point {
+    cursor: pointer;
+  }
+
+  .nut-wt-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .nut-wt-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .nut-wt-leg-line {
+    display: inline-block;
+    width: 14px;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--accent);
+  }
+
+  .nut-wt-leg-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 99px;
+    border: 1.5px solid var(--muted);
+    background: var(--surface);
+  }
+
+  .nut-wt-empty,
+  .nut-wt-single {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 8px;
+    padding: 20px 14px;
+    border-radius: 16px;
+    background: var(--surface-2);
+    border: 1px dashed var(--line-strong);
+    color: var(--text-soft);
+    font-size: 0.82rem;
+  }
+
+  .nut-wt-empty p,
+  .nut-wt-single p {
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  .nut-wt-single-val {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-wt-single-val strong {
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* 3. Body Assessment & Visual 5-Goal Studio */
+  .nut-ba-shell {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .nut-ba-card {
+    container-type: inline-size;
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+    border-radius: var(--r-panel, 22px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-card);
+    min-width: 0;
+  }
+
+  .nut-ba-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .nut-ba-title {
+    margin: 0;
+    font-family: var(--font-display, "Lora Variable", Georgia, serif);
+    font-size: 1.18rem;
+    font-weight: 560;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    color: var(--text);
+  }
+
+  .nut-ba-sub {
+    margin: 3px 0 0;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+
+  .nut-ba-rec-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--accent) 12%, var(--surface));
+    border: 1px solid color-mix(in oklab, var(--accent) 32%, var(--line));
+    color: var(--accent);
+    font-size: 0.74rem;
+    font-weight: 650;
+  }
+
+  .nut-ba-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  @container (max-width: 340px) {
+    .nut-ba-metrics {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .nut-ba-metric {
+    display: grid;
+    gap: 3px;
+    padding: 11px 12px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--line-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-ba-metric span {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .nut-ba-metric strong {
+    font-size: 1.18rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.15;
+  }
+
+  .nut-ba-metric small {
+    font-size: 0.68rem;
+    color: var(--text-soft);
+    line-height: 1.25;
+  }
+
+  .nut-bmi-gauge {
+    display: grid;
+    gap: 5px;
+  }
+
+  .nut-bmi-track {
+    position: relative;
+    display: grid;
+    grid-template-columns: 14fr 36fr 28fr 22fr;
+    height: 8px;
+    border-radius: 999px;
+    overflow: visible;
+    gap: 2px;
+  }
+
+  .nut-bmi-seg {
+    height: 100%;
+    border-radius: 999px;
+  }
+
+  .nut-bmi-seg.seg-low { background: var(--nut-under-bar); opacity: 0.75; }
+  .nut-bmi-seg.seg-ok { background: var(--nut-fiber); opacity: 0.85; }
+  .nut-bmi-seg.seg-mid { background: var(--nut-carbs); opacity: 0.85; }
+  .nut-bmi-seg.seg-high { background: var(--nut-overrun-bar); opacity: 0.85; }
+
+  .nut-bmi-pin {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--text);
+    border: 2.5px solid var(--surface);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  }
+
+  .nut-bmi-ticks {
+    display: flex;
+    justify-content: space-between;
+    padding-inline: 11% 19%;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.68rem;
+    color: var(--muted);
+  }
+
+  .nut-ba-note {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.48;
+    color: var(--text-soft);
+    text-wrap: pretty;
+  }
+
+  .nut-ba-strength-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    font-size: 0.78rem;
+    color: var(--text);
+  }
+
+  .nut-ba-strength-strip svg {
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .nut-ba-advice {
+    padding: 11px 13px;
+    border-radius: 14px;
+    background: color-mix(in oklab, var(--accent) 8%, var(--surface-2));
+    border: 1px solid color-mix(in oklab, var(--accent) 22%, var(--line));
+    font-size: 0.8rem;
+    line-height: 1.48;
+    color: var(--text);
+  }
+
+  .nut-goal-studio {
+    display: grid;
+    gap: 9px;
+  }
+
+  .nut-gstudio-card {
+    position: relative;
+    display: grid;
+    gap: 6px;
+    padding: 13px 14px;
+    border-radius: 16px;
+    border: 2px solid transparent;
+    box-shadow: inset 0 0 0 1px var(--line);
+    background: var(--surface-2);
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .nut-gstudio-card.is-active {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-card);
+    background: color-mix(in oklab, var(--accent) 9%, var(--surface));
+  }
+
+  .nut-gstudio-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .nut-gstudio-name-wrap {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .nut-gstudio-name-wrap strong {
+    font-size: 0.94rem;
+    font-weight: 680;
+  }
+
+  .nut-gstudio-rec-tag {
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--accent) 16%, var(--surface));
+    color: var(--accent);
+  }
+
+  .nut-gstudio-kcal {
+    font-variant-numeric: tabular-nums;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .nut-gstudio-kcal small {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .nut-gstudio-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 10px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    color: var(--text-soft);
+  }
+
+  .nut-gstudio-desc {
+    margin: 0;
+    font-size: 0.76rem;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .nut-gstudio-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* Segmented sex toggle */
+  .nut-seg-control {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+
+  .nut-seg-btn {
+    min-height: 40px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-soft);
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .nut-seg-btn.is-active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* 4. Supplements Tab inside Calorie Tracker */
+  .nut-sup-shell {
+    display: grid;
+    gap: 12px;
+  }
+
+  .nut-sup-streak {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--accent) 14%, var(--surface));
+    color: var(--accent);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+
+  .nut-sup-week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    padding-top: 2px;
+  }
+
+  .nut-sup-day {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.68rem;
+    color: var(--muted);
+  }
+
+  .nut-sup-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    border: 1px solid var(--line);
+  }
+
+  .nut-sup-day.is-done .nut-sup-dot {
+    background: var(--success);
+    border-color: var(--success);
+  }
+
+  .nut-sup-day.is-part .nut-sup-dot {
+    background: var(--nut-overrun-bar);
+    border-color: var(--nut-overrun-bar);
+  }
+
+  .nut-sup-creatine-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: color-mix(in oklab, var(--stabilize) 10%, var(--surface-2));
+    border: 1px solid color-mix(in oklab, var(--stabilize) 28%, var(--line));
+    font-size: 0.76rem;
+    line-height: 1.42;
+    color: var(--text);
+  }
+
+  .nut-sup-creatine-note svg {
+    color: var(--stabilize);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .nut-sup-list,
+  .nut-sup-cat-list {
+    display: grid;
+    gap: 6px;
+  }
+
+  .nut-sup-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 2px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .nut-sup-row:last-child {
+    border-bottom: 0;
+  }
+
+  .nut-sup-check-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .nut-sup-box {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .nut-sup-box.is-checked {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .nut-sup-info {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .nut-sup-info strong {
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+
+  .nut-sup-row.is-taken .nut-sup-info strong {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+
+  .nut-sup-info small {
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+
+  .nut-sup-cat-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .nut-sup-cat-item:last-child {
+    border-bottom: 0;
+  }
+
+  .nut-sup-cat-copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .nut-sup-cat-copy strong {
+    font-size: 0.84rem;
+    color: var(--text);
+  }
+
+  .nut-sup-cat-copy span {
+    font-size: 0.73rem;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+
+  /* 5. AI Nutrition Assistant Chat Tab */
+  .nut-chat-shell {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .nut-chat-head {
+    padding: 14px 16px;
+    border-radius: var(--r-panel, 22px);
+    background:
+      radial-gradient(ellipse 75% 110% at 96% 0%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 65%),
+      var(--hero-surface);
+    border: 1px solid color-mix(in oklab, var(--accent) 20%, var(--line));
+    box-shadow: var(--shadow-card);
+  }
+
+  .nut-chat-title {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .nut-chat-title svg {
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: 3px;
+  }
+
+  .nut-chat-title h2 {
+    margin: 0;
+    font-family: var(--font-display, "Lora Variable", Georgia, serif);
+    font-size: 1.1rem;
+    font-weight: 560;
+  }
+
+  .nut-chat-title span {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .nut-chat-prompts {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .nut-chat-prompts .nut-chip {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .nut-chat-feed {
+    display: grid;
+    gap: 10px;
+    min-height: 220px;
+    max-height: 48dvh;
+    overflow-y: auto;
+    padding: 2px 0 8px;
+  }
+
+  .nut-chat-bubble {
+    max-width: 88%;
+    padding: 11px 14px;
+    border-radius: 18px;
+    font-size: 0.85rem;
+    line-height: 1.48;
+    display: grid;
+    gap: 8px;
+  }
+
+  .nut-chat-bubble p {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+
+  .nut-chat-bubble.is-assistant {
+    justify-self: start;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--text);
+    box-shadow: var(--shadow-card);
+    border-bottom-left-radius: 6px;
+  }
+
+  .nut-chat-bubble.is-user {
+    justify-self: end;
+    background-image: var(--accent-grad);
+    color: var(--on-accent);
+    box-shadow: var(--shadow-accent);
+    border-bottom-right-radius: 6px;
+  }
+
+  .nut-chat-bubble.is-thinking {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+  }
+
+  .nut-chat-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .nut-chat-action-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--success) 14%, var(--surface-2));
+    border: 1px solid color-mix(in oklab, var(--success) 32%, var(--line));
+    color: var(--success);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .nut-chat-composer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    box-shadow: var(--shadow-card);
+  }
+
+  .nut-chat-composer .nut-input {
+    border: 0;
+    background: transparent;
+    padding-inline: 10px;
+  }
+
+  .nut-chat-composer .nut-input:focus {
+    outline: none;
+  }
 }

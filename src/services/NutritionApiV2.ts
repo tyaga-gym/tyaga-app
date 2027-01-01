@@ -182,6 +182,41 @@ export const NutritionApiV2 = {
     );
   },
 
+  restoreDayTypeAuto(date: string, bearerToken?: string) {
+    return callJson<{ ok: true; logDate: string; restored: boolean }>(
+      "/api/v2/nutrition/day-type-override",
+      "POST",
+      { date, action: "restore" },
+      bearerToken,
+    );
+  },
+
+  saveSupplements(supplements: unknown, bearerToken?: string) {
+    return callJson<{ ok: true; supplements: unknown }>(
+      "/api/v2/nutrition/supplements",
+      "PUT",
+      { supplements },
+      bearerToken,
+    );
+  },
+
+  sendAiChat(
+    input: {
+      message: string;
+      history?: Array<{ role: "user" | "assistant"; text: string }>;
+      date?: string;
+    },
+    bearerToken?: string,
+  ) {
+    return callJson<{
+      ok: true;
+      replyRu: string;
+      executedActions: Array<{ kind: string; labelRu: string }>;
+      providerModel: string;
+      dashboard?: unknown;
+    }>("/api/v2/nutrition/ai-chat", "POST", input, bearerToken);
+  },
+
   updateProfile(patch: Record<string, unknown>, bearerToken?: string) {
     return callJson<{ ok: true; targetKcal: number; goalMode: string }>(
       "/api/v2/nutrition/profile",

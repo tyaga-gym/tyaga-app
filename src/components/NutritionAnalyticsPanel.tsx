@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, Sparkles, TrendingUp, X } from "lucide-react";
 import type { CrossDomainNutritionAnalytics } from "@tyaga-app/core/domain/NutritionAnalyticsEngine";
 import { NutritionApiV2 } from "../services/NutritionApiV2";
+import { WeightTrendChart } from "./nutrition/WeightTrendChart";
 
 interface NutritionAnalyticsPanelProps {
   onOpenAiCoach?: () => void;
@@ -63,11 +64,13 @@ export function NutritionAnalyticsPanel({ onOpenAiCoach }: NutritionAnalyticsPan
     );
   }
 
-  const wPoints = data.energyMetabolismSeries.filter((p) => p.metabolicTrendKg !== null);
-  const wVals = wPoints.flatMap((p) => [p.rawWeightKg ?? p.metabolicTrendKg!, p.metabolicTrendKg!]);
-  const wMin = wVals.length ? Math.min(...wVals) - 0.4 : 70;
-  const wMax = wVals.length ? Math.max(...wVals) + 0.4 : 85;
-  const wSpan = Math.max(0.6, wMax - wMin);
+  const weightSeries = data.energyMetabolismSeries
+    .filter((p) => p.metabolicTrendKg !== null)
+    .map((p) => ({
+      date: p.date,
+      rawKg: p.rawWeightKg ?? p.metabolicTrendKg!,
+      metabolicTrendKg: p.metabolicTrendKg!,
+    }));
 
   const kcalVals = data.energyMetabolismSeries.flatMap((p) => [
     p.tdeeKcal ?? 2200,
@@ -82,13 +85,7 @@ export function NutritionAnalyticsPanel({ onOpenAiCoach }: NutritionAnalyticsPan
   const pad = 16;
   const n = Math.max(1, data.energyMetabolismSeries.length - 1);
   const xFor = (idx: number) => pad + (idx / n) * (svgW - pad * 2);
-  const yWeight = (kg: number) => svgH - pad - ((kg - wMin) / wSpan) * (svgH - pad * 2);
   const yKcal = (kc: number) => svgH - pad - ((kc - kMin) / kSpan) * (svgH - pad * 2);
-
-  const trendPath = data.energyMetabolismSeries
-    .map((p, i) => (p.metabolicTrendKg !== null ? `${i === 0 || data.energyMetabolismSeries[i - 1].metabolicTrendKg === null ? "M" : "L"}${xFor(i).toFixed(1)},${yWeight(p.metabolicTrendKg).toFixed(1)}` : ""))
-    .filter(Boolean)
-    .join(" ");
 
   const tdeePath = data.energyMetabolismSeries
     .map((p, i) => (p.tdeeKcal !== null ? `${i === 0 ? "M" : "L"}${xFor(i).toFixed(1)},${yKcal(p.tdeeKcal).toFixed(1)}` : ""))
@@ -166,16 +163,7 @@ export function NutritionAnalyticsPanel({ onOpenAiCoach }: NutritionAnalyticsPan
             </strong>
           </div>
         </div>
-        <svg viewBox={`0 0 ${svgW} ${svgH}`} className="nut-an-svg" role="img" aria-label="Метаболический тренд веса">
-          {data.energyMetabolismSeries.map((p, i) =>
-            p.rawWeightKg !== null ? (
-              <circle key={p.date} cx={xFor(i)} cy={yWeight(p.rawWeightKg)} r={2.6} fill="var(--muted)" opacity={0.45} />
-            ) : null,
-          )}
-          {trendPath && (
-            <path d={trendPath} fill="none" stroke="var(--accent)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
-          )}
-        </svg>
+        <WeightTrendChart series={weightSeries} />
         <svg viewBox={`0 0 ${svgW} ${svgH}`} className="nut-an-svg" role="img" aria-label="TDEE и потребление калорий">
           {data.energyMetabolismSeries.map((p, i) =>
             p.intakeKcal !== null ? (

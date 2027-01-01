@@ -1,7 +1,6 @@
 import {
   Dumbbell,
   Flame,
-  Pill,
   Scale,
   Target,
   BatteryCharging,
@@ -37,7 +36,6 @@ const groups = [
     title: "Режим и восстановление",
     items: [
       { id: "bodyweight", name: "Вес тела и тренд", hint: "Замеры и синхронизация", icon: Scale },
-      { id: "supplements", name: "Добавки", hint: "График приёма и отметки", icon: Pill },
       {
         id: "deload",
         name: "Разгрузочная неделя",
@@ -89,7 +87,7 @@ export default function ToolsHub({ onChoose, onNavigate, onDeviceSettings }: {
       {groups.map((group) => (
         <section key={group.title}>
           <h3>{group.title}</h3>
-          {group.items.filter((item) => !showSections || item.id !== "supplements").map((item) => (
+          {group.items.map((item) => (
             <m.button
               key={item.id}
               className={`tool-${item.id}`}

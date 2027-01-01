@@ -94,6 +94,6 @@ test("APK: недоступное для записи упражнение WGER 
 
 test("APK: пять вкладок, «Ещё» содержит остальные разделы, в браузере добавлена вкладка «Питание»", () => {
   assert.deepEqual(deviceTabs.map((t) => t.label), ["Сегодня", "История", "Тренировка", "Прогресс", "Ещё"]);
-  assert.deepEqual(deviceSections.map((t) => t.id), ["nutrition", "programs", "library", "friends", "profile", "supplements"]);
+  assert.deepEqual(deviceSections.map((t) => t.id), ["nutrition", "programs", "library", "friends", "profile"]);
   assert.deepEqual(browserTabs.map((t) => t.id), ["overview", "nutrition", "history", "progress", "programs", "library", "friends"]);
 });

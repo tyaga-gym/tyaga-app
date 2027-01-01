@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, CircleUserRound, Dumbbell, History, House, LayoutGrid, Pill, Play, Users, Utensils } from "lucide-react";
+import { BarChart3, CalendarDays, CircleUserRound, Dumbbell, History, House, LayoutGrid, Play, Users, Utensils } from "lucide-react";
 
 export const deviceJournal = import.meta.env?.MODE === "device";
 
@@ -24,6 +24,5 @@ export const deviceSections = [
   library,
   friends,
   { id: "profile", label: "Мой профиль", icon: CircleUserRound },
-  { id: "supplements", label: "Добавки", icon: Pill },
 ] as const;
 export type DeviceSection = (typeof deviceSections)[number]["id"];

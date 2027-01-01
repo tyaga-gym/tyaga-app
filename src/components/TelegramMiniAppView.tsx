@@ -9,10 +9,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
-  Droplets,
   ExternalLink,
   Link2,
+  MessageSquareText,
   Moon,
+  Pill,
   Plus,
   RefreshCw,
   Scale,
@@ -33,6 +34,7 @@ import {
 } from "@tyaga-app/core/domain/NutritionVerifier";
 import type { DupDayType, GoalMode, NeatLevel } from "@tyaga-app/core/domain/AdaptiveNutritionEngine";
 import { DAY_TYPE_META } from "@tyaga-app/core/domain/NutritionAnalyticsEngine";
+import { SupplementsStore, type SupplementsState } from "@tyaga-app/core/domain/Supplements";
 import { addCalendarDays } from "@tyaga-app/core/lib/calendar";
 import {
   configureTelegramNativeChrome,
@@ -45,8 +47,13 @@ import {
 import { NutritionApiV2 } from "../services/NutritionApiV2";
 import { EditorialBudgetBar } from "./nutrition/EditorialBudgetBar";
 import { PhotoAnalysisSheet } from "./nutrition/PhotoAnalysisSheet";
+import { WorkoutDayCard } from "./nutrition/WorkoutDayCard";
+import { WeightTrendChart } from "./nutrition/WeightTrendChart";
+import { BodyAssessmentCard } from "./nutrition/BodyAssessmentCard";
+import { MiniAppSupplementsTab } from "./nutrition/MiniAppSupplementsTab";
+import { MiniAppAiChatTab } from "./nutrition/MiniAppAiChatTab";
 
-type MiniTab = "diary" | "search" | "stats" | "profile";
+type MiniTab = "diary" | "chat" | "weight" | "supplements" | "profile";
 
 const SLOT_LABELS: Readonly<Record<MealSlot, string>> = {
   breakfast: "Завтрак",
@@ -57,14 +64,6 @@ const SLOT_LABELS: Readonly<Record<MealSlot, string>> = {
   post_workout: "После тренировки",
   other: "Прочее",
 };
-
-const GOAL_CARDS: ReadonlyArray<{ id: GoalMode; label: string; hint: string }> = [
-  { id: "cut", label: "Сушка", hint: "−15% · высокий белок" },
-  { id: "mini_cut", label: "Мини-сушка", hint: "−20% · до 6 недель" },
-  { id: "maintenance", label: "Поддержание", hint: "Ровный баланс" },
-  { id: "recomp", label: "Рекомпозиция", hint: "Сила + состав тела" },
-  { id: "lean_bulk", label: "Набор массы", hint: "+10% · чистый набор" },
-];
 
 const NEAT_OPTIONS: ReadonlyArray<{ id: NeatLevel; label: string }> = [
   { id: "sedentary", label: "Сидячий (<5k шагов)" },
@@ -118,38 +117,6 @@ function accuracyDots(sourceType: FoodEntry["sourceType"], clarified?: boolean):
   return "●○○";
 }
 
-function WeightSparkline({
-  series,
-}: {
-  series: Array<{ date: string; rawKg: number; metabolicTrendKg: number }>;
-}) {
-  if (series.length < 2) {
-    return <p className="nut-ma-muted">Нужно минимум 2 взвешивания для графика тренда Huber-EWMA.</p>;
-  }
-  const w = 300;
-  const h = 92;
-  const pad = 10;
-  const vals = series.flatMap((p) => [p.rawKg, p.metabolicTrendKg]);
-  const minV = Math.min(...vals) - 0.3;
-  const maxV = Math.max(...vals) + 0.3;
-  const span = Math.max(0.5, maxV - minV);
-  const xFor = (i: number) => pad + (i / (series.length - 1)) * (w - pad * 2);
-  const yFor = (v: number) => h - pad - ((v - minV) / span) * (h - pad * 2);
-
-  const trendPath = series
-    .map((p, i) => `${i === 0 ? "M" : "L"}${xFor(i).toFixed(1)},${yFor(p.metabolicTrendKg).toFixed(1)}`)
-    .join(" ");
-
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="nut-ma-spark" role="img" aria-label="Тренд веса">
-      {series.map((p, i) => (
-        <circle key={p.date} cx={xFor(i)} cy={yFor(p.rawKg)} r={2.4} fill="var(--muted)" opacity={0.55} />
-      ))}
-      <path d={trendPath} fill="none" stroke="var(--accent)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
   const client = useMemo(() => new MiniAppClient(), []);
   const directPhotoRef = useRef<HTMLInputElement | null>(null);
@@ -162,7 +129,7 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
   const [loadingDash, setLoadingDash] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Diary quick log & 1-tap photo
+  // Diary quick log, 1-tap photo & collapsible catalog/barcode drawer
   const [quickText, setQuickText] = useState("");
   const [quickSlot, setQuickSlot] = useState<MealSlot>("lunch");
   const [busyAction, setBusyAction] = useState(false);
@@ -171,8 +138,9 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
   const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
   const [photoInitialFile, setPhotoInitialFile] = useState<File | null>(null);
   const [displayMode, setDisplayMode] = useState<"remaining" | "consumed">("remaining");
+  const [showSearchDrawer, setShowSearchDrawer] = useState(false);
 
-  // Search & Barcode tab
+  // Search & Barcode drawer inside Diary
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<CatalogFoodMatch[]>([]);
   const [searching, setSearching] = useState(false);
@@ -181,10 +149,10 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
   const [eanMatch, setEanMatch] = useState<CatalogFoodMatch | null>(null);
   const [addGramsMap, setAddGramsMap] = useState<Record<string, string>>({});
 
-  // Stats tab
+  // Weight tab
   const [weightInput, setWeightInput] = useState("");
 
-  // Profile tab & Account linking
+  // Profile & Account linking
   const [profGoal, setProfGoal] = useState<GoalMode>("maintenance");
   const [profSex, setProfSex] = useState<"male" | "female">("male");
   const [profAge, setProfAge] = useState("28");
@@ -208,29 +176,33 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
     }, 3200);
   }, []);
 
+  const applyDashboard = useCallback((dash: MiniAppDashboard) => {
+    setDashboard(dash);
+    setSelectedDate(dash.date);
+    setProfGoal(dash.profile.goalMode);
+    setProfSex(dash.profile.sex);
+    setProfAge(String(dash.profile.ageYears));
+    setProfHeight(String(dash.profile.heightCm));
+    setProfWeight(String(dash.profile.weightKg));
+    setProfSessions(String(dash.profile.weeklyTrainingSessions));
+    setProfNeat(dash.profile.neatLevel);
+    setProfCarbCycling(dash.profile.carbCyclingEnabled !== false);
+    setProfTargetKcal("");
+  }, []);
+
   const loadDashboard = useCallback(
     async (date?: string) => {
       setLoadingDash(true);
       try {
         const dash = await client.getDashboard(date);
-        setDashboard(dash);
-        setSelectedDate(dash.date);
-        setProfGoal(dash.profile.goalMode);
-        setProfSex(dash.profile.sex);
-        setProfAge(String(dash.profile.ageYears));
-        setProfHeight(String(dash.profile.heightCm));
-        setProfWeight(String(dash.profile.weightKg));
-        setProfSessions(String(dash.profile.weeklyTrainingSessions));
-        setProfNeat(dash.profile.neatLevel);
-        setProfCarbCycling(dash.profile.carbCyclingEnabled !== false);
-        setProfTargetKcal("");
+        applyDashboard(dash);
       } catch (err) {
         flash(err instanceof Error ? err.message : "Не удалось загрузить дневник");
       } finally {
         setLoadingDash(false);
       }
     },
-    [client, flash],
+    [applyDashboard, client, flash],
   );
 
   useEffect(() => {
@@ -270,18 +242,38 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
     void loadDashboard(next);
   };
 
-  const handleDayTypeChange = async (nextType: DupDayType) => {
+  const handleDayTypeChange = async (nextType: DupDayType, reason = "user_manual_switch") => {
     const targetDate = selectedDate ?? dashboard?.today;
     if (!targetDate) return;
     setBusyAction(true);
     try {
-      await NutritionApiV2.saveDayTypeOverride(targetDate, nextType, "user_manual_switch", client.getToken());
+      await NutritionApiV2.saveDayTypeOverride(targetDate, nextType, reason, client.getToken());
       triggerHaptic("success");
-      flash(`Тип дня: ${DAY_TYPE_META[nextType].labelRu}`);
+      flash(
+        reason === "workout_cancelled"
+          ? "Тренировка отменена — калории снижены под день отдыха"
+          : `Тип дня: ${DAY_TYPE_META[nextType].labelRu}`,
+      );
       await loadDashboard(targetDate);
     } catch (err) {
       triggerHaptic("error");
       flash(err instanceof Error ? err.message : "Не удалось сменить тип дня");
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleRestoreWorkout = async () => {
+    const targetDate = selectedDate ?? dashboard?.today;
+    if (!targetDate) return;
+    setBusyAction(true);
+    try {
+      await NutritionApiV2.restoreDayTypeAuto(targetDate, client.getToken());
+      triggerHaptic("success");
+      flash("Возвращён автоплан по тренировкам");
+      await loadDashboard(targetDate);
+    } catch (err) {
+      flash(err instanceof Error ? err.message : "Не удалось вернуть план");
     } finally {
       setBusyAction(false);
     }
@@ -381,7 +373,7 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
     try {
       await client.setDayStatus(selectedDate, status);
       triggerHaptic("success");
-      flash(status === "closed_explicit" ? "День закрыт для TDEE" : "День отмечен неполным");
+      flash(status === "closed_explicit" ? "День закрыт для расчёта веса" : "День отмечен неполным");
       await loadDashboard(selectedDate);
     } catch (err) {
       flash(err instanceof Error ? err.message : "Ошибка статуса дня");
@@ -507,7 +499,7 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
           `/api/v2/nutrition/foods/search?ean=${encodeURIComponent(gs1.normalized)}`,
         );
         if (!data.match) {
-          flash("Товар не найден — сфоткай этикетку КБЖУ в дневнике");
+          flash("Товар не найден — сфоткай этикетку КБЖУ сверху");
           return;
         }
         setEanMatch(data.match);
@@ -613,6 +605,23 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
     }
   };
 
+  const handleSaveSupplements = async (next: SupplementsState, msg?: string) => {
+    setBusyAction(true);
+    // Optimistic local feel
+    setDashboard((prev) => (prev ? { ...prev, supplements: next } : prev));
+    try {
+      await NutritionApiV2.saveSupplements(next, client.getToken());
+      triggerHaptic("success");
+      if (msg) flash(msg);
+      await loadDashboard(selectedDate);
+    } catch (err) {
+      flash(err instanceof Error ? err.message : "Не удалось сохранить добавки");
+      await loadDashboard(selectedDate);
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
   const handleQuickGoalChange = async (nextGoal: GoalMode) => {
     setProfGoal(nextGoal);
     setBusyAction(true);
@@ -621,9 +630,8 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
         { goalMode: nextGoal, autoCalculateTarget: true },
         client.getToken(),
       );
-      const label = GOAL_CARDS.find((g) => g.id === nextGoal)?.label ?? nextGoal;
       triggerHaptic("success");
-      flash(`Цель «${label}» · база ${res.targetKcal} ккал`);
+      flash(`Цель обновлена везде · база ${res.targetKcal} ккал`);
       await loadDashboard(selectedDate);
     } catch (err) {
       flash(err instanceof Error ? err.message : "Не удалось сменить цель");
@@ -653,7 +661,7 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
         client.getToken(),
       );
       triggerHaptic("success");
-      flash(`Сохранено · база ${res.targetKcal} ккал`);
+      flash(`Параметры сохранены везде · база ${res.targetKcal} ккал`);
       await loadDashboard(selectedDate);
     } catch (err) {
       flash(err instanceof Error ? err.message : "Ошибка сохранения профиля");
@@ -731,24 +739,6 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
       .catch(() => flash("Не удалось открыть веб-версию"));
   };
 
-  const handleCreatine = async (action: "start" | "stop") => {
-    const today = dashboard?.today;
-    if (!today) return;
-    setBusyAction(true);
-    try {
-      await client.updateProfile(
-        action === "start" ? { creatineStartDate: today, creatineStopDate: null } : { creatineStopDate: today },
-      );
-      triggerHaptic("success");
-      flash(action === "start" ? "Маска креатина включена" : "Отмена креатина отмечена");
-      await loadDashboard(selectedDate);
-    } catch (err) {
-      flash(err instanceof Error ? err.message : "Ошибка");
-    } finally {
-      setBusyAction(false);
-    }
-  };
-
   const groupedEntries = useMemo(() => {
     const entries = dashboard?.entries ?? [];
     const map = new Map<MealSlot, FoodEntry[]>();
@@ -810,6 +800,10 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
     Math.max(25, Math.round((targetKcal / 1000) * 14));
   const max7Kcal = Math.max(targetKcal, ...(dashboard?.last7Days.map((d) => d.kcal) ?? [0]), 1);
   const isShadow = Boolean(dashboard?.account?.isShadowAccount);
+  const remKcal = Math.round(targetKcal - totalKcal);
+  const remProt = Math.round(pTgt - pCur);
+  const supDoneCount = dashboard?.supplementsSummary?.taken ?? 0;
+  const supTotalCount = dashboard?.supplementsSummary?.total ?? 0;
 
   return (
     <div className="nut-miniapp-shell">
@@ -882,6 +876,18 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
       <main className="nut-ma-content">
         {tab === "diary" && (
           <>
+            {/* 1. Automatic Workout-Aware Daily Nutrition Plan */}
+            {dashboard?.todayWorkout && (
+              <WorkoutDayCard
+                workout={dashboard.todayWorkout}
+                busy={busyAction}
+                onCancelWorkout={() => void handleDayTypeChange("rest", "workout_cancelled")}
+                onRestoreWorkout={() => void handleRestoreWorkout()}
+                onPickTrainingDay={(dt) => void handleDayTypeChange(dt, "user_manual_switch")}
+              />
+            )}
+
+            {/* 2. Sculpted Editorial Budget Bar */}
             <EditorialBudgetBar
               consumedKcal={totalKcal}
               targetKcal={targetKcal}
@@ -904,7 +910,7 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
               onChangeDayType={(dt) => void handleDayTypeChange(dt)}
             />
 
-            {/* Primary 1-Tap Photo Capture CTA — authentic Tyaga Atelier ember capsule */}
+            {/* 3. Prominent 1-Tap Photo Capture CTA */}
             <button
               type="button"
               disabled={busyAction}
@@ -915,6 +921,7 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
               <span>Сфоткать еду · разбор КБЖУ</span>
             </button>
 
+            {/* 4. Quick Text Log + Barcode/Search + Shortcuts */}
             <section className="nut-ma-panel nut-ma-quick">
               <div className="nut-ma-slot-row" role="group" aria-label="Приём пищи">
                 {(["breakfast", "lunch", "dinner", "snack"] as MealSlot[]).map((s) => (
@@ -946,8 +953,15 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
                 </button>
               </form>
               <div className="nut-ma-quick-actions">
-                <button type="button" onClick={() => setTab("search")} className="nut-chip">
-                  <Barcode size={13} /> Штрихкод
+                <button
+                  type="button"
+                  onClick={() => setShowSearchDrawer((v) => !v)}
+                  className={`nut-chip${showSearchDrawer ? " is-active" : ""}`}
+                >
+                  <Barcode size={13} /> Штрихкод / База
+                </button>
+                <button type="button" onClick={() => setTab("chat")} className="nut-chip">
+                  <Sparkles size={13} /> ИИ-чат
                 </button>
                 <button type="button" onClick={() => void handleRepeatYesterday()} disabled={busyAction} className="nut-chip">
                   <Copy size={13} /> Как вчера
@@ -960,6 +974,99 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
                 </button>
               </div>
             </section>
+
+            {/* Collapsible Catalog Search & EAN Barcode Drawer */}
+            {showSearchDrawer && (
+              <section className="nut-ma-panel">
+                <div className="nut-card-head">
+                  <h2 className="nut-ma-serif-h2">База продуктов и штрихкод</h2>
+                  <button type="button" className="nut-icon-btn" aria-label="Скрыть поиск" onClick={() => setShowSearchDrawer(false)}>
+                    <X size={15} />
+                  </button>
+                </div>
+                <form onSubmit={runSearch} className="nut-miniapp-form">
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Гречка, творог 5%, курица, банан…"
+                    className="nut-input"
+                  />
+                  <button type="submit" disabled={searching} className="button primary nut-ma-send-btn" aria-label="Искать">
+                    <Search size={16} />
+                  </button>
+                </form>
+                {searchResults.length > 0 && (
+                  <div className="nut-ma-search-list">
+                    {searchResults.map((item) => (
+                      <div key={item.refId} className="nut-ma-search-item">
+                        <div className="nut-ma-search-info">
+                          <strong>{item.canonicalName}</strong>
+                          <span>
+                            100 г: {Math.round(item.macrosPer100g.kcal)} ккал · Б {item.macrosPer100g.proteinG} · Ж{" "}
+                            {item.macrosPer100g.fatG} · У {item.macrosPer100g.carbsG}
+                          </span>
+                        </div>
+                        <div className="nut-ma-search-add">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            value={addGramsMap[item.refId] ?? String(Math.round(item.defaultPackageGrams ?? 100))}
+                            onChange={(e) => setAddGramsMap((prev) => ({ ...prev, [item.refId]: e.target.value }))}
+                            className="nut-input nut-miniapp-grams"
+                            aria-label="Граммы"
+                          />
+                          <button type="button" onClick={() => void handleAddMatch(item)} className="button primary nut-ma-send-btn">
+                            <Plus size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {scanActive ? (
+                  <div className="nut-miniapp-video-wrap">
+                    <video ref={videoRef} playsInline muted className="nut-miniapp-video" />
+                    <button type="button" onClick={() => setScanActive(false)} className="button secondary nut-ma-full-btn">
+                      Остановить камеру
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setScanActive(true)} className="button secondary nut-ma-full-btn">
+                    <Barcode size={16} /> Сканировать штрихкод камерой
+                  </button>
+                )}
+                <div className="nut-miniapp-form">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={eanInput}
+                    onChange={(e) => setEanInput(e.target.value)}
+                    placeholder="Цифры штрихкода EAN-13 / 8"
+                    className="nut-input"
+                  />
+                  <button type="button" onClick={() => void lookupBarcode(eanInput)} className="button secondary nut-btn-sm">
+                    <Check size={15} /> Найти
+                  </button>
+                </div>
+                {eanMatch && (
+                  <div className="nut-ma-search-item">
+                    <div className="nut-ma-search-info">
+                      <strong>{eanMatch.canonicalName}</strong>
+                      <span>
+                        100 г: {Math.round(eanMatch.macrosPer100g.kcal)} ккал · Б {eanMatch.macrosPer100g.proteinG} · Ж{" "}
+                        {eanMatch.macrosPer100g.fatG} · У {eanMatch.macrosPer100g.carbsG}
+                      </span>
+                      {eanMatch.licenseAttribution && <em className="nut-miniapp-result-lic">{eanMatch.licenseAttribution}</em>}
+                    </div>
+                    <button type="button" onClick={() => void handleAddMatch(eanMatch)} className="button primary nut-btn-sm">
+                      <Plus size={15} /> Добавить
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
 
             {(dashboard?.recentFoods ?? []).length > 0 && (
               <div className="nut-ma-recent-strip" aria-label="Частые продукты">
@@ -980,7 +1087,7 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
             {groupedEntries.length === 0 ? (
               <div className="nut-ma-panel nut-ma-empty">
                 <Utensils size={20} aria-hidden="true" />
-                <p>За этот день пока нет записей. Нажми «Сфоткать еду» или напиши блюдо выше.</p>
+                <p>За этот день пока нет записей. Сфоткай еду, напиши блюдо выше или расскажи ИИ-чату.</p>
               </div>
             ) : (
               <section className="nut-ma-panel nut-ma-ledger" aria-label="Приёмы пищи">
@@ -1071,131 +1178,52 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
             )}
 
             <button type="button" className="nut-ma-web-link" onClick={handleOpenWebAnalytics}>
-              <span>Полная аналитика и тренировки на сайте «Тяги»</span>
+              <span>Подробная аналитика и тренировки на сайте «Тяги»</span>
               <ExternalLink size={14} aria-hidden="true" />
             </button>
           </>
         )}
 
-        {tab === "search" && (
-          <>
-            <section className="nut-ma-panel">
-              <h2 className="nut-ma-serif-h2">Поиск продуктов</h2>
-              <div className="nut-ma-slot-row">
-                {(["breakfast", "lunch", "dinner", "snack"] as MealSlot[]).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setQuickSlot(s)}
-                    className={`nut-chip${quickSlot === s ? " is-active" : ""}`}
-                  >
-                    {SLOT_LABELS[s]}
-                  </button>
-                ))}
-              </div>
-              <form onSubmit={runSearch} className="nut-miniapp-form">
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Гречка, творог 5%, курица, банан…"
-                  className="nut-input"
-                />
-                <button type="submit" disabled={searching} className="button primary nut-ma-send-btn" aria-label="Искать">
-                  <Search size={16} />
-                </button>
-              </form>
-              <div className="nut-ma-search-list">
-                {searchResults.map((item) => (
-                  <div key={item.refId} className="nut-ma-search-item">
-                    <div className="nut-ma-search-info">
-                      <strong>{item.canonicalName}</strong>
-                      <span>
-                        100 г: {Math.round(item.macrosPer100g.kcal)} ккал · Б {item.macrosPer100g.proteinG} · Ж{" "}
-                        {item.macrosPer100g.fatG} · У {item.macrosPer100g.carbsG}
-                      </span>
-                    </div>
-                    <div className="nut-ma-search-add">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={addGramsMap[item.refId] ?? String(Math.round(item.defaultPackageGrams ?? 100))}
-                        onChange={(e) => setAddGramsMap((prev) => ({ ...prev, [item.refId]: e.target.value }))}
-                        className="nut-input nut-miniapp-grams"
-                        aria-label="Граммы"
-                      />
-                      <button type="button" onClick={() => void handleAddMatch(item)} className="button primary nut-ma-send-btn">
-                        <Plus size={16} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="nut-ma-panel">
-              <h2 className="nut-ma-serif-h2">Штрихкод (EAN-13 / 8)</h2>
-              {scanActive ? (
-                <div className="nut-miniapp-video-wrap">
-                  <video ref={videoRef} playsInline muted className="nut-miniapp-video" />
-                  <button type="button" onClick={() => setScanActive(false)} className="button secondary nut-ma-full-btn">
-                    Остановить камеру
-                  </button>
-                </div>
-              ) : (
-                <button type="button" onClick={() => setScanActive(true)} className="button primary nut-ma-full-btn">
-                  <Camera size={16} /> Сканировать штрихкод камерой
-                </button>
-              )}
-              <div className="nut-miniapp-form">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={eanInput}
-                  onChange={(e) => setEanInput(e.target.value)}
-                  placeholder="4607025392408"
-                  className="nut-input"
-                />
-                <button type="button" onClick={() => void lookupBarcode(eanInput)} className="button secondary nut-btn-sm">
-                  <Check size={15} /> Найти
-                </button>
-              </div>
-              {eanMatch && (
-                <div className="nut-ma-search-item">
-                  <div className="nut-ma-search-info">
-                    <strong>{eanMatch.canonicalName}</strong>
-                    <span>
-                      100 г: {Math.round(eanMatch.macrosPer100g.kcal)} ккал · Б {eanMatch.macrosPer100g.proteinG} · Ж{" "}
-                      {eanMatch.macrosPer100g.fatG} · У {eanMatch.macrosPer100g.carbsG}
-                    </span>
-                    {eanMatch.licenseAttribution && <em className="nut-miniapp-result-lic">{eanMatch.licenseAttribution}</em>}
-                  </div>
-                  <button type="button" onClick={() => void handleAddMatch(eanMatch)} className="button primary nut-btn-sm">
-                    <Plus size={15} /> Добавить
-                  </button>
-                </div>
-              )}
-            </section>
-          </>
+        {tab === "chat" && (
+          <MiniAppAiChatTab
+            date={selectedDate ?? dashboard?.today ?? new Date().toISOString().slice(0, 10)}
+            bearerToken={client.getToken()}
+            remainingKcal={remKcal}
+            remainingProteinG={remProt}
+            onDashboardUpdated={(nextDash) => {
+              triggerHaptic("success");
+              applyDashboard(nextDash);
+            }}
+          />
         )}
 
-        {tab === "stats" && dashboard && (
+        {tab === "weight" && dashboard && (
           <>
             <section className="nut-ma-panel">
-              <h2 className="nut-ma-serif-h2">Вес тела и тренд</h2>
+              <div className="nut-card-head">
+                <div>
+                  <h2 className="nut-ma-serif-h2">Вес тела</h2>
+                  <p className="nut-ma-muted">Синхронизируется с журналом «Тяги» и расчётом расхода</p>
+                </div>
+                <span className="nut-status-pill">
+                  {dashboard.recentWeights.length} зам.
+                </span>
+              </div>
+
               <form onSubmit={handleLogWeight} className="nut-miniapp-form">
                 <input
                   type="text"
                   inputMode="decimal"
                   value={weightInput}
                   onChange={(e) => setWeightInput(e.target.value)}
-                  placeholder="Например: 82.4 кг"
+                  placeholder={`Утренний вес, кг (сейчас ${dashboard.profile.weightKg})`}
                   className="nut-input"
                 />
                 <button type="submit" disabled={busyAction} className="button primary nut-btn-sm">
                   <Scale size={15} /> Записать
                 </button>
               </form>
+
               <div className="nut-ma-kpi-row">
                 <div className="nut-ma-kpi">
                   <span>Тренд</span>
@@ -1209,31 +1237,18 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
                   </strong>
                 </div>
                 <div className="nut-ma-kpi">
-                  <span>Замеров</span>
-                  <strong>{dashboard.recentWeights.length}</strong>
+                  <span>Расход</span>
+                  <strong>{dashboard.tdee.adaptiveTdeeKcal} ккал</strong>
                 </div>
               </div>
-              <WeightSparkline series={dashboard.tdee.trendSeries} />
+
+              <WeightTrendChart series={dashboard.tdee.trendSeries} compact />
             </section>
 
             <section className="nut-ma-panel">
-              <h2 className="nut-ma-serif-h2">Адаптивный расход TDEE</h2>
-              <div className="nut-ma-kpi-row">
-                <div className="nut-ma-kpi">
-                  <span>Режим</span>
-                  <strong>{dashboard.tdee.mode === "pro" ? "PRO" : "LITE"}</strong>
-                </div>
-                <div className="nut-ma-kpi">
-                  <span>TDEE</span>
-                  <strong>
-                    {dashboard.tdee.adaptiveTdeeKcal}
-                    {dashboard.tdee.uncertaintySdKcal ? ` ±${dashboard.tdee.uncertaintySdKcal}` : ""}
-                  </strong>
-                </div>
-                <div className="nut-ma-kpi">
-                  <span>База</span>
-                  <strong>{dashboard.targetKcal}</strong>
-                </div>
+              <div className="nut-card-head">
+                <h2 className="nut-ma-serif-h2">Калории за 7 дней</h2>
+                <span className="nut-status-pill">База {dashboard.targetKcal} ккал</span>
               </div>
               <div className="nut-ma-bars7" aria-label="Калории за 7 дней">
                 {dashboard.last7Days.map((d) => (
@@ -1249,7 +1264,7 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
                 Math.abs(Math.round(dashboard.checkIn.nextTargetKcal) - dashboard.targetKcal) >= 20 && (
                   <div className="nut-ma-checkin-box">
                     <p>
-                      Чек-ин предлагает цель <strong>{Math.round(dashboard.checkIn.nextTargetKcal)} ккал</strong> (
+                      Чек-ин предлагает обновить базовую цель до <strong>{Math.round(dashboard.checkIn.nextTargetKcal)} ккал</strong> (
                       {Math.round(dashboard.checkIn.nextTargetKcal) - dashboard.targetKcal >= 0 ? "+" : ""}
                       {Math.round(dashboard.checkIn.nextTargetKcal) - dashboard.targetKcal}).
                     </p>
@@ -1266,9 +1281,19 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
           </>
         )}
 
+        {tab === "supplements" && dashboard && (
+          <MiniAppSupplementsTab
+            date={selectedDate ?? dashboard.today}
+            supplements={dashboard.supplements ?? SupplementsStore.empty()}
+            creatineWindow={dashboard.creatineWindow}
+            busy={busyAction}
+            onChangeSupplements={handleSaveSupplements}
+          />
+        )}
+
         {tab === "profile" && dashboard && (
           <>
-            {/* Connected Main Tyaga Account & In-App Linking */}
+            {/* 1. Connected Main Tyaga Account */}
             <section className="nut-ma-panel nut-ma-account-card">
               <div className="nut-card-head">
                 <h2 className="nut-ma-serif-h2">Аккаунт «Тяги»</h2>
@@ -1284,15 +1309,13 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
                   <div className="nut-ma-linked-info">
                     <strong>{dashboard.account?.displayName}</strong>
                     <span>{dashboard.account?.email}</span>
-                    {dashboard.profileSync?.weightFromMainTyaga && (
-                      <small>
-                        Вес ({dashboard.profile.weightKg} кг) и тренировки подтягиваются из твоего основного профиля.
-                      </small>
-                    )}
+                    <small>
+                      Рост, вес ({dashboard.profile.weightKg} кг), возраст и тренировки едины на сайте и в Telegram.
+                    </small>
                   </div>
                   <div className="nut-ma-quick-actions">
                     <button type="button" onClick={handleOpenWebAnalytics} className="button secondary nut-btn-sm">
-                      <ExternalLink size={14} /> Открыть сайт
+                      <ExternalLink size={14} /> Аналитика на сайте
                     </button>
                     <button
                       type="button"
@@ -1308,7 +1331,7 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
                 <>
                   <p className="nut-ma-muted">
                     Сейчас открыт временный профиль Telegram. Подключи свой основной аккаунт «Тяги», чтобы подтянуть
-                    рост, вес, тренировки и объединить дневник без потерь:
+                    параметры, вес и тренировки и объединить дневник без потерь:
                   </p>
                   <div className="nut-chip-row">
                     <button
@@ -1375,40 +1398,52 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
               )}
             </section>
 
-            {/* Goal & Body Parameters */}
+            {/* 2. Smart BMI / FFMI / Strength Assessment & Visual 5-Goal Studio */}
+            {dashboard.bodyAssessment && (
+              <BodyAssessmentCard
+                assessment={dashboard.bodyAssessment}
+                activeGoal={profGoal}
+                busy={busyAction}
+                onSelectGoal={(g) => void handleQuickGoalChange(g)}
+              />
+            )}
+
+            {/* 3. Unified Body Parameters (changes propagate everywhere) */}
             <section className="nut-ma-panel">
-              <h2 className="nut-ma-serif-h2">Цель и параметры</h2>
-              <div className="nut-goal-pills" role="group" aria-label="Цель питания">
-                {GOAL_CARDS.map((g) => (
-                  <button
-                    key={g.id}
-                    type="button"
-                    disabled={busyAction}
-                    aria-pressed={profGoal === g.id}
-                    onClick={() => void handleQuickGoalChange(g.id)}
-                    className={`nut-goal-pill${profGoal === g.id ? " is-active" : ""}`}
-                  >
-                    <strong>{g.label}</strong>
-                    <span>{g.hint}</span>
-                  </button>
-                ))}
+              <div className="nut-card-head">
+                <div>
+                  <h2 className="nut-ma-serif-h2">Мои параметры</h2>
+                  <p className="nut-ma-muted">Изменения сразу применяются и на сайте, и в боте</p>
+                </div>
               </div>
 
               <form onSubmit={handleSaveProfile} className="nut-ma-form-grid">
-                <label className="nut-ma-field">
+                <div className="nut-ma-field nut-ma-full">
                   <span>Пол</span>
-                  <select value={profSex} onChange={(e) => setProfSex(e.target.value as "male" | "female")} className="nut-input">
-                    <option value="male">Мужской</option>
-                    <option value="female">Женский</option>
-                  </select>
-                </label>
+                  <div className="nut-seg-control" role="group" aria-label="Пол">
+                    <button
+                      type="button"
+                      className={`nut-seg-btn${profSex === "male" ? " is-active" : ""}`}
+                      onClick={() => setProfSex("male")}
+                    >
+                      Мужской
+                    </button>
+                    <button
+                      type="button"
+                      className={`nut-seg-btn${profSex === "female" ? " is-active" : ""}`}
+                      onClick={() => setProfSex("female")}
+                    >
+                      Женский
+                    </button>
+                  </div>
+                </div>
                 <label className="nut-ma-field">
-                  <span>Возраст</span>
-                  <input type="number" value={profAge} onChange={(e) => setProfAge(e.target.value)} className="nut-input" />
+                  <span>Возраст, лет</span>
+                  <input type="number" min={14} max={100} value={profAge} onChange={(e) => setProfAge(e.target.value)} className="nut-input" />
                 </label>
                 <label className="nut-ma-field">
                   <span>Рост, см</span>
-                  <input type="number" value={profHeight} onChange={(e) => setProfHeight(e.target.value)} className="nut-input" />
+                  <input type="number" min={120} max={240} value={profHeight} onChange={(e) => setProfHeight(e.target.value)} className="nut-input" />
                 </label>
                 <label className="nut-ma-field">
                   <span>Вес, кг</span>
@@ -1418,8 +1453,8 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
                   <span>Тренировок/нед</span>
                   <input type="text" inputMode="decimal" value={profSessions} onChange={(e) => setProfSessions(e.target.value)} className="nut-input" />
                 </label>
-                <label className="nut-ma-field">
-                  <span>Активность</span>
+                <label className="nut-ma-field nut-ma-full">
+                  <span>Бытовая активность (NEAT)</span>
                   <select value={profNeat} onChange={(e) => setProfNeat(e.target.value as NeatLevel)} className="nut-input">
                     {NEAT_OPTIONS.map((o) => (
                       <option key={o.id} value={o.id}>
@@ -1434,7 +1469,7 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
                     checked={profCarbCycling}
                     onChange={(e) => setProfCarbCycling(e.target.checked)}
                   />
-                  <span>Углеводное чередование под тренировки</span>
+                  <span>Углеводное чередование под дни тренировок</span>
                 </label>
                 <label className="nut-ma-field nut-ma-full">
                   <span>Своя цель ккал (пусто = авторасчёт: {dashboard.targetKcal} ккал)</span>
@@ -1447,35 +1482,33 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
                   />
                 </label>
                 <button type="submit" disabled={busyAction} className="button primary nut-ma-full nut-ma-full-btn">
-                  Сохранить и пересчитать КБЖУ
+                  <Check size={15} /> Сохранить везде и пересчитать
                 </button>
               </form>
-
-              <div className="nut-ma-quick-actions">
-                <button type="button" onClick={() => void handleCreatine("start")} className="nut-chip">
-                  <Droplets size={13} /> Начал креатин
-                </button>
-                <button type="button" onClick={() => void handleCreatine("stop")} className="nut-chip">
-                  <Droplets size={13} /> Отменил креатин
-                </button>
-              </div>
             </section>
           </>
         )}
       </main>
 
-      <nav className="nut-ma-tabbar" aria-label="Разделы трекера">
+      <nav className="nut-ma-tabbar is-five" aria-label="Разделы трекера">
         <button type="button" onClick={() => setTab("diary")} className={`nut-ma-tab${tab === "diary" ? " is-active" : ""}`}>
           <Utensils size={18} />
           <span>Дневник</span>
         </button>
-        <button type="button" onClick={() => setTab("search")} className={`nut-ma-tab${tab === "search" ? " is-active" : ""}`}>
-          <Search size={18} />
-          <span>Поиск</span>
+        <button type="button" onClick={() => setTab("chat")} className={`nut-ma-tab${tab === "chat" ? " is-active" : ""}`}>
+          <MessageSquareText size={18} />
+          <span>ИИ-чат</span>
         </button>
-        <button type="button" onClick={() => setTab("stats")} className={`nut-ma-tab${tab === "stats" ? " is-active" : ""}`}>
+        <button type="button" onClick={() => setTab("weight")} className={`nut-ma-tab${tab === "weight" ? " is-active" : ""}`}>
           <Scale size={18} />
-          <span>Вес и TDEE</span>
+          <span>Вес тела</span>
+        </button>
+        <button type="button" onClick={() => setTab("supplements")} className={`nut-ma-tab${tab === "supplements" ? " is-active" : ""}`}>
+          <span className="nut-ma-tab-icon">
+            <Pill size={18} />
+            {supTotalCount > 0 && supDoneCount < supTotalCount && <i className="nut-ma-tab-dot" aria-hidden="true" />}
+          </span>
+          <span>Добавки</span>
         </button>
         <button type="button" onClick={() => setTab("profile")} className={`nut-ma-tab${tab === "profile" ? " is-active" : ""}`}>
           <User size={18} />

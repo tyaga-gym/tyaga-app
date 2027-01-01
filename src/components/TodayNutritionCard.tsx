@@ -1,20 +1,23 @@
 import "../styles/progress/nutrition-v5.css";
-import { useEffect, useState } from "react";
-import { ArrowRight, Camera, Plus } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowRight, CalendarOff, ExternalLink, Flame, RotateCcw } from "lucide-react";
 import type { DupDayType } from "@tyaga-app/core/domain/AdaptiveNutritionEngine";
 import { DAY_TYPE_META } from "@tyaga-app/core/domain/NutritionAnalyticsEngine";
 import { NutritionApiV2 } from "../services/NutritionApiV2";
+import type { MiniAppDashboard } from "../services/MiniAppClient";
 import { api } from "../services/ApiClient";
 
 interface TodayNutritionCardProps {
   today: string;
-  onOpenNutrition: (autoPhoto?: boolean) => void;
+  onOpenNutrition: () => void;
 }
 
 /**
- * Compact <=20% viewport editorial Nutrition summary card on the "Сегодня" screen (Spec §1.1).
- * Shows ONLY 4 calm elements: day-type context, tappable Осталось/Съедено + protein,
- * 6px linear runway bar, and 2 pill buttons (+ Еда / 📷 Фото).
+ * Refined Tyaga Atelier Nutrition & Training-Day summary card on "Сегодня":
+ *   - Automatically shows today's detected workout boost (+kcal) or rest day
+ *   - 1-tap "Отменить тренировку" / "Вернуть" right from the home screen
+ *   - Tappable Осталось/Съедено + protein + 6px Overrun Runway bar
+ *   - Clean links: Analytics hub on site + Food logging strictly via @TyagaFitBot
  */
 export function TodayNutritionCard({ today, onOpenNutrition }: TodayNutritionCardProps) {
   const [displayMode, setDisplayMode] = useState<"remaining" | "consumed">(() => {
@@ -24,42 +27,21 @@ export function TodayNutritionCard({ today, onOpenNutrition }: TodayNutritionCar
       return "remaining";
     }
   });
-  const [summary, setSummary] = useState<{
-    kcal: number;
-    targetKcal: number;
-    sigmaKcal: number;
-    proteinG: number;
-    proteinTargetG: number;
-    dayType: DupDayType;
-  } | null>(null);
+  const [dash, setDash] = useState<MiniAppDashboard | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api<MiniAppDashboard>(`/api/v2/nutrition/dashboard?date=${encodeURIComponent(today)}`, "GET");
+      setDash(res);
+    } catch {
+      // Offline / first launch fallback — stays calm without error banner
+    }
+  }, [today]);
 
   useEffect(() => {
-    let cancelled = false;
-    api<{
-      trainingDayType?: DupDayType;
-      targetKcal?: number;
-      macroTargets?: { targetKcal?: number; proteinG?: number };
-      budget?: { finalTargetKcal?: number; targetMacros?: { proteinG?: number } };
-      dailyLog?: { totals?: { kcal?: number; proteinG?: number }; sigmaKcalDay?: number } | null;
-    }>(`/api/v2/nutrition/dashboard?date=${encodeURIComponent(today)}`, "GET")
-      .then((res) => {
-        if (cancelled) return;
-        setSummary({
-          kcal: res.dailyLog?.totals?.kcal ?? 0,
-          targetKcal: res.budget?.finalTargetKcal ?? res.macroTargets?.targetKcal ?? res.targetKcal ?? 2300,
-          sigmaKcal: res.dailyLog?.sigmaKcalDay ?? 0,
-          proteinG: res.dailyLog?.totals?.proteinG ?? 0,
-          proteinTargetG: res.budget?.targetMacros?.proteinG ?? res.macroTargets?.proteinG ?? 150,
-          dayType: res.trainingDayType ?? "push",
-        });
-      })
-      .catch(() => {
-        // Offline / first launch fallback — stays calm without error banner
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [today]);
+    void load();
+  }, [load]);
 
   const toggleMode = () => {
     const next = displayMode === "remaining" ? "consumed" : "remaining";
@@ -72,13 +54,36 @@ export function TodayNutritionCard({ today, onOpenNutrition }: TodayNutritionCar
     void NutritionApiV2.saveUiPrefs({ kcalDisplayMode: next }).catch(() => {});
   };
 
-  const kcal = summary?.kcal ?? 0;
-  const target = Math.max(800, summary?.targetKcal ?? 2300);
-  const sigma = summary?.sigmaKcal ?? 0;
+  const handleCancelWorkout = async () => {
+    setBusy(true);
+    try {
+      await NutritionApiV2.saveDayTypeOverride(today, "rest", "workout_cancelled");
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRestoreWorkout = async () => {
+    setBusy(true);
+    try {
+      await NutritionApiV2.restoreDayTypeAuto(today);
+      await load();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const kcal = dash?.dailyLog?.totals?.kcal ?? 0;
+  const target = Math.max(800, dash?.budget?.finalTargetKcal ?? dash?.macroTargets?.targetKcal ?? dash?.targetKcal ?? 2300);
+  const sigma = dash?.dailyLog?.sigmaKcalDay ?? 0;
   const remKcal = Math.round(target - kcal);
-  const remProt = Math.max(0, Math.round((summary?.proteinTargetG ?? 150) - (summary?.proteinG ?? 0)));
-  const dayType = summary?.dayType ?? "push";
+  const protCur = dash?.dailyLog?.totals?.proteinG ?? 0;
+  const protTarget = dash?.budget?.targetMacros.proteinG ?? dash?.macroTargets?.proteinG ?? 150;
+  const remProt = Math.max(0, Math.round(protTarget - protCur));
+  const dayType: DupDayType = dash?.trainingDayType ?? "push";
   const meta = DAY_TYPE_META[dayType];
+  const wk = dash?.todayWorkout;
   const pct = Math.min(100, (kcal / (target * 1.2)) * 100);
   const tickPct = (target / (target * 1.2)) * 100;
   const isOver = kcal > target;
@@ -87,13 +92,16 @@ export function TodayNutritionCard({ today, onOpenNutrition }: TodayNutritionCar
     <section className="nut-today-card" aria-label="Сводка питания за сегодня">
       <div className="nut-today-head">
         <span className="nut-today-context">
-          {meta.labelRu}
+          {dayType !== "rest" ? <Flame size={13} aria-hidden="true" /> : null}
+          {wk?.name && dayType !== "rest"
+            ? `${meta.shortRu} · ${wk.name}`
+            : meta.labelRu}
           {meta.modifierPct !== 0
-            ? ` · ${meta.modifierPct > 0 ? `+${meta.modifierPct}` : meta.modifierPct}% углеводов`
+            ? ` (${meta.modifierPct > 0 ? `+${meta.modifierPct}` : meta.modifierPct}%)`
             : ""}
         </span>
-        <button type="button" className="nut-today-link" onClick={() => onOpenNutrition(false)}>
-          Дневник <ArrowRight size={13} aria-hidden="true" />
+        <button type="button" className="nut-today-link" onClick={onOpenNutrition}>
+          Аналитика <ArrowRight size={13} aria-hidden="true" />
         </button>
       </div>
 
@@ -120,12 +128,37 @@ export function TodayNutritionCard({ today, onOpenNutrition }: TodayNutritionCar
       </div>
 
       <div className="nut-today-actions">
-        <button type="button" className="nut-btn-primary nut-btn-sm" onClick={() => onOpenNutrition(false)}>
-          <Plus size={14} /> Еда
-        </button>
-        <button type="button" className="nut-btn-secondary nut-btn-sm" onClick={() => onOpenNutrition(true)}>
-          <Camera size={14} /> Фото
-        </button>
+        <a
+          href="https://t.me/TyagaFitBot"
+          target="_blank"
+          rel="noreferrer"
+          className="button primary nut-btn-sm nut-today-tg-cta"
+        >
+          Записать в Telegram
+          <ExternalLink size={13} aria-hidden="true" />
+        </a>
+        {wk && wk.activeDayType !== "rest" && wk.status !== "completed" && (
+          <button
+            type="button"
+            disabled={busy}
+            className="nut-chip"
+            onClick={() => void handleCancelWorkout()}
+          >
+            <CalendarOff size={13} aria-hidden="true" />
+            Отменить тренировку
+          </button>
+        )}
+        {wk?.status === "cancelled" && (
+          <button
+            type="button"
+            disabled={busy}
+            className="nut-chip is-active"
+            onClick={() => void handleRestoreWorkout()}
+          >
+            <RotateCcw size={13} aria-hidden="true" />
+            Вернуть тренировку
+          </button>
+        )}
       </div>
     </section>
   );

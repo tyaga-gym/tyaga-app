@@ -12,7 +12,8 @@ import type {
   MealSlot,
 } from "@tyaga-app/core/domain/NutritionVerifier";
 import type { DupDayType, GoalMode, NeatLevel, TrendWeightPoint } from "@tyaga-app/core/domain/AdaptiveNutritionEngine";
-import type { DynamicDayBudget } from "@tyaga-app/core/domain/NutritionAnalyticsEngine";
+import type { BodyAssessment, DynamicDayBudget } from "@tyaga-app/core/domain/NutritionAnalyticsEngine";
+import type { CreatineWindowDetection, SupplementsState } from "@tyaga-app/core/domain/Supplements";
 import { applyColorScheme } from "../lib/colorScheme";
 
 export interface TelegramWebAppLike {
@@ -69,12 +70,27 @@ export function configureTelegramNativeChrome(wa = getTelegramWebApp()): void {
   }
 }
 
+export interface TodayWorkoutContext {
+  status: "completed" | "planned" | "cancelled" | "manual_training" | "rest";
+  name: string | null;
+  autoDayType: DupDayType;
+  activeDayType: DupDayType;
+  overridden: boolean;
+  exercisesCount: number;
+  plannedSets: number;
+  kcalDeltaFromRest: number;
+  trainingKcalIfActive: number;
+  restKcalIfCancelled: number;
+  coachingTipRu: string;
+}
+
 export interface MiniAppDashboard {
   date: string;
   today: string;
   timeZone: string;
   trainingDayType: DupDayType;
   dayTypeOverridden?: boolean;
+  todayWorkout?: TodayWorkoutContext;
   targetKcal: number;
   macroTargets: {
     targetKcal: number;
@@ -84,6 +100,16 @@ export interface MiniAppDashboard {
     fiberG?: number;
   };
   budget?: DynamicDayBudget;
+  bodyAssessment?: BodyAssessment;
+  supplements?: SupplementsState;
+  supplementsSummary?: {
+    total: number;
+    taken: number;
+    percent: number;
+    streak: number;
+    stackCount: number;
+  };
+  creatineWindow?: CreatineWindowDetection;
   account?: {
     id: string;
     displayName: string;
