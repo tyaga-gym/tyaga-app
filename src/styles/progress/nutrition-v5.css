@@ -698,4 +698,853 @@
     border: 0;
     white-space: nowrap;
   }
+
+  /* Granular Food Diary, Telegram Linking & Mini App Scanner (Tyaga Atelier) */
+  .nut-tg-card,
+  .nut-diary-card {
+    gap: 10px;
+    padding: 14px 16px;
+  }
+
+  .nut-tg-title,
+  .nut-diary-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .nut-tg-title svg,
+  .nut-diary-title svg {
+    flex-shrink: 0;
+    color: var(--accent);
+  }
+
+  .nut-tg-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--ok);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .nut-tg-copy,
+  .nut-diary-hint {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .nut-tg-actions,
+  .nut-diary-merge-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nut-btn-primary,
+  .nut-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-block-size: 36px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    max-width: 100%;
+  }
+
+  .nut-btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border: 1px solid transparent;
+  }
+
+  .nut-btn-secondary {
+    background: var(--bg-soft);
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+
+  .nut-btn-primary:disabled,
+  .nut-btn-secondary:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .nut-diary-merge {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: color-mix(in oklab, var(--warn) 10%, var(--bg-card));
+    border: 1px solid color-mix(in oklab, var(--warn) 35%, var(--line));
+    font-size: 0.78rem;
+    color: var(--ink);
+  }
+
+  .nut-diary-merge-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+  }
+
+  .nut-diary-merge-head svg {
+    flex-shrink: 0;
+    color: var(--warn);
+  }
+
+  .nut-diary-form,
+  .nut-miniapp-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .nut-diary-input,
+  .nut-miniapp-input {
+    flex: 1 1 160px;
+    min-width: 0;
+    min-block-size: 36px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--bg-soft);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.8rem;
+  }
+
+  .nut-diary-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+  }
+
+  .nut-diary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    min-width: 0;
+  }
+
+  .nut-diary-row:first-child {
+    border-top: 0;
+  }
+
+  .nut-diary-item-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .nut-diary-item-name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .nut-diary-item-meta {
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-diary-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .nut-diary-chip-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 30px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--bg-soft);
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+  }
+
+  .nut-diary-summary {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    font-size: 0.74rem;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-diary-summary strong {
+    color: var(--ink);
+  }
+
+  .nut-miniapp-shell {
+    min-height: 100dvh;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: calc(12px + var(--sat, 0px)) 12px calc(78px + var(--sab, 0px));
+    display: grid;
+    align-content: start;
+    gap: 12px;
+    background: var(--bg);
+    color: var(--ink);
+    overflow-x: clip;
+  }
+
+  .nut-ma-center-card {
+    margin: 48px auto 0;
+    width: 100%;
+    padding: 24px 18px;
+    border-radius: 18px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 12px;
+  }
+
+  .nut-ma-center-card h1 {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+
+  .nut-ma-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .nut-ma-date-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .nut-ma-date-title {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    min-width: 92px;
+  }
+
+  .nut-ma-date-title strong {
+    font-size: 0.95rem;
+    line-height: 1.15;
+  }
+
+  .nut-ma-day-pill {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft, color-mix(in oklab, var(--accent) 12%, var(--surface)));
+    padding: 1px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .nut-ma-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .nut-ma-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .nut-ma-photo-btn {
+    flex: 0 0 40px;
+    min-height: 40px;
+    background: var(--bg-soft);
+  }
+
+  .nut-ma-send-btn {
+    flex: 0 0 40px;
+    min-height: 40px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .nut-ma-toast {
+    position: sticky;
+    top: calc(8px + var(--sat, 0px));
+    z-index: 20;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 0.78rem;
+    font-weight: 500;
+    text-align: center;
+  }
+
+  .nut-ma-content {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .nut-ma-hero {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .nut-ma-ring-wrap {
+    position: relative;
+    width: 112px;
+    height: 112px;
+    display: grid;
+    place-items: center;
+  }
+
+  .nut-ma-ring-center {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-ma-ring-center strong {
+    font-size: 1.2rem;
+    line-height: 1.1;
+  }
+
+  .nut-ma-ring-center span {
+    font-size: 0.7rem;
+    color: var(--ink-soft);
+  }
+
+  .nut-ma-hero-meta {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .nut-ma-rem {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-ma-rem span {
+    font-size: 0.76rem;
+    color: var(--ink-soft);
+  }
+
+  .nut-ma-rem strong {
+    font-size: 1rem;
+  }
+
+  .nut-ma-macros {
+    display: grid;
+    gap: 5px;
+  }
+
+  .nut-ma-macro-row {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-ma-macro-row em {
+    font-style: normal;
+    color: var(--ink-soft);
+  }
+
+  .nut-ma-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+  }
+
+  .nut-ma-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+
+  .nut-ma-bar-fill.nut-ma-p {
+    background: light-dark(#2563eb, #60a5fa);
+  }
+
+  .nut-ma-bar-fill.nut-ma-f {
+    background: light-dark(#d97706, #fbbf24);
+  }
+
+  .nut-ma-bar-fill.nut-ma-c {
+    background: light-dark(#059669, #34d399);
+  }
+
+  .nut-ma-meta-line {
+    font-size: 0.7rem;
+    color: var(--ink-soft);
+  }
+
+  .nut-ma-quick,
+  .nut-ma-section,
+  .nut-ma-slot-card {
+    padding: 12px 14px;
+    display: grid;
+    gap: 10px;
+  }
+
+  .nut-ma-h2 {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .nut-ma-slot-row,
+  .nut-ma-quick-actions,
+  .nut-ma-preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .nut-ma-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--bg-soft);
+    color: var(--ink-soft);
+    font-size: 0.74rem;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .nut-ma-chip.is-active {
+    border-color: var(--accent);
+    background: var(--accent-soft, color-mix(in oklab, var(--accent) 12%, var(--surface)));
+    color: var(--accent);
+  }
+
+  .nut-ma-recent-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .nut-ma-recent-chip {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.72rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .nut-ma-empty {
+    padding: 20px 14px;
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 8px;
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+  }
+
+  .nut-ma-empty p,
+  .nut-ma-muted {
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+  }
+
+  .nut-ma-slot-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 0.84rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-ma-slot-head span {
+    color: var(--ink-soft);
+    font-size: 0.76rem;
+  }
+
+  .nut-ma-entry-list,
+  .nut-ma-search-list {
+    display: grid;
+    gap: 8px;
+  }
+
+  .nut-ma-entry {
+    border-top: 1px solid var(--line-soft, var(--line));
+    padding-top: 8px;
+    display: grid;
+    gap: 8px;
+  }
+
+  .nut-ma-entry:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .nut-ma-entry-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nut-ma-entry-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    text-align: left;
+    display: grid;
+    gap: 2px;
+    cursor: pointer;
+  }
+
+  .nut-ma-entry-name {
+    font-size: 0.84rem;
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nut-ma-entry-sub {
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-ma-entry-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-ma-entry-right strong {
+    font-size: 0.88rem;
+  }
+
+  .nut-ma-entry-btns {
+    display: flex;
+    gap: 4px;
+  }
+
+  .nut-ma-mini-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--bg-soft);
+    color: var(--ink-soft);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .nut-ma-weight-editor {
+    display: grid;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 10px;
+    background: var(--bg-soft);
+  }
+
+  .nut-ma-search-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    border-top: 1px solid var(--line-soft, var(--line));
+    padding-top: 8px;
+  }
+
+  .nut-ma-search-info {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    font-size: 0.74rem;
+    color: var(--ink-soft);
+  }
+
+  .nut-ma-search-info strong {
+    font-size: 0.84rem;
+    color: var(--ink);
+  }
+
+  .nut-ma-search-add {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+
+  .nut-ma-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .nut-ma-kpi {
+    padding: 8px;
+    border-radius: 10px;
+    background: var(--bg-soft);
+    display: grid;
+    gap: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-ma-kpi span {
+    font-size: 0.68rem;
+    color: var(--ink-soft);
+  }
+
+  .nut-ma-kpi strong {
+    font-size: 0.86rem;
+  }
+
+  .nut-ma-spark {
+    width: 100%;
+    height: 92px;
+  }
+
+  .nut-ma-bars7 {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    align-items: end;
+    height: 82px;
+  }
+
+  .nut-ma-bar7-col {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    height: 100%;
+    font-size: 0.66rem;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-ma-bar7-track {
+    width: 100%;
+    max-width: 24px;
+    height: 60px;
+    border-radius: 6px;
+    background: var(--line);
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+  }
+
+  .nut-ma-bar7-fill {
+    width: 100%;
+    border-radius: 6px;
+    background: var(--accent);
+  }
+
+  .nut-ma-checkin-box {
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in oklab, var(--accent) 40%, var(--line));
+    background: var(--accent-soft, color-mix(in oklab, var(--accent) 10%, var(--surface)));
+    display: grid;
+    gap: 8px;
+    font-size: 0.8rem;
+  }
+
+  .nut-ma-checkin-box p {
+    margin: 0;
+  }
+
+  .nut-ma-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .nut-ma-field {
+    display: grid;
+    gap: 4px;
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+  }
+
+  .nut-ma-full {
+    grid-column: 1 / -1;
+  }
+
+  .nut-ma-full-btn {
+    width: 100%;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+    box-sizing: border-box;
+  }
+
+  .nut-ma-tabbar {
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 6px 8px calc(6px + var(--sab, 0px));
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    z-index: 30;
+  }
+
+  .nut-ma-tab {
+    border: 0;
+    background: transparent;
+    color: var(--ink-soft);
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 4px 2px;
+    font-size: 0.68rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .nut-ma-tab.is-active {
+    color: var(--accent);
+  }
+
+  .nut-miniapp-video-wrap {
+    display: grid;
+    gap: 8px;
+  }
+
+  .nut-miniapp-video {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: #000;
+  }
+
+  .nut-miniapp-scan-btn {
+    width: 100%;
+    min-block-size: 40px;
+  }
+
+  .nut-miniapp-result-lic {
+    font-size: 0.68rem;
+    color: var(--ink-soft);
+  }
+
+  .nut-miniapp-form,
+  .nut-miniapp-add {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .nut-miniapp-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-block-size: 40px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--bg-soft);
+    color: var(--ink);
+    font-size: 0.88rem;
+  }
+
+  .nut-miniapp-grams {
+    flex: 0 0 64px;
+  }
+
+  @media (max-width: 360px) {
+    .nut-ma-hero {
+      grid-template-columns: 1fr;
+      justify-items: center;
+    }
+
+    .nut-ma-hero-meta {
+      width: 100%;
+    }
+  }
 }

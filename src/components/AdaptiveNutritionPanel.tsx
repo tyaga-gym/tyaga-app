@@ -34,6 +34,8 @@ import { DateText } from "@tyaga-app/core/domain/DateText";
 import { isCalendarDate } from "@tyaga-app/core/lib/calendar";
 import { fmt } from "@tyaga-app/core/lib/model";
 import { NutritionSync, type NutritionSyncStatus } from "../services/NutritionSync";
+import { FoodDiarySection } from "./FoodDiarySection";
+import { TelegramNutritionCard } from "./TelegramNutritionCard";
 
 const GOAL_META: Array<{ id: GoalMode; label: string; short: string }> = [
   { id: "lean_bulk", label: "Сухой набор", short: "+0,15…0,4%/нед" },
@@ -1262,6 +1264,9 @@ export function AdaptiveNutritionPanel({
           </div>
         </details>
       </article>
+
+      <FoodDiarySection accountId={accountId} selectedDate={logDate} />
+      <TelegramNutritionCard accountId={accountId} />
     </section>
   );
 }
