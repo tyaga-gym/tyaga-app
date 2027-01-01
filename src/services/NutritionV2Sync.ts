@@ -36,7 +36,7 @@ export class NutritionV2Sync {
 
   constructor(
     private readonly accountId: string,
-    private readonly client: Pick<ApiClient, "request"> = cloudAwareClient(),
+    private readonly client: Pick<ApiClient, "request"> = cloudAwareClient(accountId),
     private readonly adapter?: StorageLike | null,
   ) {
     this.key = `tyaga-nutrition-v2:${accountId}`;
