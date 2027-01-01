@@ -1,3 +1,4 @@
+import "../styles/progress/nutrition-v5.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   Camera,
