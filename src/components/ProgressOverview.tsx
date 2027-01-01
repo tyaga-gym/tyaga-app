@@ -8,8 +8,10 @@ import { DAY_NAMES } from "@tyaga-app/core/domain/TrainingProgram";
 import { DateText } from "@tyaga-app/core/domain/DateText";
 import { VolumeLabel } from "@tyaga-app/core/domain/VolumeLabel";
 import { SeriesGoalsOverview } from "../features/progress/SeriesGoalCard";
+import { BiomechanicsPassport } from "../features/progress/BiomechanicsPassport";
 import { ProgressCalendar } from "../features/progress/ProgressCalendar";
 import { PersonalTrends } from "../features/progress/PersonalTrends";
+import { EffectivenessReport } from "../features/progress/EffectivenessReport";
 import { ExerciseChanges } from "../features/progress/ExerciseChanges";
 import type { SupplementsState } from "@tyaga-app/core/domain/Supplements";
 import { useUnifiedAthleteState } from "../hooks/useUnifiedAthleteState";
@@ -177,6 +179,10 @@ export default function ProgressOverview({
         <AnalysisSection title="Недельный отчёт" hint="Прошлая полная неделя · сравнение и плато">
           <WeekInReview {...reportProps} today={today} />
         </AnalysisSection>
+        {!demo && accountId && <AnalysisSection key={accountId} title="Биомеханический паспорт" hint="Замеры · 12 недель тренировок">
+          <BiomechanicsPassport accountId={accountId} workouts={workouts} today={today} timeZone={zone}
+            onStrength={onStrength} onOpen={onOpenWorkoutSource} />
+        </AnalysisSection>}
       </section>
       <div className="progress-overview-main">
         {buckets.length > 0 && (
@@ -212,6 +218,9 @@ export default function ProgressOverview({
       </div>
 
       <section className="progress-analysis-accordion progress-insights" aria-label="Разбор динамики">
+        {!demo && accountId && <AnalysisSection key={`results:${accountId}`} title="Эффективность упражнений" hint="Рост, плато и сравнение техники · 12 недель">
+          <EffectivenessReport workouts={workouts} today={today} timeZone={zone} onStrength={onStrength} onOpen={onOpenWorkoutSource} />
+        </AnalysisSection>}
         <AnalysisSection title="Где замедлился прогресс" hint="Упражнения и группы мышц">
           <PersonalTrends workouts={workouts} today={today} timeZone={zone} onStrength={onStrength} onOpen={onOpenWorkoutSource} />
         </AnalysisSection>

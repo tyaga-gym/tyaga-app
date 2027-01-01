@@ -1,0 +1,49 @@
+@layer tokens, base, layout, components, screens, utilities;
+@layer screens {
+  .pair-journal {
+    min-width: 0; margin-block: .6rem; padding-inline: clamp(10px, 3vw, 18px);
+    border: 1px solid var(--line); border-radius: var(--r-card); color: var(--text); background: var(--surface);
+  }
+  .mv-controls > .pair-journal { flex: 1 0 100%; margin: 0; }
+  .session-load > .pair-journal { margin-block: 0; }
+  .pair-journal, .pair-list { overflow-wrap: anywhere; font-size: .9rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+  :is(.pair-journal,.pair-plan .pair-list) summary {
+    position: relative; display: grid; align-content: center; grid-template-columns: minmax(0, 1fr);
+    cursor: pointer; min-height: 46px; gap: .34rem; padding: 10px 24px 10px 0;
+    list-style: none; font-weight: 650; color: var(--text); text-align: start;
+  }
+  :is(.pair-journal,.pair-list) summary::-webkit-details-marker { display: none; }
+  .pair-journal > summary { font-size: 1rem; }
+  :is(.pair-journal,.pair-plan .pair-list) summary > svg { position: absolute; right: 0; top: calc(50% - 9px); color: var(--muted); }
+  :is(.pair-journal,.pair-row,.pair-force,.pair-how)[open] > summary > svg { transform: rotate(180deg); }
+  :is(.pair-journal,.pair-list) :is(summary,button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  :is(.pair-journal,.pair-list) :is(p,small) { margin: 0; color: var(--text-soft); font-size: .84rem; line-height: 1.5; font-weight: 450; }
+  .pair-body, .pair-list, .pair-detail, .pair-evidence, .pair-names {
+    display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .45rem;
+  }
+  .pair-body { padding-bottom: .65rem; }
+  .pair-row, .pair-how { border-top: 1px solid var(--line); }
+  .pair-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pair-filters button, .pair-more {
+    border-radius: 12px; background: var(--surface-2); min-width: 44px; min-height: 44px; padding: 6px 10px;
+    border: 1px solid var(--line); font: inherit; font-size: .83rem; color: var(--text); max-width: 100%; white-space: normal;
+  }
+  .pair-filters button[aria-pressed="true"], .pair-filters button:hover, .pair-more:hover {
+    border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  }
+  .pair-filters b { color: var(--accent-hover); margin-inline-start: .2rem; }
+  .pair-kind { display: inline-flex; gap: 7px; align-items: center; font-size: .8rem; color: var(--text-soft); }
+  .pair-kind::before { content: ""; flex: none; height: .6rem; width: .6rem; background: var(--muted); border-radius: 50%; }
+  .pair-row[data-kind="similar"] .pair-kind::before { background: light-dark(#a2531a, #f8ac52); }
+  .pair-row[data-kind="different"] .pair-kind::before { background: var(--stabilize); }
+  .pair-names { gap: .2rem; font-size: .94rem; }
+  .pair-names > span { border-inline-start: 2px solid var(--line-strong); padding-inline-start: .5rem; }
+  .pair-detail { padding-bottom: .6rem; gap: .7rem; }
+  .pair-detail .pair-why { color: var(--text); font-size: .91rem; }
+  .pair-columns { display: grid; gap: .55rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .pair-evidence { background: var(--surface-2); border-radius: 12px; padding: clamp(9px, 2.5vw, 14px); gap: .3rem; }
+  .pair-evidence strong { font-size: .95rem; }
+  .pair-area b { font-size: .83rem; color: var(--text); font-weight: 600; }
+  .pair-list .pair-force summary { color: var(--accent-hover); font-size: .83rem; }
+  .pair-list p + p { margin-block-start: .35rem; }
+}

@@ -1,0 +1,85 @@
+@layer screens {
+  .bio-passport, .bio-section, .bio-model, .bio-pair, .bio-pair dl, .bio-pairs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .65rem;
+    min-inline-size: 0;
+  }
+  .bio-passport {
+    font-size: .9rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    container: passport / inline-size;
+  }
+  .bio-passport :is(p, dl, h3, dd) { margin: 0; }
+  .bio-passport p, .bio-passport small { color: var(--text-soft); }
+  .bio-passport small { font-size: .82rem; }
+  .bio-passport h3 { font-size: .96rem; color: var(--text); }
+  .bio-passport :is(button, summary) {
+    min-block-size: 44px;
+    min-inline-size: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+  .bio-passport :is(button, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .bio-line, .bio-action { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; justify-content: space-between; }
+  .bio-line > * { min-width: 0; max-width: 100%; }
+  .bio-line > span { font-size: .84rem; color: var(--text-soft); }
+  .bio-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 3px; border-radius: 14px; background: var(--surface-2); }
+  .bio-switch button, .bio-action {
+    background: transparent;
+    font: inherit;
+    border: 0;
+    font-size: .86rem;
+    font-weight: 650;
+    border-radius: 11px;
+    padding: .4rem .65rem;
+    color: var(--text-soft);
+  }
+  .bio-switch button[aria-pressed="true"] { background: var(--bg-card); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
+  .bio-action { color: var(--accent); padding-inline: 0; justify-content: center; }
+  .bio-passport .bio-emphasis { color: var(--text); font-weight: 620; }
+  .bio-move, .bio-pair { border: 1px solid var(--line); border-radius: 15px; }
+  .bio-move > summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 18px;
+    align-items: center;
+    font-weight: 650;
+    gap: .2rem .55rem;
+    padding: .8rem;
+    border-radius: inherit;
+    list-style: none;
+  }
+  .bio-move > summary::-webkit-details-marker { display: none; }
+  .bio-move > summary > small { grid-column: 1 / -1; font-weight: 450; }
+  .bio-move > summary > strong { grid-column: 1 / -1; font-weight: 560; font-size: .86rem; }
+  .bio-move[open] > summary svg { transform: rotate(180deg); }
+  .bio-repeat { color: var(--accent-hover); }
+  .bio-move > .bio-section { padding: .3rem .8rem .85rem; border-block-start: 1px solid var(--line); }
+  .bio-model { gap: .42rem; padding: .7rem; border-radius: 12px; background: var(--surface-2); }
+  .bio-model > p { color: var(--text); }
+  .bio-model .arm-diagram { margin: .35rem 0; background: var(--bg-card); }
+  .bio-method summary { padding-block: .7rem; font-weight: 600; }
+  .bio-method p + p { margin-block-start: .55rem; }
+  .bio-pairs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  .bio-pair { padding: .85rem; align-content: start; }
+  .bio-pair dl > div { display: flex; flex-wrap: wrap; column-gap: .4rem; align-items: baseline; }
+  .bio-pair dt { color: var(--text-soft); }
+  .bio-pair dd { margin-inline-start: auto; font-weight: 650; }
+  .bio-pair dd[aria-hidden] { flex-basis: 100%; margin-top: .35rem; background: var(--line); border-radius: 5px; }
+  .bio-pair i { display: block; height: .42rem; background: var(--accent); border-radius: inherit; }
+  .bio-pair dl > div + div i { background: var(--text-soft); }
+  .bio-pair p { margin-block-start: .2rem; font-size: .84rem; font-weight: 550; color: var(--text); }
+  @container passport (max-width: 29rem) {
+    .bio-switch { width: 100%; }
+    .bio-line > .bio-action { justify-content: flex-start; text-align: start; }
+  }
+  @container passport (max-width: 14rem) {
+    .bio-switch { grid-template-columns: minmax(0, 1fr); }
+    .bio-move > summary, .bio-pair, .bio-model, .bio-model .arm-diagram, .bio-move > .bio-section { padding-inline: .35rem; }
+    .bio-move .button { padding-inline: .3rem; height: auto; }
+  }
+}

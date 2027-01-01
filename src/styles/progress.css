@@ -11,7 +11,11 @@
 @import "./progress/workspace.css";
 @import "./progress/exercise-changes.css";
 @import "./progress/series-goals.css";
+@import "./progress/phase-report.css";
+@import "./progress/biomechanics-passport.css";
+@import "./progress/lever-simulator.css";
 @import "./progress/progress-calendar.css";
 @import "./progress/personal-trends.css";
+@import "./progress/effectiveness-report.css";
 @import "./progress/week-in-review.css";
 @import "./progress/photo-comparison.css";

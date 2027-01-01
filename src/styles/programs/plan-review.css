@@ -22,6 +22,7 @@
     padding-block: 9px;
     font-size: .94rem;
   }
+  .plan-review .pair-list summary { display: grid; grid-template-columns: minmax(0, 1fr); gap: .34rem; }
   .plan-review summary::-webkit-details-marker { display: none; }
   .plan-review > summary { justify-content: flex-start; font-size: 1.07rem; padding: 0; }
   .plan-review > summary > span { flex: 1; }

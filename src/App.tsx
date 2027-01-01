@@ -2104,6 +2104,8 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                           start([], undefined, programWorkout(routine, occurrence));
                         }}
                         onOpenWorkout={setDetail}
+                        onOpenWorkoutSource={({ workout, setId }) => setDetailSelection({ workout, sourceSetId: setId })}
+                        onOpenExerciseDetail={setExerciseDetail}
                         onOpenAiCoach={(prompt) => {
                           setAiCoachPrompt(prompt ?? null);
                           go("ai_coach");

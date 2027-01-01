@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { ChartNoAxesCombined, ChevronDown } from "lucide-react";
 import { DateText } from "@tyaga-app/core/domain/DateText";
-import { ExecutionIdentity } from "@tyaga-app/core/domain/ExecutionIdentity";
+import { TrendSources } from "./TrendSources";
 import { personalTrends, type PersonalTrend, type PersonalTrendKind } from "@tyaga-app/core/domain/PersonalTrends";
 import type { WeakLinkSource } from "@tyaga-app/core/domain/WeakLinkAnalyzer";
-import { recordingLabel } from "@tyaga-app/core/lib/catalog";
 import { workingSets } from "@tyaga-app/core/lib/quantity";
 import type { Muscle, Workout } from "@tyaga-app/core/lib/types";
+import { trendAmount as amount, trendMark, trendVariant } from "./trendLabels";
 
 type Actions = { onStrength: (key: string) => void; onOpen: (source: WeakLinkSource) => void };
 type Props = Actions & { workouts: Workout[]; today: string; timeZone: string };
@@ -27,18 +27,11 @@ const reasons: Record<PersonalTrendKind, [string, string]> = {
   stale: ["Нет свежих подходов", "С последней записи этого варианта прошло не меньше 14 дней."],
 };
 
-const amount = (n: number) => n.toLocaleString("ru-RU", { maximumFractionDigits: 3 });
-function mark({ series }: PersonalTrend, load: number) {
-  return series.spec.loadMode === "bodyweight" ? "Свой вес" : `${amount(load)} ${recordingLabel(series.entry)}`;
-}
-
 function TrendRow({ row, onStrength, onOpen }: Actions & { row: PersonalTrend }) {
   const [open, setOpen] = useState(false);
   const { visits, series, kind, comparable } = row;
   const { entry, name, spec } = series;
-  const variant = [ExecutionIdentity.describe(entry), !entry.machineSnapshot?.nickname && (entry.equipmentNote || entry.machineInstanceId),
-    entry.execution?.tempo && `темп ${entry.execution.tempo}`, entry.execution?.startAngle != null && `от ${entry.execution.startAngle}°`,
-    entry.execution?.endAngle != null && `до ${entry.execution.endAngle}°`, spec.repsMode === "per_side" && "на сторону"].filter(Boolean).join(" · ");
+  const variant = trendVariant(series);
   const last = visits.at(-1)!;
   const [label, explanation] = reasons[kind];
   return <article className="personal-trend" data-flagged={row.flagged}>
@@ -47,7 +40,7 @@ function TrendRow({ row, onStrength, onOpen }: Actions & { row: PersonalTrend })
       {variant && <small>{variant}</small>}
       <b>{label}</b>
       {comparable ? <>
-        <small>{mark(row, last.load)} · {workingSets(last.sets.length)}</small>
+        <small>{trendMark(series, last.load)} · {workingSets(last.sets.length)}</small>
         <span>{visits.map(v => v.total).join(" → ")} повт.</span>
       </> : kind === "insufficient" && <small>{visits.length < 4 ? `Дней с записями: ${visits.length} из 4` : "Между датами меньше 14 дней"}</small>}
       <small>{visits.length > 1 && `${DateText.day(visits[0].workout.date)} — `}{DateText.day(last.workout.date)}</small>
@@ -58,19 +51,7 @@ function TrendRow({ row, onStrength, onOpen }: Actions & { row: PersonalTrend })
       <button type="button" className="pt-graph" aria-label={`График: ${name}${variant ? ` · ${variant}` : ""}`} onClick={() => onStrength(series.key)}>
         <ChartNoAxesCombined size={17} aria-hidden="true" />График упражнения
       </button>
-      <small>Нажми на подход, чтобы открыть его в истории. RIR — сколько повторов оставалось в запасе.</small>
-      {visits.map(({ workout, sets, load, total }) => {
-        const day = DateText.day(workout.date);
-        return <div key={workout.id} className="pt-day">
-          <time dateTime={workout.date}>{day}</time> · {mark(row, load)} · {total} повт.
-          <div className="pt-sets">
-            {sets.map((set, i) => <button key={set.id} type="button" onClick={() => onOpen({ workout, setId: set.id })}
-              aria-label={`Открыть подход: ${day}, №${i + 1} на этой нагрузке, ${set.reps} повт., RIR ${set.rir === null ? "не указан" : amount(set.rir)}`}>
-              <strong>{set.reps} повт.</strong><small>RIR {set.rir === null ? "—" : amount(set.rir)}</small>
-            </button>)}
-          </div>
-        </div>;
-      })}
+      <TrendSources series={series} visits={visits} onOpen={onOpen} />
     </div>}
   </article>;
 }

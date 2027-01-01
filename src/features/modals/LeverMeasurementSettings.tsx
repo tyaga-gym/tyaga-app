@@ -12,11 +12,13 @@ const formatInput = (value?: number) => value === undefined ? "" : String(value)
 
 type Props = {
   saved?: LeverMeasurements;
+  initiallyOpen?: boolean;
   onSave: (measurements: LeverMeasurements | undefined) => boolean;
 };
 
-export function LeverMeasurementSettings({ saved, onSave }: Props) {
+export function LeverMeasurementSettings({ saved, initiallyOpen, onSave }: Props) {
   const id = useId();
+  const [openOnMount] = useState(initiallyOpen);
   // Храним только правки: смена режима или запись ширины плеч не сбрасывает незавершённый ввод.
   const [edits, setEdits] = useState<Partial<Record<Field, string>>>({});
   const [feedback, setFeedback] = useState<"invalid" | "failed" | "saved" | "cleared" | null>(null);
@@ -41,7 +43,7 @@ export function LeverMeasurementSettings({ saved, onSave }: Props) {
   }
 
   return (
-    <details className="settings-measurements">
+    <details className="settings-measurements" open={openOnMount}>
       <summary id={id}>Пропорции и подвижность</summary>
       <form aria-labelledby={id} autoComplete="off" onSubmit={event => {
         event.preventDefault();

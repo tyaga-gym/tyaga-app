@@ -40,7 +40,7 @@ import { inferEnergyAndBodyweight } from "@tyaga-app/core/domain/SmartCoach";
 import { useLaidCycleActions } from "../features/programs/useLaidCycleActions";
 import ProgramsHeroDeck from "../features/programs/ProgramsHeroDeck";
 import SplitAuditPanel from "../features/programs/SplitAuditPanel";
-import ProgramReviewDetails from "../features/programs/ProgramReviewDetails";
+import ProgramReviewDetails, { type ReviewProps } from "../features/programs/ProgramReviewDetails";
 import TemplateGallery from "../features/programs/TemplateGallery";
 import RoutineEditorTelemetry from "../features/programs/RoutineEditorTelemetry";
 import {
@@ -58,7 +58,7 @@ import AdaptiveTemplatesModal from "./AdaptiveTemplatesModal";
 import ProgramWeek from "./ProgramWeek";
 import "../styles/programs.css";
 
-type Props = {
+type Props = Pick<ReviewProps, "onOpenWorkoutSource" | "onOpenExerciseDetail"> & {
   routines: Routine[];
   workouts: Workout[];
   timeZone: string;
@@ -551,6 +551,7 @@ export default function ProgramsScreen(props: Props) {
           workouts={props.workouts} timeZone={props.timeZone} deload={props.deload}
           volumeReferences={props.volumeReferences} bodyMassKg={props.bodyMassKg}
           energyStatus={liveEnergyStatus} readOnly={props.minorMode} demo={props.demo}
+          onOpenWorkoutSource={props.onOpenWorkoutSource} onOpenExerciseDetail={props.onOpenExerciseDetail}
           onDraft={(original, draft) => {
             if (editor || busy) return;
             baseline.current = JSON.stringify(original);

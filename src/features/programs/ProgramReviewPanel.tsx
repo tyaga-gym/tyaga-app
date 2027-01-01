@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 import { ArrowDown, ChevronDown } from "lucide-react";
 import { dateLabel, dateWindowLabel } from "@tyaga-app/core/lib/calendar";
-import { REGION_META } from "@tyaga-app/core/domain/BiomechanicsCatalogV3";
+import { PairList } from "../../components/MechanicalPairs";
 import { BiomechanicsProfileStore } from "@tyaga-app/core/domain/BiomechanicsProfile";
 import { limitNames } from "@tyaga-app/core/domain/ExerciseFit";
 import { gearNames, type Gear } from "@tyaga-app/core/domain/ExerciseGear";
@@ -29,7 +29,7 @@ function Sources({ rows }: { rows: ReviewSource[] }) {
 }
 
 function PlanDetails({ plan }: { plan: ProgramReview }) {
-  const { groups, positions, areas, lines } = plan;
+  const { positions, areas, lines } = plan;
   const sorted = [...areas].sort((a, b) => Number(!a.units) - Number(!b.units) || a.units / a.reference - b.units / b.reference);
   const low = sorted.filter(a => a.units < a.reference && a.units > 0);
   const bias = positions.filter(p => p.bias);
@@ -38,15 +38,9 @@ function PlanDetails({ plan }: { plan: ProgramReview }) {
     {!plan.template && !plan.unknown && low.length > 0 && <p className="review-note">
       Ниже ориентира: {low.slice(0, 2).map(a => `${a.label.toLocaleLowerCase("ru")} (${fmt(a.units)} из ${a.reference})`).join(", ")}{low.length > 2 && ` и ещё ${low.length - 2}`}. Это не обязательная норма.
     </p>}
-    <details>
-      <summary>Похожие упражнения · {groups.length}{arrow}</summary>
-      <p>Совпали тип движения, прямые участки, акцент длины и типовой профиль сопротивления. Разные веса и цели подходов могут оправдывать повтор.</p>
-      {!groups.length && <p>Совпадений нет. Повтор одного шаблона в разные дни считаем частотой.</p>}
-      {groups.map((group, i) => <div className="review-row" key={i}>
-        <b>{group.sameSession ? "В одном занятии" : "В разных занятиях"} · {group.total} подх.</b>
-        <p>{group.regions.map(r => REGION_META[r].label).join(" · ")}</p>
-        <ul>{group.rows.map((row, j) => <li key={j}>{row.name} × {row.count} · {row.day}</li>)}</ul>
-      </div>)}
+    <details className="pair-plan">
+      <summary>Похожие упражнения · пар для сравнения: {plan.comparisons.pairs.length}{arrow}</summary>
+      <PairList report={plan.comparisons} />
     </details>
     <details>
       <summary>Нагрузка по участкам · {areas.length}{arrow}</summary>
@@ -107,6 +101,7 @@ function Change({ change: c, onDraft }: { change: ReviewChange; onDraft: () => v
 }
 
 const ProgressionPanel = lazy(() => import("./ProgressionPanel"));
+const ExerciseSelectionPanel = lazy(() => import("./ExerciseSelectionPanel"));
 const TrainingEffectPanel = lazy(() => import("./TrainingEffectPanel"));
 function inputFor(props: ReviewProps, filters: Filters, nowMs: number): ReviewInput {
   const { accountId, routines, workouts, timeZone, energyStatus, deload, readOnly } = props;
@@ -125,6 +120,7 @@ export default function ProgramReviewPanel(props: ReviewProps) {
   const [progressOpen, setProgressOpen] = useState(false);
   const [volumeOpen, setVolumeOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
+  const [selectionOpen, setSelectionOpen] = useState(false);
   const [effectOpen, setEffectOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
   const input = useMemo(() => {
@@ -158,6 +154,13 @@ export default function ProgramReviewPanel(props: ReviewProps) {
       {!plan.template && !!plan.templates.length && <p>Шаблонов без расписания вне расчёта: {plan.templates.length}.</p>}
       {plan.warnings.map(text => <p key={text}>{text}</p>)}
     </details>
+    {props.accountId && !props.demo && !props.readOnly && !!plan.lines.length && <details className="selection-review" name="review-journal" onToggle={e => setSelectionOpen(e.currentTarget.open)}>
+      <summary><span>Персональный подбор<small>Что оставить, что проверить и когда рассмотреть замену</small></span>{arrow}</summary>
+      {selectionOpen && <Suspense fallback={<p role="status">Сверяем упражнения с журналом…</p>}>
+        <ExerciseSelectionPanel key={input.templateId ?? ""} input={input} plan={plan}
+          onOpenWorkoutSource={props.onOpenWorkoutSource} onOpenExerciseDetail={props.onOpenExerciseDetail} />
+      </Suspense>}
+    </details>}
     {!props.demo && !props.readOnly && !plan.template && <details className="personal-review" name="review-journal" onToggle={e => setCoachOpen(e.currentTarget.open)}>
       <summary><span>Личный тренер<small>Выбери один совет и проверь результат на двух тренировках</small></span>{arrow}</summary>
       {coachOpen && <Suspense fallback={<p role="status">Проверяем выбранные советы…</p>}>

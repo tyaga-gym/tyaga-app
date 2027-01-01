@@ -310,6 +310,9 @@ test.describe("R03-REQ04: запуск без сети после первого
     await expect(reps(page, 1)).toHaveValue("8");
     await check(page, 1).click();
     await expect(uncheck(page, 1)).toBeVisible();
+    const picker = page.locator(".phase-picker");
+    await picker.locator("summary").click();
+    await picker.getByRole("button", { name: "На дожиме", exact: true }).click();
     // Начатая тренировка есть — баннер говорит про неё и про очередь, без обещаний «само сработает».
     await expect(page.locator(".offline-banner")).toContainText("нажми «Завершить»");
     await expect(page.locator(".offline-banner")).toContainText("очередь");
@@ -318,13 +321,15 @@ test.describe("R03-REQ04: запуск без сети после первого
     await page.getByRole("button", { name: "Продолжить тренировку", exact: true }).first().click();
     await expect(uncheck(page, 1)).toBeVisible();
 
+    await picker.locator("summary").click();
+    await expect(picker.getByRole("button", { name: "На дожиме", exact: true })).toHaveAttribute("aria-pressed", "true");
     // Связь вернулась: свежие данные подтянулись сами, баннер ушёл, «Завершить» уходит на сервер.
     offline = false;
     await context.setOffline(false);
     await expect(page.locator(".offline-banner")).toHaveCount(0, { timeout: 15000 });
     await finish(page).click();
     await expect.poll(() => f.savedBodies.length).toBe(1);
-    expect(f.savedBodies[0].exercises[0].sets[0]).toMatchObject({ done: true, reps: 8, weight: 60 });
+    expect(f.savedBodies[0].exercises[0].sets[0]).toMatchObject({ done: true, reps: 8, weight: 60, hardestPhase: "finish" });
     expect(f.errors).toEqual([]);
   });
 });

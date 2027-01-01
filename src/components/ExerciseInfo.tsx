@@ -5,6 +5,7 @@ import { ANATOMICAL_MUSCLES, evidenceById, type Exercise } from "@tyaga-app/core
 import BodyMap from "./BodyMap";
 import { useBiomechanicsProfile } from "../lib/useBiomechanicsProfile";
 import { ResistanceDetails } from "./ResistanceDetails";
+import { LengthExample } from "./MuscleLengthMap";
 import { ExerciseFitDetails } from "./ExerciseFitDetails";
 import { ExternalLink, Globe2, Sparkles } from "lucide-react";
 import { MuscleParticipation } from "@tyaga-app/core/domain/MuscleParticipation";
@@ -119,6 +120,7 @@ export default function ExerciseInfo({
       </p>)}</details>
       <p className="exercise-instructions">{e.tip}</p>
       {accountId && <ExerciseFitDetails source={e} accountId={accountId} mode="library" excludeIds={excludeIds} onChoose={onExplore} />}
+      <LengthExample exercise={e} />
       <ResistanceDetails key={accountId} measurements={accountId ? measurements : undefined} items={[{ exercise: e, key: e.id }]} />
       {e.aliases?.length ? (
         <details className="exercise-aliases">

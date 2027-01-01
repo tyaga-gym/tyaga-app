@@ -1,0 +1,42 @@
+@layer screens {
+  .phase-report, .phase-trial, .phase-distribution, .phase-source > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .52rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+  .phase-report.tel-card { gap: .55rem; font-size: .9rem; line-height: 1.45; }
+  .phase-report :is(p, dl, h2, h3, dd) { margin: 0; }
+  .phase-report p { font-size: .88rem; color: var(--text-soft); }
+  .phase-report .phase-headline { color: var(--accent-hover); font-size: 1.18rem; font-weight: 680; }
+  .phase-distribution { gap: .38rem; margin-block: .4rem; }
+  .phase-distribution > div { display: grid; grid-template-columns: 48% minmax(0,1fr); align-items: center; gap: .6rem; font-size: .85rem; }
+  .phase-distribution dd { display: grid; grid-template-columns: minmax(0,1fr) 1.25em; gap: .5rem; align-items: center; text-align: end; }
+  .phase-distribution dd span, .phase-distribution dd i { height: .42rem; display: block; border-radius: .5rem; background: var(--line); }
+  .phase-distribution dd i { background: var(--muted); }
+  .phase-distribution .is-repeated { color: var(--accent-hover); font-weight: 680; }
+  .phase-distribution .is-repeated i { background: var(--accent); }
+  .phase-trial { padding: .8rem; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+  .phase-trial h3 { font-size: 1rem; }
+  .phase-trial b { color: var(--text); }
+  .phase-source :is(summary, button) { min-height: 44px; cursor: pointer; color: var(--accent); padding-block: .7rem; }
+  .phase-source > div { border-block-start: 1px solid var(--line); padding-block-start: .7rem; margin-block-start: .75rem; gap: 0; }
+  .phase-source p + p { margin-block-start: .5rem; }
+  .phase-source button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: transparent;
+    gap: .4rem;
+    border: 0;
+    padding-inline: 0;
+    width: 100%;
+    text-align: start;
+    font: inherit;
+    white-space: normal;
+  }
+  .phase-source button svg { flex: none; }
+  .phase-source button small { display: block; color: var(--text-soft); font-size: .83rem; }
+}

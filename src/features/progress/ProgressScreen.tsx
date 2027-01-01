@@ -37,6 +37,7 @@ import SmartCoachPanel from "../../components/SmartCoachPanel";
 import ProgressOverview from "../../components/ProgressOverview";
 import PersonalRecordsView from "../../components/PersonalRecordsView";
 import MuscleVolumePanel from "../../components/MuscleVolumePanel";
+import { JournalMechanics } from "../../components/MuscleLengthMap";
 import MovementBalance from "../../components/MovementBalance";
 import StrengthProgressPanel from "./StrengthProgressPanel";
 import "../../styles/progress.css";
@@ -419,6 +420,8 @@ export default function ProgressScreen({
                     Сравнить последние 7 дней с предыдущими 21
                   </button>
                   <MuscleVolumePanel
+                    mechanics={<JournalMechanics workouts={displayed} timeZone={settings.timeZone} from={dateWindow.from}
+                      through={dateWindow.through < today ? dateWindow.through : today} hardOnly={hardSetsOnly} onOpen={onOpenWorkoutSource} />}
                     loads={loads}
                     anatomy={anatomy}
                     selectedMuscle={selectedMuscle}
