@@ -15,9 +15,25 @@ import "./components/android-rest-channels.css";
 import { handleAndroidBack } from "./device/back";
 import Journal from "./components/Journal";
 import DeviceRecovery from "./device/DeviceRecovery";
+import { TelegramMiniAppView } from "./components/TelegramMiniAppView";
+
+const isTgMiniApp =
+  typeof window !== "undefined" &&
+  (window.location.search.includes("tg_miniapp=1") || window.location.pathname === "/tg-miniapp");
+if (isTgMiniApp && typeof document !== "undefined" && !document.getElementById("tg-webapp-sdk")) {
+  const sdk = document.createElement("script");
+  sdk.id = "tg-webapp-sdk";
+  sdk.src = "https://telegram.org/js/telegram-web-app.js";
+  sdk.async = true;
+  document.head.appendChild(sdk);
+}
 
 const root = createRoot(document.getElementById("root")!);
 async function boot() {
+  if (isTgMiniApp) {
+    root.render(<React.StrictMode><TelegramMiniAppView /></React.StrictMode>);
+    return;
+  }
   if (import.meta.env.MODE === "device") {
     window.addEventListener("tyaga:back", handleAndroidBack);
     try {
@@ -48,8 +64,8 @@ function openJournal() {
 }
 void boot();
 
-// Оболочка и каталог открываются без сети после первого входа (R03-REQ04). Не для Android-сборки и не для dev.
-if (import.meta.env.PROD && import.meta.env.MODE !== "device" && "serviceWorker" in navigator) {
+// Оболочка и каталог открываются без сети после первого входа (R03-REQ04). Не для Android-сборки, не для dev и не для TG Mini App.
+if (import.meta.env.PROD && import.meta.env.MODE !== "device" && !isTgMiniApp && "serviceWorker" in navigator) {
   const RELOAD_KEY = "tyaga:sw-reload";
 
   /**
