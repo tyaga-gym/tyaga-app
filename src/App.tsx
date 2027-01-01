@@ -1105,7 +1105,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
     blocked: Boolean(modal || detail || exerciseDetail || selectedConflict || conflict || deleteId || saving),
     onBlocked: () => warn("Сначала закончи ввод или закрой окно, затем нажми ярлык ещё раз."),
     onToday: startToday, onWorkout: startFree,
-    onWeight: () => go("progress", "bodyweight"), onProgress: () => go("progress", "analytics"),
+    onWeight: () => go("nutrition"), onProgress: () => go("progress", "analytics"),
   });
 
   const discardDraft = () => {
@@ -1760,7 +1760,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                     <NutritionScreen
                       accountId={account.id}
                       today={today}
-                      onOpenProgressAnalytics={() => go("progress", "bodyweight")}
+                      onOpenProgressAnalytics={() => go("progress", "analytics")}
                       onOpenAiCoach={() => go("ai_coach")}
                     />
                   </Suspense>

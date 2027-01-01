@@ -2,12 +2,14 @@ import "../styles/progress/nutrition-v5.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   AlertTriangle,
+  Apple,
   Barcode,
   Camera,
   Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Copy,
   ExternalLink,
   Link2,
@@ -19,6 +21,8 @@ import {
   Scale,
   Search,
   Sparkles,
+  Sun,
+  Sunrise,
   Trash2,
   Unlink,
   User,
@@ -54,6 +58,29 @@ import { MiniAppSupplementsTab } from "./nutrition/MiniAppSupplementsTab";
 import { MiniAppAiChatTab } from "./nutrition/MiniAppAiChatTab";
 
 type MiniTab = "diary" | "chat" | "weight" | "supplements" | "profile";
+type ProfileSection = "strategy" | "body" | "params" | "account";
+
+const CORE_MEAL_SLOTS: ReadonlyArray<{
+  slot: MealSlot;
+  label: string;
+  hint: string;
+  placeholder: string;
+}> = [
+  { slot: "breakfast", label: "Завтрак", hint: "Утренний старт", placeholder: "Овсянка 80г, 3 яйца, кофе…" },
+  { slot: "lunch", label: "Обед", hint: "Основной приём", placeholder: "200г гречки, 180г куриной грудки…" },
+  { slot: "dinner", label: "Ужин", hint: "Вечернее восстановление", placeholder: "Лосось 160г, рис 150г, салат…" },
+  { slot: "snack", label: "Перекус", hint: "Между приёмами", placeholder: "Творог 180г, банан, протеин…" },
+];
+
+const EXTRA_MEAL_SLOTS: MealSlot[] = ["pre_workout", "post_workout", "other"];
+
+function MealSlotIcon({ slot }: { slot: MealSlot }) {
+  if (slot === "breakfast") return <Sunrise size={16} aria-hidden="true" />;
+  if (slot === "lunch") return <Sun size={16} aria-hidden="true" />;
+  if (slot === "dinner") return <Moon size={16} aria-hidden="true" />;
+  if (slot === "snack") return <Apple size={16} aria-hidden="true" />;
+  return <Utensils size={15} aria-hidden="true" />;
+}
 
 const SLOT_LABELS: Readonly<Record<MealSlot, string>> = {
   breakfast: "Завтрак",
@@ -129,9 +156,11 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
   const [loadingDash, setLoadingDash] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Diary quick log, 1-tap photo & collapsible catalog/barcode drawer
+  // Diary quick log, per-meal inline composer, 1-tap photo & collapsible catalog/barcode drawer
   const [quickText, setQuickText] = useState("");
   const [quickSlot, setQuickSlot] = useState<MealSlot>("lunch");
+  const [openComposerSlot, setOpenComposerSlot] = useState<MealSlot | null>(null);
+  const [profileSection, setProfileSection] = useState<ProfileSection>("strategy");
   const [busyAction, setBusyAction] = useState(false);
   const [activeEditEntryId, setActiveEditEntryId] = useState<string | null>(null);
   const [customGrams, setCustomGrams] = useState("");
@@ -289,14 +318,16 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
     setPhotoSheetOpen(true);
   };
 
-  const handleQuickSubmit = async (ev: FormEvent) => {
+  const handleQuickSubmit = async (ev: FormEvent, slotOverride?: MealSlot) => {
     ev.preventDefault();
     const raw = quickText.trim();
     if (!raw || !selectedDate) return;
+    const targetSlot = slotOverride ?? quickSlot;
     setBusyAction(true);
     try {
-      const res = await client.quickLog(raw, selectedDate, quickSlot);
+      const res = await client.quickLog(raw, selectedDate, targetSlot);
       setQuickText("");
+      setOpenComposerSlot(null);
       triggerHaptic("success");
       flash(res.usedAi ? `Распознано и добавлено: ${res.entries.length}` : `Добавлено позиций: ${res.entries.length}`);
       await loadDashboard(selectedDate);
@@ -739,16 +770,36 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
       .catch(() => flash("Не удалось открыть веб-версию"));
   };
 
-  const groupedEntries = useMemo(() => {
-    const entries = dashboard?.entries ?? [];
+  const entriesBySlot = useMemo(() => {
     const map = new Map<MealSlot, FoodEntry[]>();
-    for (const e of entries) {
+    for (const s of SLOT_ORDER) map.set(s, []);
+    for (const e of dashboard?.entries ?? []) {
       const list = map.get(e.mealSlot) ?? [];
       list.push(e);
       map.set(e.mealSlot, list);
     }
-    return SLOT_ORDER.filter((s) => map.has(s)).map((s) => ({ slot: s, items: map.get(s)! }));
+    return map;
   }, [dashboard?.entries]);
+
+  const extraMealGroups = useMemo(
+    () =>
+      EXTRA_MEAL_SLOTS.map((slot) => ({ slot, items: entriesBySlot.get(slot) ?? [] })).filter(
+        (g) => g.items.length > 0,
+      ),
+    [entriesBySlot],
+  );
+
+  const openPhotoForSlot = (slot: MealSlot) => {
+    triggerHaptic("light");
+    setQuickSlot(slot);
+    directPhotoRef.current?.click();
+  };
+
+  const toggleComposerForSlot = (slot: MealSlot) => {
+    triggerHaptic("light");
+    setQuickSlot(slot);
+    setOpenComposerSlot((prev) => (prev === slot ? null : slot));
+  };
 
   if (authState === "loading") {
     return (
@@ -910,49 +961,18 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
               onChangeDayType={(dt) => void handleDayTypeChange(dt)}
             />
 
-            {/* 3. Prominent 1-Tap Photo Capture CTA */}
-            <button
-              type="button"
-              disabled={busyAction}
-              className="button primary nut-photo-hero-cta"
-              onClick={() => directPhotoRef.current?.click()}
-            >
-              <Camera size={19} aria-hidden="true" />
-              <span>Сфоткать еду · разбор КБЖУ</span>
-            </button>
-
-            {/* 4. Quick Text Log + Barcode/Search + Shortcuts */}
-            <section className="nut-ma-panel nut-ma-quick">
-              <div className="nut-ma-slot-row" role="group" aria-label="Приём пищи">
-                {(["breakfast", "lunch", "dinner", "snack"] as MealSlot[]).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setQuickSlot(s)}
-                    className={`nut-chip${quickSlot === s ? " is-active" : ""}`}
-                  >
-                    {SLOT_LABELS[s]}
-                  </button>
-                ))}
-              </div>
-              <form onSubmit={handleQuickSubmit} className="nut-miniapp-form">
-                <input
-                  type="text"
-                  value={quickText}
-                  onChange={(e) => setQuickText(e.target.value)}
-                  placeholder="200г гречки, 180г курицы или «шаурма»"
-                  className="nut-input"
-                />
-                <button
-                  type="submit"
-                  disabled={busyAction || !quickText.trim()}
-                  className="button primary nut-ma-send-btn"
-                  aria-label="Добавить"
-                >
-                  {busyAction ? <Sparkles size={16} className="nut-spin" /> : <Plus size={18} />}
-                </button>
-              </form>
-              <div className="nut-ma-quick-actions">
+            {/* 3. Prominent 1-Tap Photo Capture + Quick Shortcuts */}
+            <section className="nut-ma-hero-actions">
+              <button
+                type="button"
+                disabled={busyAction}
+                className="button primary nut-photo-hero-cta"
+                onClick={() => directPhotoRef.current?.click()}
+              >
+                <Camera size={19} aria-hidden="true" />
+                <span>Сфоткать блюдо · разбор КБЖУ</span>
+              </button>
+              <div className="nut-ma-quick-strip" role="group" aria-label="Быстрые инструменты">
                 <button
                   type="button"
                   onClick={() => setShowSearchDrawer((v) => !v)}
@@ -966,12 +986,6 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
                 <button type="button" onClick={() => void handleRepeatYesterday()} disabled={busyAction} className="nut-chip">
                   <Copy size={13} /> Как вчера
                 </button>
-                <button type="button" onClick={() => void handleDayStatus("closed_explicit")} disabled={busyAction} className="nut-chip">
-                  <Moon size={13} /> Закрыть день
-                </button>
-                <button type="button" onClick={() => void handleDayStatus("incomplete_explicit")} disabled={busyAction} className="nut-chip">
-                  <AlertTriangle size={13} /> Неполный
-                </button>
               </div>
             </section>
 
@@ -983,6 +997,18 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
                   <button type="button" className="nut-icon-btn" aria-label="Скрыть поиск" onClick={() => setShowSearchDrawer(false)}>
                     <X size={15} />
                   </button>
+                </div>
+                <div className="nut-ma-slot-row" role="group" aria-label="Куда добавить">
+                  {(["breakfast", "lunch", "dinner", "snack"] as MealSlot[]).map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setQuickSlot(s)}
+                      className={`nut-chip${quickSlot === s ? " is-active" : ""}`}
+                    >
+                      {SLOT_LABELS[s]}
+                    </button>
+                  ))}
                 </div>
                 <form onSubmit={runSearch} className="nut-miniapp-form">
                   <input
@@ -1084,98 +1110,227 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
               </div>
             )}
 
-            {groupedEntries.length === 0 ? (
-              <div className="nut-ma-panel nut-ma-empty">
-                <Utensils size={20} aria-hidden="true" />
-                <p>За этот день пока нет записей. Сфоткай еду, напиши блюдо выше или расскажи ИИ-чату.</p>
-              </div>
-            ) : (
-              <section className="nut-ma-panel nut-ma-ledger" aria-label="Приёмы пищи">
-                {groupedEntries.map(({ slot, items }) => {
-                  const slotKcal = Math.round(items.reduce((s, e) => s + e.macros.kcal, 0));
-                  return (
-                    <div key={slot} className="nut-feed-group">
-                      <div className="nut-feed-group-head">
-                        <h4>{SLOT_LABELS[slot]}</h4>
-                        <span>{slotKcal} ккал</span>
+            {/* 4. Always-Visible 4 Core Meal Slot Cards: Завтрак · Обед · Ужин · Перекус */}
+            <section className="nut-ma-meals-stack" aria-label="Приёмы пищи">
+              {CORE_MEAL_SLOTS.map((meta) => {
+                const items = entriesBySlot.get(meta.slot) ?? [];
+                const slotKcal = Math.round(items.reduce((s, e) => s + e.macros.kcal, 0));
+                const slotP = Math.round(items.reduce((s, e) => s + e.macros.proteinG, 0));
+                const slotF = Math.round(items.reduce((s, e) => s + e.macros.fatG, 0));
+                const slotC = Math.round(items.reduce((s, e) => s + e.macros.carbsG, 0));
+                const composerOpen = openComposerSlot === meta.slot;
+
+                return (
+                  <article
+                    key={meta.slot}
+                    className={`nut-meal-card${items.length > 0 ? " has-items" : ""}${composerOpen ? " is-composing" : ""}`}
+                  >
+                    <div className="nut-meal-card-head">
+                      <button
+                        type="button"
+                        className="nut-meal-card-title-btn"
+                        onClick={() => toggleComposerForSlot(meta.slot)}
+                        aria-expanded={composerOpen}
+                      >
+                        <span className={`nut-meal-icon is-${meta.slot}`}>
+                          <MealSlotIcon slot={meta.slot} />
+                        </span>
+                        <span className="nut-meal-head-copy">
+                          <strong>{meta.label}</strong>
+                          <small>
+                            {items.length > 0
+                              ? `${slotKcal} ккал · Б ${slotP} · Ж ${slotF} · У ${slotC}`
+                              : meta.hint}
+                          </small>
+                        </span>
+                      </button>
+
+                      <div className="nut-meal-card-actions">
+                        <button
+                          type="button"
+                          disabled={busyAction}
+                          className="nut-meal-act-btn"
+                          aria-label={`Сфотографировать ${meta.label.toLowerCase()}`}
+                          onClick={() => openPhotoForSlot(meta.slot)}
+                        >
+                          <Camera size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className={`nut-meal-act-btn is-add${composerOpen ? " is-open" : ""}`}
+                          aria-label={`Добавить в ${meta.label.toLowerCase()}`}
+                          onClick={() => toggleComposerForSlot(meta.slot)}
+                        >
+                          {composerOpen ? <X size={15} /> : <Plus size={16} />}
+                        </button>
                       </div>
-                      {items.map((e) => {
-                        const isEditing = activeEditEntryId === e.id;
-                        const isPhoto = e.sourceType === "photo_plate" || e.sourceType === "llm_fallback_est";
-                        return (
-                          <div key={e.id} className="nut-feed-row">
-                            <div className="nut-ma-entry-top">
-                              <button
-                                type="button"
-                                className="nut-feed-row-btn"
-                                onClick={() => {
-                                  setActiveEditEntryId(isEditing ? null : e.id);
-                                  setCustomGrams(String(Math.round(e.grams)));
-                                }}
-                                aria-expanded={isEditing}
-                              >
-                                <div className="nut-feed-row-left">
-                                  <span className="nut-feed-name">{e.displayName}</span>
-                                  <span className="nut-feed-meta">
-                                    {accuracyDots(e.sourceType, e.clarificationApplied)} · {Math.round(e.grams)} г · Б{" "}
-                                    {Math.round(e.macros.proteinG)} Ж {Math.round(e.macros.fatG)} У {Math.round(e.macros.carbsG)}
-                                  </span>
-                                </div>
-                                <strong className="nut-feed-kcal">
-                                  {isPhoto ? "~" : ""}
-                                  {Math.round(e.macros.kcal)}
-                                </strong>
-                              </button>
-                            </div>
-                            {isEditing && (
-                              <div className="nut-ma-weight-editor">
-                                <div className="nut-ma-preset-row">
-                                  {WEIGHT_PRESETS.map((g) => (
-                                    <button
-                                      key={g}
-                                      type="button"
-                                      onClick={() => void handleScaleEntry(e.id, g)}
-                                      className={`nut-chip${Math.round(e.grams) === g ? " is-active" : ""}`}
-                                    >
-                                      {g} г
-                                    </button>
-                                  ))}
-                                </div>
-                                <div className="nut-miniapp-form">
-                                  <input
-                                    type="text"
-                                    inputMode="decimal"
-                                    value={customGrams}
-                                    onChange={(ev) => setCustomGrams(ev.target.value)}
-                                    className="nut-input"
-                                    placeholder="Свой вес, г"
-                                  />
-                                  <button
-                                    type="button"
-                                    onClick={() => void handleScaleEntry(e.id, Number(customGrams.replace(",", ".")))}
-                                    className="button primary nut-btn-sm"
-                                  >
-                                    <Check size={14} /> Ок
-                                  </button>
-                                </div>
-                                <div className="nut-feed-detail">
-                                  <button type="button" onClick={() => void handleToggleState(e.id)} className="nut-chip">
-                                    <RefreshCw size={12} /> Сырой ↔ Готовый
-                                  </button>
-                                  <button type="button" onClick={() => void handleDeleteEntry(e.id)} className="nut-chip">
-                                    <Trash2 size={12} /> Удалить
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
                     </div>
-                  );
-                })}
-              </section>
-            )}
+
+                    {composerOpen && (
+                      <form
+                        onSubmit={(ev) => {
+                          setQuickSlot(meta.slot);
+                          void handleQuickSubmit(ev, meta.slot);
+                        }}
+                        className="nut-meal-inline-form"
+                      >
+                        <input
+                          type="text"
+                          value={quickText}
+                          onChange={(e) => setQuickText(e.target.value)}
+                          placeholder={meta.placeholder}
+                          className="nut-input"
+                          autoFocus
+                        />
+                        <button
+                          type="submit"
+                          disabled={busyAction || !quickText.trim()}
+                          className="button primary nut-ma-send-btn"
+                          aria-label="Записать"
+                        >
+                          {busyAction ? <Sparkles size={16} className="nut-spin" /> : <Check size={17} />}
+                        </button>
+                      </form>
+                    )}
+
+                    {items.length > 0 && (
+                      <div className="nut-meal-items">
+                        {items.map((e) => {
+                          const isEditing = activeEditEntryId === e.id;
+                          const isPhoto = e.sourceType === "photo_plate" || e.sourceType === "llm_fallback_est";
+                          return (
+                            <div key={e.id} className="nut-feed-row">
+                              <div className="nut-ma-entry-top">
+                                <button
+                                  type="button"
+                                  className="nut-feed-row-btn"
+                                  onClick={() => {
+                                    setActiveEditEntryId(isEditing ? null : e.id);
+                                    setCustomGrams(String(Math.round(e.grams)));
+                                  }}
+                                  aria-expanded={isEditing}
+                                >
+                                  <div className="nut-feed-row-left">
+                                    <span className="nut-feed-name">{e.displayName}</span>
+                                    <span className="nut-feed-meta">
+                                      {accuracyDots(e.sourceType, e.clarificationApplied)} · {Math.round(e.grams)} г · Б{" "}
+                                      {Math.round(e.macros.proteinG)} Ж {Math.round(e.macros.fatG)} У {Math.round(e.macros.carbsG)}
+                                    </span>
+                                  </div>
+                                  <strong className="nut-feed-kcal">
+                                    {isPhoto ? "~" : ""}
+                                    {Math.round(e.macros.kcal)}
+                                  </strong>
+                                </button>
+                              </div>
+                              {isEditing && (
+                                <div className="nut-ma-weight-editor">
+                                  <div className="nut-ma-preset-row">
+                                    {WEIGHT_PRESETS.map((g) => (
+                                      <button
+                                        key={g}
+                                        type="button"
+                                        onClick={() => void handleScaleEntry(e.id, g)}
+                                        className={`nut-chip${Math.round(e.grams) === g ? " is-active" : ""}`}
+                                      >
+                                        {g} г
+                                      </button>
+                                    ))}
+                                  </div>
+                                  <div className="nut-miniapp-form">
+                                    <input
+                                      type="text"
+                                      inputMode="decimal"
+                                      value={customGrams}
+                                      onChange={(ev) => setCustomGrams(ev.target.value)}
+                                      className="nut-input"
+                                      placeholder="Свой вес, г"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => void handleScaleEntry(e.id, Number(customGrams.replace(",", ".")))}
+                                      className="button primary nut-btn-sm"
+                                    >
+                                      <Check size={14} /> Ок
+                                    </button>
+                                  </div>
+                                  <div className="nut-feed-detail">
+                                    <button type="button" onClick={() => void handleToggleState(e.id)} className="nut-chip">
+                                      <RefreshCw size={12} /> Сырой ↔ Готовый
+                                    </button>
+                                    <button type="button" onClick={() => void handleDeleteEntry(e.id)} className="nut-chip">
+                                      <Trash2 size={12} /> Удалить
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+
+              {extraMealGroups.map(({ slot, items }) => {
+                const slotKcal = Math.round(items.reduce((s, e) => s + e.macros.kcal, 0));
+                return (
+                  <article key={slot} className="nut-meal-card has-items">
+                    <div className="nut-meal-card-head">
+                      <div className="nut-meal-card-title-btn">
+                        <span className="nut-meal-icon">
+                          <MealSlotIcon slot={slot} />
+                        </span>
+                        <span className="nut-meal-head-copy">
+                          <strong>{SLOT_LABELS[slot]}</strong>
+                          <small>{slotKcal} ккал</small>
+                        </span>
+                      </div>
+                    </div>
+                    <div className="nut-meal-items">
+                      {items.map((e) => (
+                        <div key={e.id} className="nut-feed-row">
+                          <button
+                            type="button"
+                            className="nut-feed-row-btn"
+                            onClick={() => {
+                              const isEd = activeEditEntryId === e.id;
+                              setActiveEditEntryId(isEd ? null : e.id);
+                              setCustomGrams(String(Math.round(e.grams)));
+                            }}
+                          >
+                            <div className="nut-feed-row-left">
+                              <span className="nut-feed-name">{e.displayName}</span>
+                              <span className="nut-feed-meta">
+                                {Math.round(e.grams)} г · Б {Math.round(e.macros.proteinG)} Ж {Math.round(e.macros.fatG)} У {Math.round(e.macros.carbsG)}
+                              </span>
+                            </div>
+                            <strong className="nut-feed-kcal">{Math.round(e.macros.kcal)}</strong>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
+
+            {/* Subtle Auto-Close at 00:00 Status + Manual Override */}
+            <div className="nut-ma-day-footer">
+              <span className="nut-ma-midnight-note">
+                <Clock size={12} aria-hidden="true" />
+                День закрывается автоматически в 00:00
+              </span>
+              <div className="nut-ma-day-footer-btns">
+                <button type="button" onClick={() => void handleDayStatus("closed_explicit")} disabled={busyAction} className="nut-chip">
+                  <Moon size={12} /> Закрыть
+                </button>
+                <button type="button" onClick={() => void handleDayStatus("incomplete_explicit")} disabled={busyAction} className="nut-chip">
+                  <AlertTriangle size={12} /> Неполный
+                </button>
+              </div>
+            </div>
 
             <button type="button" className="nut-ma-web-link" onClick={handleOpenWebAnalytics}>
               <span>Подробная аналитика и тренировки на сайте «Тяги»</span>
@@ -1292,201 +1447,275 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
         )}
 
         {tab === "profile" && dashboard && (
-          <>
-            {/* 1. Connected Main Tyaga Account */}
-            <section className="nut-ma-panel nut-ma-account-card">
-              <div className="nut-card-head">
-                <h2 className="nut-ma-serif-h2">Аккаунт «Тяги»</h2>
-                {!isShadow && (
+          <div className="nut-prof-shell">
+            {/* Compact Profile Overview Header + 4-Section Switcher */}
+            <section className="nut-prof-hero">
+              <div className="nut-prof-hero-top">
+                <div>
+                  <h2 className="nut-ma-serif-h2">{dashboard.account?.displayName ?? "Мой профиль"}</h2>
+                  <p className="nut-ma-muted">
+                    {dashboard.profile.weightKg} кг · {dashboard.profile.heightCm} см · {dashboard.profile.ageYears} лет
+                    {dashboard.bodyAssessment ? ` · ИМТ ${dashboard.bodyAssessment.bmi.toFixed(1)}` : ""}
+                  </p>
+                </div>
+                {isShadow ? (
+                  <button
+                    type="button"
+                    className="nut-ma-account-pill is-unlinked"
+                    onClick={() => setProfileSection("account")}
+                  >
+                    <Link2 size={12} /> Привязать
+                  </button>
+                ) : (
                   <span className="nut-tg-status">
-                    <CheckCircle2 size={14} /> Синхронизирован
+                    <CheckCircle2 size={13} /> Тяга
                   </span>
                 )}
               </div>
 
-              {!isShadow ? (
-                <>
-                  <div className="nut-ma-linked-info">
-                    <strong>{dashboard.account?.displayName}</strong>
-                    <span>{dashboard.account?.email}</span>
-                    <small>
-                      Рост, вес ({dashboard.profile.weightKg} кг), возраст и тренировки едины на сайте и в Telegram.
-                    </small>
-                  </div>
-                  <div className="nut-ma-quick-actions">
-                    <button type="button" onClick={handleOpenWebAnalytics} className="button secondary nut-btn-sm">
-                      <ExternalLink size={14} /> Аналитика на сайте
-                    </button>
+              <div className="nut-prof-tabs" role="tablist" aria-label="Разделы профиля">
+                {(
+                  [
+                    { id: "strategy", label: "Стратегия" },
+                    { id: "body", label: "Тело и сила" },
+                    { id: "params", label: "Параметры" },
+                    { id: "account", label: "Аккаунт" },
+                  ] as const
+                ).map((sec) => {
+                  const selected = profileSection === sec.id;
+                  return (
                     <button
+                      key={sec.id}
                       type="button"
-                      disabled={linkBusy}
-                      onClick={() => void handleUnlinkTelegram()}
-                      className="nut-chip"
+                      role="tab"
+                      aria-selected={selected}
+                      className={`nut-prof-tab${selected ? " is-active" : ""}`}
+                      onClick={() => {
+                        triggerHaptic("light");
+                        setProfileSection(sec.id);
+                      }}
                     >
-                      <Unlink size={13} /> Отвязать / сменить
+                      {sec.label}
                     </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="nut-ma-muted">
-                    Сейчас открыт временный профиль Telegram. Подключи свой основной аккаунт «Тяги», чтобы подтянуть
-                    параметры, вес и тренировки и объединить дневник без потерь:
-                  </p>
-                  <div className="nut-chip-row">
-                    <button
-                      type="button"
-                      className={`nut-chip${linkMode === "credentials" ? " is-active" : ""}`}
-                      onClick={() => setLinkMode("credentials")}
-                    >
-                      Почта и пароль «Тяги»
-                    </button>
-                    <button
-                      type="button"
-                      className={`nut-chip${linkMode === "code" ? " is-active" : ""}`}
-                      onClick={() => setLinkMode("code")}
-                    >
-                      6-значный код с сайта
-                    </button>
-                  </div>
-
-                  {linkMode === "credentials" ? (
-                    <form onSubmit={(e) => void handleLinkByCredentials(e)} className="nut-ma-link-form">
-                      <input
-                        type="email"
-                        required
-                        autoComplete="username"
-                        placeholder="Почта от аккаунта «Тяги»"
-                        value={linkEmail}
-                        onChange={(e) => setLinkEmail(e.target.value)}
-                        className="nut-input"
-                      />
-                      <input
-                        type="password"
-                        required
-                        minLength={10}
-                        autoComplete="current-password"
-                        placeholder="Пароль"
-                        value={linkPassword}
-                        onChange={(e) => setLinkPassword(e.target.value)}
-                        className="nut-input"
-                      />
-                      <button type="submit" disabled={linkBusy} className="button primary nut-ma-full-btn">
-                        <Link2 size={15} />
-                        {linkBusy ? "Подключаю…" : "Привязать к моему аккаунту"}
-                      </button>
-                    </form>
-                  ) : (
-                    <form onSubmit={(e) => void handleLinkByCode(e)} className="nut-ma-link-form">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={8}
-                        required
-                        placeholder="6 цифр из раздела «Питание» на сайте"
-                        value={linkCode}
-                        onChange={(e) => setLinkCode(e.target.value)}
-                        className="nut-input"
-                      />
-                      <button type="submit" disabled={linkBusy} className="button primary nut-ma-full-btn">
-                        <Check size={15} />
-                        {linkBusy ? "Проверяю код…" : "Подключить по коду"}
-                      </button>
-                    </form>
-                  )}
-                </>
-              )}
+                  );
+                })}
+              </div>
             </section>
 
-            {/* 2. Smart BMI / FFMI / Strength Assessment & Visual 5-Goal Studio */}
-            {dashboard.bodyAssessment && (
-              <BodyAssessmentCard
-                assessment={dashboard.bodyAssessment}
-                activeGoal={profGoal}
-                busy={busyAction}
-                onSelectGoal={(g) => void handleQuickGoalChange(g)}
-              />
+            {/* Section 1: 6-Strategy Nutrition Selector */}
+            {profileSection === "strategy" && dashboard.bodyAssessment && (
+              <div role="tabpanel" aria-label="Стратегия питания">
+                <BodyAssessmentCard
+                  assessment={dashboard.bodyAssessment}
+                  activeGoal={profGoal}
+                  busy={busyAction}
+                  section="strategy"
+                  onSelectGoal={(g) => void handleQuickGoalChange(g)}
+                />
+              </div>
             )}
 
-            {/* 3. Unified Body Parameters (changes propagate everywhere) */}
-            <section className="nut-ma-panel">
-              <div className="nut-card-head">
-                <div>
-                  <h2 className="nut-ma-serif-h2">Мои параметры</h2>
-                  <p className="nut-ma-muted">Изменения сразу применяются и на сайте, и в боте</p>
-                </div>
+            {/* Section 2: BMI / FFMI / Strength Context */}
+            {profileSection === "body" && dashboard.bodyAssessment && (
+              <div role="tabpanel" aria-label="Тело и сила">
+                <BodyAssessmentCard
+                  assessment={dashboard.bodyAssessment}
+                  activeGoal={profGoal}
+                  busy={busyAction}
+                  section="assessment"
+                  onSelectGoal={(g) => void handleQuickGoalChange(g)}
+                />
               </div>
+            )}
 
-              <form onSubmit={handleSaveProfile} className="nut-ma-form-grid">
-                <div className="nut-ma-field nut-ma-full">
-                  <span>Пол</span>
-                  <div className="nut-seg-control" role="group" aria-label="Пол">
-                    <button
-                      type="button"
-                      className={`nut-seg-btn${profSex === "male" ? " is-active" : ""}`}
-                      onClick={() => setProfSex("male")}
-                    >
-                      Мужской
-                    </button>
-                    <button
-                      type="button"
-                      className={`nut-seg-btn${profSex === "female" ? " is-active" : ""}`}
-                      onClick={() => setProfSex("female")}
-                    >
-                      Женский
-                    </button>
+            {/* Section 3: Unified Body Parameters */}
+            {profileSection === "params" && (
+              <section className="nut-ma-panel" role="tabpanel" aria-label="Параметры профиля">
+                <div className="nut-card-head">
+                  <div>
+                    <h2 className="nut-ma-serif-h2">Мои параметры</h2>
+                    <p className="nut-ma-muted">Изменения сразу применяются и на сайте, и в боте</p>
                   </div>
                 </div>
-                <label className="nut-ma-field">
-                  <span>Возраст, лет</span>
-                  <input type="number" min={14} max={100} value={profAge} onChange={(e) => setProfAge(e.target.value)} className="nut-input" />
-                </label>
-                <label className="nut-ma-field">
-                  <span>Рост, см</span>
-                  <input type="number" min={120} max={240} value={profHeight} onChange={(e) => setProfHeight(e.target.value)} className="nut-input" />
-                </label>
-                <label className="nut-ma-field">
-                  <span>Вес, кг</span>
-                  <input type="text" inputMode="decimal" value={profWeight} onChange={(e) => setProfWeight(e.target.value)} className="nut-input" />
-                </label>
-                <label className="nut-ma-field">
-                  <span>Тренировок/нед</span>
-                  <input type="text" inputMode="decimal" value={profSessions} onChange={(e) => setProfSessions(e.target.value)} className="nut-input" />
-                </label>
-                <label className="nut-ma-field nut-ma-full">
-                  <span>Бытовая активность (NEAT)</span>
-                  <select value={profNeat} onChange={(e) => setProfNeat(e.target.value as NeatLevel)} className="nut-input">
-                    {NEAT_OPTIONS.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="nut-check-inline nut-ma-full">
-                  <input
-                    type="checkbox"
-                    checked={profCarbCycling}
-                    onChange={(e) => setProfCarbCycling(e.target.checked)}
-                  />
-                  <span>Углеводное чередование под дни тренировок</span>
-                </label>
-                <label className="nut-ma-field nut-ma-full">
-                  <span>Своя цель ккал (пусто = авторасчёт: {dashboard.targetKcal} ккал)</span>
-                  <input
-                    type="number"
-                    placeholder={`Авто: ${dashboard.targetKcal}`}
-                    value={profTargetKcal}
-                    onChange={(e) => setProfTargetKcal(e.target.value)}
-                    className="nut-input"
-                  />
-                </label>
-                <button type="submit" disabled={busyAction} className="button primary nut-ma-full nut-ma-full-btn">
-                  <Check size={15} /> Сохранить везде и пересчитать
-                </button>
-              </form>
-            </section>
-          </>
+
+                <form onSubmit={handleSaveProfile} className="nut-ma-form-grid">
+                  <div className="nut-ma-field nut-ma-full">
+                    <span>Пол</span>
+                    <div className="nut-seg-control" role="group" aria-label="Пол">
+                      <button
+                        type="button"
+                        className={`nut-seg-btn${profSex === "male" ? " is-active" : ""}`}
+                        onClick={() => setProfSex("male")}
+                      >
+                        Мужской
+                      </button>
+                      <button
+                        type="button"
+                        className={`nut-seg-btn${profSex === "female" ? " is-active" : ""}`}
+                        onClick={() => setProfSex("female")}
+                      >
+                        Женский
+                      </button>
+                    </div>
+                  </div>
+                  <label className="nut-ma-field">
+                    <span>Возраст, лет</span>
+                    <input type="number" min={14} max={100} value={profAge} onChange={(e) => setProfAge(e.target.value)} className="nut-input" />
+                  </label>
+                  <label className="nut-ma-field">
+                    <span>Рост, см</span>
+                    <input type="number" min={120} max={240} value={profHeight} onChange={(e) => setProfHeight(e.target.value)} className="nut-input" />
+                  </label>
+                  <label className="nut-ma-field">
+                    <span>Вес, кг</span>
+                    <input type="text" inputMode="decimal" value={profWeight} onChange={(e) => setProfWeight(e.target.value)} className="nut-input" />
+                  </label>
+                  <label className="nut-ma-field">
+                    <span>Тренировок/нед</span>
+                    <input type="text" inputMode="decimal" value={profSessions} onChange={(e) => setProfSessions(e.target.value)} className="nut-input" />
+                  </label>
+                  <label className="nut-ma-field nut-ma-full">
+                    <span>Бытовая активность (NEAT)</span>
+                    <select value={profNeat} onChange={(e) => setProfNeat(e.target.value as NeatLevel)} className="nut-input">
+                      {NEAT_OPTIONS.map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="nut-check-inline nut-ma-full">
+                    <input
+                      type="checkbox"
+                      checked={profCarbCycling}
+                      onChange={(e) => setProfCarbCycling(e.target.checked)}
+                    />
+                    <span>Углеводное чередование под дни тренировок</span>
+                  </label>
+                  <label className="nut-ma-field nut-ma-full">
+                    <span>Своя цель ккал (пусто = авторасчёт: {dashboard.targetKcal} ккал)</span>
+                    <input
+                      type="number"
+                      placeholder={`Авто: ${dashboard.targetKcal}`}
+                      value={profTargetKcal}
+                      onChange={(e) => setProfTargetKcal(e.target.value)}
+                      className="nut-input"
+                    />
+                  </label>
+                  <button type="submit" disabled={busyAction} className="button primary nut-ma-full nut-ma-full-btn">
+                    <Check size={15} /> Сохранить везде и пересчитать
+                  </button>
+                </form>
+              </section>
+            )}
+
+            {/* Section 4: Connected Main Tyaga Account */}
+            {profileSection === "account" && (
+              <section className="nut-ma-panel nut-ma-account-card" role="tabpanel" aria-label="Аккаунт Тяги">
+                <div className="nut-card-head">
+                  <h2 className="nut-ma-serif-h2">Аккаунт «Тяги»</h2>
+                  {!isShadow && (
+                    <span className="nut-tg-status">
+                      <CheckCircle2 size={14} /> Синхронизирован
+                    </span>
+                  )}
+                </div>
+
+                {!isShadow ? (
+                  <>
+                    <div className="nut-ma-linked-info">
+                      <strong>{dashboard.account?.displayName}</strong>
+                      <span>{dashboard.account?.email}</span>
+                      <small>
+                        Рост, вес ({dashboard.profile.weightKg} кг), возраст, добавки и тренировки едины на сайте и в Telegram.
+                      </small>
+                    </div>
+                    <div className="nut-ma-quick-actions">
+                      <button type="button" onClick={handleOpenWebAnalytics} className="button secondary nut-btn-sm">
+                        <ExternalLink size={14} /> Аналитика на сайте
+                      </button>
+                      <button
+                        type="button"
+                        disabled={linkBusy}
+                        onClick={() => void handleUnlinkTelegram()}
+                        className="nut-chip"
+                      >
+                        <Unlink size={13} /> Отвязать / сменить
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="nut-ma-muted">
+                      Сейчас открыт временный профиль Telegram. Подключи свой основной аккаунт «Тяги», чтобы подтянуть
+                      параметры, вес и тренировки и объединить дневник без потерь:
+                    </p>
+                    <div className="nut-chip-row">
+                      <button
+                        type="button"
+                        className={`nut-chip${linkMode === "credentials" ? " is-active" : ""}`}
+                        onClick={() => setLinkMode("credentials")}
+                      >
+                        Почта и пароль «Тяги»
+                      </button>
+                      <button
+                        type="button"
+                        className={`nut-chip${linkMode === "code" ? " is-active" : ""}`}
+                        onClick={() => setLinkMode("code")}
+                      >
+                        6-значный код с сайта
+                      </button>
+                    </div>
+
+                    {linkMode === "credentials" ? (
+                      <form onSubmit={(e) => void handleLinkByCredentials(e)} className="nut-ma-link-form">
+                        <input
+                          type="email"
+                          required
+                          autoComplete="username"
+                          placeholder="Почта от аккаунта «Тяги»"
+                          value={linkEmail}
+                          onChange={(e) => setLinkEmail(e.target.value)}
+                          className="nut-input"
+                        />
+                        <input
+                          type="password"
+                          required
+                          minLength={10}
+                          autoComplete="current-password"
+                          placeholder="Пароль"
+                          value={linkPassword}
+                          onChange={(e) => setLinkPassword(e.target.value)}
+                          className="nut-input"
+                        />
+                        <button type="submit" disabled={linkBusy} className="button primary nut-ma-full-btn">
+                          <Link2 size={15} />
+                          {linkBusy ? "Подключаю…" : "Привязать к моему аккаунту"}
+                        </button>
+                      </form>
+                    ) : (
+                      <form onSubmit={(e) => void handleLinkByCode(e)} className="nut-ma-link-form">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={8}
+                          required
+                          placeholder="6 цифр из раздела «Питание» на сайте"
+                          value={linkCode}
+                          onChange={(e) => setLinkCode(e.target.value)}
+                          className="nut-input"
+                        />
+                        <button type="submit" disabled={linkBusy} className="button primary nut-ma-full-btn">
+                          <Check size={15} />
+                          {linkBusy ? "Проверяю код…" : "Подключить по коду"}
+                        </button>
+                      </form>
+                    )}
+                  </>
+                )}
+              </section>
+            )}
+          </div>
         )}
       </main>
 

@@ -151,15 +151,13 @@ test("Подбор в программе: только свой профиль, 
   }
 });
 
-test("Биомеханический паспорт: скрыт в демо и без аккаунта, не загружает личные поля в свёрнутый обзор", () => {
-  const render = (demo: boolean, accountId: string) => renderToStaticMarkup(createElement(ProgressOverview, {
-    demo, accountId, workouts: [], routines: [], today: "2026-11-10", settings: DEFAULT_SETTINGS, bodyMassKg: null,
+test("Прогресс: чистый обзор без лишних панелей (силовой тотал, сводка за период, календарь)", () => {
+  const html = renderToStaticMarkup(createElement(ProgressOverview, {
+    demo: false, accountId: "owner", workouts: [], routines: [], today: "2026-11-10", settings: DEFAULT_SETTINGS, bodyMassKg: null,
     onStrength() {}, onOpenWorkoutSource() {}, onOpenExerciseDetail() {}, openAnalysis: false, coach: null,
   }));
-  const mine = render(false, "owner");
-  assert.match(mine, /Биомеханический паспорт/);
-  assert.match(mine, /Эффективность упражнений/);
-  assert.doesNotMatch(mine, /Мой биомеханический паспорт|Пропорции по замерам|Моя динамика за 12 недель/);
-  assert.doesNotMatch(render(true, "owner"), /Биомеханический паспорт|Эффективность упражнений/);
-  assert.doesNotMatch(render(false, ""), /Биомеханический паспорт|Эффективность упражнений/);
+  assert.match(html, /Силовой тотал/);
+  assert.match(html, /Сводка за период/);
+  assert.match(html, /Календарь тренировок/);
+  assert.doesNotMatch(html, /Биомеханический паспорт|Эффективность упражнений|Аудит гипертрофии|Пропорции силы/);
 });

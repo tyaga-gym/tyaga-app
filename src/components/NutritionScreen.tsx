@@ -1,14 +1,19 @@
 import "../styles/progress/nutrition-v5.css";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  ArrowRight,
+  Apple,
   Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
   ExternalLink,
+  Moon,
   Pill,
   RefreshCw,
+  Scale,
   SlidersHorizontal,
+  Sun,
+  Sunrise,
   Utensils,
 } from "lucide-react";
 import type { DupDayType, GoalMode, NeatLevel } from "@tyaga-app/core/domain/AdaptiveNutritionEngine";
@@ -22,20 +27,22 @@ import type { MiniAppDashboard } from "../services/MiniAppClient";
 import { EditorialBudgetBar } from "./nutrition/EditorialBudgetBar";
 import { WorkoutDayCard } from "./nutrition/WorkoutDayCard";
 import { BodyAssessmentCard } from "./nutrition/BodyAssessmentCard";
+import { WeightTrendChart } from "./nutrition/WeightTrendChart";
 import { NutritionAnalyticsPanel } from "./NutritionAnalyticsPanel";
 import { TelegramNutritionCard } from "./TelegramNutritionCard";
 
-const SLOT_LABELS: Readonly<Record<MealSlot, string>> = {
-  breakfast: "Завтрак",
-  lunch: "Обед",
-  dinner: "Ужин",
-  snack: "Перекус",
-  pre_workout: "До тренировки",
-  post_workout: "После тренировки",
-  other: "Прочее",
-};
+const CORE_SLOTS: ReadonlyArray<{ slot: MealSlot; label: string }> = [
+  { slot: "breakfast", label: "Завтрак" },
+  { slot: "lunch", label: "Обед" },
+  { slot: "dinner", label: "Ужин" },
+  { slot: "snack", label: "Перекус" },
+];
 
-const SLOT_ORDER: MealSlot[] = ["breakfast", "lunch", "dinner", "pre_workout", "post_workout", "snack", "other"];
+const EXTRA_SLOTS: ReadonlyArray<{ slot: MealSlot; label: string }> = [
+  { slot: "pre_workout", label: "До тренировки" },
+  { slot: "post_workout", label: "После тренировки" },
+  { slot: "other", label: "Прочее" },
+];
 
 const NEAT_OPTIONS: ReadonlyArray<{ id: NeatLevel; label: string }> = [
   { id: "sedentary", label: "Сидячий (<5k шагов)" },
@@ -44,6 +51,14 @@ const NEAT_OPTIONS: ReadonlyArray<{ id: NeatLevel; label: string }> = [
   { id: "active", label: "Активный (10–13k)" },
   { id: "very_active", label: "Очень высокий (>13k)" },
 ];
+
+function MealIcon({ slot }: { slot: MealSlot }) {
+  if (slot === "breakfast") return <Sunrise size={15} aria-hidden="true" />;
+  if (slot === "lunch") return <Sun size={15} aria-hidden="true" />;
+  if (slot === "dinner") return <Moon size={15} aria-hidden="true" />;
+  if (slot === "snack") return <Apple size={15} aria-hidden="true" />;
+  return <Utensils size={14} aria-hidden="true" />;
+}
 
 function accuracyDots(sourceType: FoodEntry["sourceType"], clarified?: boolean): { dots: string; title: string } {
   if (sourceType === "verified_barcode" || sourceType === "weighed_db" || sourceType === "label_ocr") {
@@ -81,15 +96,17 @@ export interface NutritionScreenProps {
 }
 
 /**
- * Flagship Website "Питание" Deep Analytics & Strategy Command Center:
- *   - Food photo/text/barcode logging lives EXCLUSIVELY in Telegram Bot & Mini App (@TyagaFitBot)
- *   - Website focuses on deep analytics, training-aware daily plan (with 1-tap cancel/restore workout),
- *     BMI + FFMI + Strength assessment, unified 5-goal configurator, and full 5-block cross-domain analytics.
+ * Redesigned Website "Питание" Command Center (Zero right-sidebar clutter):
+ *   1. Clean Editorial Header + Sleek Inline Telegram Bar (reminders switch, unlink/link, open bot)
+ *   2. Today Duo: Auto-Detected Workout Card (1-tap cancel/restore) + Exact Daily Budget & P/F/C
+ *   3. 4-Meal Bento Ledger (Завтрак · Обед · Ужин · Перекус) synced live from @TyagaFitBot
+ *   4. 6-Strategy Studio & Body Assessment (Сушка / Лёгкая сушка / Рекомп / Поддержание / Сухая масса / Масса)
+ *   5. Unified Body Weight & Smooth Huber-EWMA Trend (moved here from Progress, live D1 data)
+ *   6. Deep Cross-Domain Analytics + Synced Supplements Status
  */
 export function NutritionScreen({
   accountId,
   today,
-  onOpenProgressAnalytics,
   onOpenAiCoach,
 }: NutritionScreenProps) {
   const [date, setDate] = useState(today);
@@ -107,8 +124,9 @@ export function NutritionScreen({
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
   const [showMetrics, setShowMetrics] = useState(false);
+  const [weightInput, setWeightInput] = useState("");
 
-  // Unified Body Parameters (changes sync everywhere: website + Telegram Mini App + main Tyaga)
+  // Unified Body Parameters (changes propagate everywhere: website + Telegram Mini App + main Tyaga)
   const [goalMode, setGoalMode] = useState<GoalMode>("maintenance");
   const [sex, setSex] = useState<"male" | "female">("male");
   const [ageYears, setAgeYears] = useState("28");
@@ -190,7 +208,7 @@ export function NutritionScreen({
       await NutritionApiV2.saveDayTypeOverride(date, nextType, reason);
       showToast(
         reason === "workout_cancelled"
-          ? "Тренировка отменена — бюджет пересчитан под день отдыха"
+          ? "Тренировка отменена — план пересчитан под день отдыха"
           : `Тип дня: ${DAY_TYPE_META[nextType].labelRu}`,
       );
       await loadDashboard(date);
@@ -222,10 +240,10 @@ export function NutritionScreen({
         goalMode: nextGoal,
         autoCalculateTarget: true,
       });
-      showToast(`Цель обновлена везде · база ${res.targetKcal} ккал`);
+      showToast(`Стратегия обновлена везде · база ${res.targetKcal} ккал`);
       await loadDashboard(date);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : "Не удалось обновить цель");
+      showToast(err instanceof Error ? err.message : "Не удалось обновить стратегию");
     } finally {
       setBusy(false);
     }
@@ -256,15 +274,43 @@ export function NutritionScreen({
     }
   };
 
-  const grouped = useMemo(() => {
+  const handleLogWeight = async (e: FormEvent) => {
+    e.preventDefault();
+    const kg = Number(weightInput.replace(",", "."));
+    if (!Number.isFinite(kg) || kg < 30 || kg > 300) {
+      showToast("Укажи вес от 30 до 300 кг");
+      return;
+    }
+    setBusy(true);
+    try {
+      await api("/api/v2/nutrition/weight", "POST", { weightKg: kg, date });
+      setWeightInput("");
+      showToast(`Вес ${kg.toFixed(1)} кг записан и синхронизирован`);
+      await loadDashboard(date);
+    } catch {
+      showToast("Не удалось записать вес");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const entriesBySlot = useMemo(() => {
     const map = new Map<MealSlot, FoodEntry[]>();
     for (const e of dashboard?.entries ?? []) {
       const list = map.get(e.mealSlot) ?? [];
       list.push(e);
       map.set(e.mealSlot, list);
     }
-    return SLOT_ORDER.map((slot) => ({ slot, items: map.get(slot) ?? [] })).filter((g) => g.items.length > 0);
+    return map;
   }, [dashboard?.entries]);
+
+  const extraMealGroups = useMemo(
+    () =>
+      EXTRA_SLOTS.map((s) => ({ ...s, items: entriesBySlot.get(s.slot) ?? [] })).filter(
+        (g) => g.items.length > 0,
+      ),
+    [entriesBySlot],
+  );
 
   const syncLabel =
     syncStatus === "just_from_telegram"
@@ -273,9 +319,7 @@ export function NutritionScreen({
         ? "Офлайн · последние данные"
         : syncStatus === "syncing"
           ? "Синхронизация…"
-          : dashboard?.account?.telegramUsername
-            ? `Telegram @${dashboard.account.telegramUsername} синхронизирован`
-            : "Аналитика питания · Тяга";
+          : "Единый дневник · автозакрытие в 00:00";
 
   const dayType: DupDayType = dashboard?.trainingDayType ?? "push";
   const targetKcal = dashboard?.budget?.finalTargetKcal ?? dashboard?.macroTargets?.targetKcal ?? dashboard?.targetKcal ?? 2300;
@@ -296,11 +340,13 @@ export function NutritionScreen({
     Math.max(25, Math.round((targetKcal / 1000) * 14));
 
   return (
-    <main className="nut-page">
+    <main className="nut-page nut-web-hub">
+      {/* 1. Clean Editorial Header */}
       <header className="nut-page-head">
         <div className="nut-page-title-block">
-          <h1 className="nut-serif-title">питание и аналитика</h1>
+          <h1 className="nut-serif-title">питание и вес</h1>
           <span className={`nut-sync-line${syncStatus === "just_from_telegram" ? " is-live" : ""}`}>
+            <Clock size={12} aria-hidden="true" />
             {syncLabel}
           </span>
         </div>
@@ -326,227 +372,300 @@ export function NutritionScreen({
             </button>
           </div>
 
-          <a
-            href="https://t.me/TyagaFitBot"
-            target="_blank"
-            rel="noreferrer"
-            className="button primary nut-btn-sm nut-web-tg-btn"
+          <button
+            type="button"
+            className={`nut-chip nut-params-toggle${showMetrics ? " is-active" : ""}`}
+            onClick={() => setShowMetrics((v) => !v)}
+            aria-expanded={showMetrics}
           >
-            Записать еду в Telegram
-            <ExternalLink size={14} aria-hidden="true" />
-          </a>
+            <SlidersHorizontal size={14} aria-hidden="true" />
+            <span>
+              {dashboard?.profile?.weightKg ?? weightKg} кг · {dashboard?.profile?.heightCm ?? heightCm} см
+            </span>
+          </button>
         </div>
       </header>
 
       {toast && <div className="nut-toast" role="status">{toast}</div>}
 
-      <div className="nut-page-grid">
-        <div className="nut-page-main">
-          {/* 1. Automatic Training-Aware Nutrition Plan + 1-Tap Cancel/Restore */}
-          {dashboard?.todayWorkout && (
-            <WorkoutDayCard
-              workout={dashboard.todayWorkout}
-              busy={busy}
-              onCancelWorkout={() => void handleDayTypeChange("rest", "workout_cancelled")}
-              onRestoreWorkout={() => void handleRestoreWorkout()}
-              onPickTrainingDay={(dt) => void handleDayTypeChange(dt, "user_manual_switch")}
-            />
-          )}
+      {/* Expandable Unified Body Parameters Bar */}
+      {showMetrics && (
+        <section className="nut-goal-card nut-params-drawer" aria-label="Антропометрия и параметры">
+          <div className="nut-goal-head">
+            <div>
+              <h2 className="nut-goal-title">Мои параметры</h2>
+              <p className="nut-goal-sub">
+                Изменения возраста, роста, веса и активности мгновенно применяются и на сайте, и в Telegram
+              </p>
+            </div>
+          </div>
+          <form className="nut-metrics-form" onSubmit={(e) => void handleSaveMetrics(e)}>
+            <label className="nut-ma-field">
+              <span>Пол</span>
+              <select value={sex} onChange={(e) => setSex(e.target.value as "male" | "female")} className="nut-input">
+                <option value="male">Мужской</option>
+                <option value="female">Женский</option>
+              </select>
+            </label>
+            <label className="nut-ma-field">
+              <span>Возраст</span>
+              <input type="number" min={14} max={100} value={ageYears} onChange={(e) => setAgeYears(e.target.value)} className="nut-input" />
+            </label>
+            <label className="nut-ma-field">
+              <span>Рост, см</span>
+              <input type="number" min={120} max={240} value={heightCm} onChange={(e) => setHeightCm(e.target.value)} className="nut-input" />
+            </label>
+            <label className="nut-ma-field">
+              <span>Вес, кг</span>
+              <input type="text" inputMode="decimal" value={weightKg} onChange={(e) => setWeightKg(e.target.value)} className="nut-input" />
+            </label>
+            <label className="nut-ma-field">
+              <span>Тренировок/нед</span>
+              <input type="text" inputMode="decimal" value={sessionsPerWeek} onChange={(e) => setSessionsPerWeek(e.target.value)} className="nut-input" />
+            </label>
+            <label className="nut-ma-field">
+              <span>Активность (NEAT)</span>
+              <select value={neatLevel} onChange={(e) => setNeatLevel(e.target.value as NeatLevel)} className="nut-input">
+                {NEAT_OPTIONS.map((o) => (
+                  <option key={o.id} value={o.id}>{o.label}</option>
+                ))}
+              </select>
+            </label>
+            <label className="nut-check-inline nut-metrics-full">
+              <input type="checkbox" checked={carbCycling} onChange={(e) => setCarbCycling(e.target.checked)} />
+              <span>Углеводное чередование под дни тренировок</span>
+            </label>
+            <button type="submit" disabled={busy} className="button primary nut-metrics-full">
+              <Check size={15} aria-hidden="true" />
+              {busy ? "Сохраняю…" : "Сохранить везде"}
+            </button>
+          </form>
+        </section>
+      )}
 
-          {/* 2. Daily Budget Runway & P/F/C/Fiber */}
-          <EditorialBudgetBar
-            consumedKcal={consumedKcal}
-            targetKcal={targetKcal}
-            weeklyBaseKcal={weeklyBaseKcal}
-            sigmaKcalDay={sigmaKcalDay}
-            dayType={dayType}
-            proteinG={proteinG}
-            proteinTargetG={proteinTargetG}
-            fatG={fatG}
-            fatTargetG={fatTargetG}
-            carbsG={carbsG}
-            carbsTargetG={carbsTargetG}
-            fiberG={fiberG}
-            fiberTargetG={fiberTargetG}
-            redsFloorActive={dashboard?.budget?.redsFloorActive}
-            redsNoticeRu={dashboard?.budget?.redsNoticeRu}
-            explanationRu={dashboard?.budget?.explanationRu}
-            displayMode={displayMode}
-            onToggleDisplayMode={toggleDisplayMode}
-            onChangeDayType={(dt) => void handleDayTypeChange(dt)}
+      {/* 2. Sleek Inline Telegram Bar (Replaces bulky right sidebar) */}
+      <TelegramNutritionCard accountId={accountId} compactBar />
+
+      {/* 3. Today Training + Calorie Budget Duo */}
+      <section className="nut-web-duo" aria-label="План на день">
+        <EditorialBudgetBar
+          consumedKcal={consumedKcal}
+          targetKcal={targetKcal}
+          weeklyBaseKcal={weeklyBaseKcal}
+          sigmaKcalDay={sigmaKcalDay}
+          dayType={dayType}
+          proteinG={proteinG}
+          proteinTargetG={proteinTargetG}
+          fatG={fatG}
+          fatTargetG={fatTargetG}
+          carbsG={carbsG}
+          carbsTargetG={carbsTargetG}
+          fiberG={fiberG}
+          fiberTargetG={fiberTargetG}
+          redsFloorActive={dashboard?.budget?.redsFloorActive}
+          redsNoticeRu={dashboard?.budget?.redsNoticeRu}
+          explanationRu={dashboard?.budget?.explanationRu}
+          displayMode={displayMode}
+          onToggleDisplayMode={toggleDisplayMode}
+          onChangeDayType={(dt) => void handleDayTypeChange(dt)}
+        />
+
+        {dashboard?.todayWorkout && (
+          <WorkoutDayCard
+            workout={dashboard.todayWorkout}
+            busy={busy}
+            onCancelWorkout={() => void handleDayTypeChange("rest", "workout_cancelled")}
+            onRestoreWorkout={() => void handleRestoreWorkout()}
+            onPickTrainingDay={(dt) => void handleDayTypeChange(dt, "user_manual_switch")}
           />
+        )}
+      </section>
 
-          {/* 3. Smart BMI / FFMI / Strength Assessment & 5-Goal Studio */}
-          {dashboard?.bodyAssessment && (
-            <BodyAssessmentCard
-              assessment={dashboard.bodyAssessment}
-              activeGoal={goalMode}
-              busy={busy}
-              onSelectGoal={(g) => void handleGoalSelect(g)}
-            />
-          )}
-
-          {/* 4. Deep Cross-Domain Analytics (14 / 30 / 90 / 180d) */}
-          <NutritionAnalyticsPanel onOpenAiCoach={onOpenAiCoach} />
+      {/* 4. Today's Meals Bento (Завтрак · Обед · Ужин · Перекус) */}
+      <section className="nut-web-meals-section" aria-label="Записи за день">
+        <div className="nut-web-section-head">
+          <div>
+            <h2>Записи за {formatDateHeading(date, today).toLowerCase()}</h2>
+            <p>Живой журнал из @TyagaFitBot · день закрывается автоматически в 00:00</p>
+          </div>
+          <a href="https://t.me/TyagaFitBot" target="_blank" rel="noreferrer" className="nut-today-link">
+            Добавить в боте <ExternalLink size={13} aria-hidden="true" />
+          </a>
         </div>
 
-        <aside className="nut-page-side">
-          {/* Unified Body Metrics Card (single source of truth across Site & Telegram) */}
-          <section className="nut-goal-card" aria-label="Антропометрия и параметры">
-            <div className="nut-goal-head">
-              <div>
-                <h2 className="nut-goal-title">Мои параметры</h2>
-                <p className="nut-goal-sub">
-                  {dashboard?.profile?.weightKg ?? weightKg} кг · {dashboard?.profile?.heightCm ?? heightCm} см ·{" "}
-                  {dashboard?.profile?.ageYears ?? ageYears} лет · меняются везде сразу
-                </p>
-              </div>
-              <button
-                type="button"
-                className="nut-chip"
-                onClick={() => setShowMetrics((v) => !v)}
-                aria-expanded={showMetrics}
-              >
-                <SlidersHorizontal size={14} aria-hidden="true" />
-                {showMetrics ? "Свернуть" : "Изменить"}
-              </button>
+        {loading && !dashboard ? (
+          <p className="nut-ma-muted">
+            <RefreshCw size={14} className="nut-spin" /> Загружаю записи…
+          </p>
+        ) : (
+          <>
+            <div className="nut-web-meals-grid">
+              {CORE_SLOTS.map(({ slot, label }) => {
+                const items = entriesBySlot.get(slot) ?? [];
+                const slotKcal = Math.round(items.reduce((s, e) => s + e.macros.kcal, 0));
+                const slotP = Math.round(items.reduce((s, e) => s + e.macros.proteinG, 0));
+                return (
+                  <article key={slot} className={`nut-web-meal-card${items.length > 0 ? " has-items" : ""}`}>
+                    <header className="nut-web-meal-head">
+                      <div className="nut-web-meal-title">
+                        <span className={`nut-meal-icon is-${slot}`}>
+                          <MealIcon slot={slot} />
+                        </span>
+                        <h3>{label}</h3>
+                      </div>
+                      <span className="nut-web-meal-total">
+                        {items.length > 0 ? `${slotKcal} ккал · Б ${slotP}г` : "Пока пусто"}
+                      </span>
+                    </header>
+
+                    {items.length > 0 ? (
+                      <div className="nut-web-meal-list">
+                        {items.map((entry) => {
+                          const acc = accuracyDots(entry.sourceType, entry.clarificationApplied);
+                          const isPhoto = entry.sourceType === "photo_plate" || entry.sourceType === "llm_fallback_est";
+                          return (
+                            <div key={entry.id} className="nut-feed-row nut-feed-row-static">
+                              <div className="nut-feed-row-left">
+                                <span className="nut-feed-name">{entry.displayName}</span>
+                                <span className="nut-feed-meta">
+                                  <span title={acc.title}>{acc.dots}</span> · {Math.round(entry.grams)} г · Б{" "}
+                                  {Math.round(entry.macros.proteinG)} Ж {Math.round(entry.macros.fatG)} У{" "}
+                                  {Math.round(entry.macros.carbsG)}
+                                </span>
+                              </div>
+                              <strong className="nut-feed-kcal">
+                                {isPhoto ? "~" : ""}
+                                {Math.round(entry.macros.kcal)}
+                              </strong>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="nut-web-meal-empty">Добавь через фото, текст или ИИ-чат в Telegram</p>
+                    )}
+                  </article>
+                );
+              })}
             </div>
 
-            {showMetrics && (
-              <form className="nut-metrics-form" onSubmit={(e) => void handleSaveMetrics(e)}>
-                <label className="nut-ma-field">
-                  <span>Пол</span>
-                  <select value={sex} onChange={(e) => setSex(e.target.value as "male" | "female")} className="nut-input">
-                    <option value="male">Мужской</option>
-                    <option value="female">Женский</option>
-                  </select>
-                </label>
-                <label className="nut-ma-field">
-                  <span>Возраст</span>
-                  <input type="number" min={14} max={100} value={ageYears} onChange={(e) => setAgeYears(e.target.value)} className="nut-input" />
-                </label>
-                <label className="nut-ma-field">
-                  <span>Рост, см</span>
-                  <input type="number" min={120} max={240} value={heightCm} onChange={(e) => setHeightCm(e.target.value)} className="nut-input" />
-                </label>
-                <label className="nut-ma-field">
-                  <span>Вес, кг</span>
-                  <input type="text" inputMode="decimal" value={weightKg} onChange={(e) => setWeightKg(e.target.value)} className="nut-input" />
-                </label>
-                <label className="nut-ma-field">
-                  <span>Тренировок/нед</span>
-                  <input type="text" inputMode="decimal" value={sessionsPerWeek} onChange={(e) => setSessionsPerWeek(e.target.value)} className="nut-input" />
-                </label>
-                <label className="nut-ma-field">
-                  <span>Активность (NEAT)</span>
-                  <select value={neatLevel} onChange={(e) => setNeatLevel(e.target.value as NeatLevel)} className="nut-input">
-                    {NEAT_OPTIONS.map((o) => (
-                      <option key={o.id} value={o.id}>{o.label}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="nut-check-inline nut-metrics-full">
-                  <input type="checkbox" checked={carbCycling} onChange={(e) => setCarbCycling(e.target.checked)} />
-                  <span>Углеводное чередование под дни тренировок</span>
-                </label>
-                <button type="submit" disabled={busy} className="button primary nut-metrics-full">
-                  <Check size={15} aria-hidden="true" />
-                  {busy ? "Сохраняю…" : "Сохранить везде"}
-                </button>
-              </form>
-            )}
-          </section>
-
-          {/* Read-only Live Meal Ledger (logging happens exclusively in Telegram Bot / Mini App) */}
-          <section className="nut-feed-card" aria-label="Журнал дня из Telegram">
-            <div className="nut-card-head">
-              <div className="nut-diary-title">
-                <Utensils size={16} aria-hidden="true" />
-                <span>Записи за {formatDateHeading(date, today).toLowerCase()}</span>
-              </div>
-              <a href="https://t.me/TyagaFitBot" target="_blank" rel="noreferrer" className="nut-today-link">
-                Добавить в боте <ExternalLink size={12} aria-hidden="true" />
-              </a>
-            </div>
-
-            {loading && !dashboard ? (
-              <p className="nut-ma-muted">
-                <RefreshCw size={14} className="nut-spin" /> Загружаю записи…
-              </p>
-            ) : grouped.length === 0 ? (
-              <div className="nut-feed-empty">
-                <Utensils size={20} aria-hidden="true" />
-                <p>За этот день записей пока нет. Сфотографируй еду, отправь голосовое или напиши в @TyagaFitBot — они сразу появятся здесь.</p>
-              </div>
-            ) : (
-              grouped.map((group) => (
-                <div key={group.slot} className="nut-feed-group">
-                  <div className="nut-feed-group-head">
-                    <h4>{SLOT_LABELS[group.slot]}</h4>
-                    <span>{Math.round(group.items.reduce((s, e) => s + e.macros.kcal, 0))} ккал</span>
-                  </div>
-                  {group.items.map((entry) => {
-                    const acc = accuracyDots(entry.sourceType, entry.clarificationApplied);
-                    const isPhoto = entry.sourceType === "photo_plate" || entry.sourceType === "llm_fallback_est";
-                    return (
+            {extraMealGroups.length > 0 && (
+              <div className="nut-web-extra-meals">
+                {extraMealGroups.map(({ slot, label, items }) => (
+                  <article key={slot} className="nut-web-meal-card has-items">
+                    <header className="nut-web-meal-head">
+                      <h3>{label}</h3>
+                      <span className="nut-web-meal-total">
+                        {Math.round(items.reduce((s, e) => s + e.macros.kcal, 0))} ккал
+                      </span>
+                    </header>
+                    {items.map((entry) => (
                       <div key={entry.id} className="nut-feed-row nut-feed-row-static">
                         <div className="nut-feed-row-left">
                           <span className="nut-feed-name">{entry.displayName}</span>
                           <span className="nut-feed-meta">
-                            <span title={acc.title}>{acc.dots}</span> · {Math.round(entry.grams)} г · Б{" "}
-                            {Math.round(entry.macros.proteinG)} Ж {Math.round(entry.macros.fatG)} У{" "}
-                            {Math.round(entry.macros.carbsG)}
+                            {Math.round(entry.grams)} г · Б {Math.round(entry.macros.proteinG)} Ж{" "}
+                            {Math.round(entry.macros.fatG)} У {Math.round(entry.macros.carbsG)}
                           </span>
                         </div>
-                        <strong className="nut-feed-kcal">
-                          {isPhoto ? "~" : ""}
-                          {Math.round(entry.macros.kcal)}
-                        </strong>
+                        <strong className="nut-feed-kcal">{Math.round(entry.macros.kcal)}</strong>
                       </div>
-                    );
-                  })}
-                </div>
-              ))
-            )}
-          </section>
-
-          {/* Synced Supplements Status (full management moved into Telegram Calorie Tracker) */}
-          {dashboard?.supplementsSummary && (
-            <article className="nut-card nut-tg-card">
-              <div className="nut-card-head">
-                <div className="nut-tg-title">
-                  <Pill size={16} aria-hidden="true" />
-                  <span>Добавки и креатин</span>
-                </div>
-                <span className="nut-status-pill">
-                  {dashboard.supplementsSummary.total > 0
-                    ? `${dashboard.supplementsSummary.taken} / ${dashboard.supplementsSummary.total}`
-                    : "В трекере TG"}
-                </span>
+                    ))}
+                  </article>
+                ))}
               </div>
-              <p className="nut-tg-copy">
-                {dashboard.creatineWindow?.active
-                  ? "Маска креатина активна и учитывается фильтром веса. Управлять стеком и отметками можно в Telegram-трекере."
-                  : "Стек добавок, креатин и ежедневные отметки перенесены в Telegram-трекер питания и автоматически синхронизируются с расчётом веса."}
-              </p>
-              <a href="https://t.me/TyagaFitBot" target="_blank" rel="noreferrer" className="nut-btn-secondary nut-btn-sm">
-                Открыть добавки в Telegram
-                <ExternalLink size={12} aria-hidden="true" />
-              </a>
-            </article>
-          )}
+            )}
+          </>
+        )}
+      </section>
 
-          <TelegramNutritionCard accountId={accountId} />
-
-          <button type="button" className="nut-analytics-link-card" onClick={onOpenProgressAnalytics}>
+      {/* 5. Unified Body Weight & Smooth Trend (Moved cleanly from old Progress tab) */}
+      {dashboard && (
+        <section className="nut-web-weight-card" aria-label="Вес тела и тренд">
+          <div className="nut-web-weight-head">
             <div>
-              <strong>Динамика веса и тренировок</strong>
-              <span>Открыть раздел «Прогресс»</span>
+              <h2>Вес тела и сглаженный тренд</h2>
+              <p>Единая база замеров «Тяги» и Telegram · без водных скачков</p>
             </div>
-            <ArrowRight size={16} aria-hidden="true" />
-          </button>
-        </aside>
-      </div>
+            <form onSubmit={(e) => void handleLogWeight(e)} className="nut-web-weight-form">
+              <input
+                type="text"
+                inputMode="decimal"
+                value={weightInput}
+                onChange={(e) => setWeightInput(e.target.value)}
+                placeholder={`${dashboard.profile.weightKg} кг`}
+                className="nut-input nut-web-weight-input"
+                aria-label="Записать вес тела в кг"
+              />
+              <button type="submit" disabled={busy || !weightInput.trim()} className="button primary nut-btn-sm">
+                <Scale size={14} aria-hidden="true" />
+                Записать
+              </button>
+            </form>
+          </div>
+
+          <div className="nut-web-weight-kpis">
+            <div className="nut-ma-kpi">
+              <span>Тренд веса</span>
+              <strong>{dashboard.tdee.metabolicTrendWeightKg.toFixed(1)} кг</strong>
+            </div>
+            <div className="nut-ma-kpi">
+              <span>Темп</span>
+              <strong>
+                {dashboard.tdee.ratePctPerWeek >= 0 ? "+" : ""}
+                {dashboard.tdee.ratePctPerWeek.toFixed(2)}%/нед
+              </strong>
+            </div>
+            <div className="nut-ma-kpi">
+              <span>Расчётный расход</span>
+              <strong>{dashboard.tdee.adaptiveTdeeKcal} ккал</strong>
+            </div>
+          </div>
+
+          <WeightTrendChart series={dashboard.tdee.trendSeries} />
+        </section>
+      )}
+
+      {/* 6. 6-Strategy Nutrition Studio + Athlete Body Assessment */}
+      {dashboard?.bodyAssessment && (
+        <BodyAssessmentCard
+          assessment={dashboard.bodyAssessment}
+          activeGoal={goalMode}
+          busy={busy}
+          onSelectGoal={(g) => void handleGoalSelect(g)}
+        />
+      )}
+
+      {/* 7. Deep Cross-Domain Analytics */}
+      <NutritionAnalyticsPanel onOpenAiCoach={onOpenAiCoach} />
+
+      {/* 8. Compact Synced Supplements & Creatine Strip */}
+      {dashboard?.supplementsSummary && (
+        <section className="nut-web-sup-strip" aria-label="Статус добавок">
+          <div className="nut-web-sup-left">
+            <span className="nut-tg-bar-icon is-linked" aria-hidden="true">
+              <Pill size={15} />
+            </span>
+            <div>
+              <strong>
+                Добавки и креатин ·{" "}
+                {dashboard.supplementsSummary.total > 0
+                  ? `${dashboard.supplementsSummary.taken} из ${dashboard.supplementsSummary.total} сегодня`
+                  : "управляются в Telegram"}
+              </strong>
+              <p>
+                {dashboard.creatineWindow?.active
+                  ? "Маска водной задержки креатина активна и учитывается при расчёте тренда веса."
+                  : "Отмечай добавки в Telegram-трекере или прямо в ИИ-чате — данные автоматически учитываются в графике веса."}
+              </p>
+            </div>
+          </div>
+          <a href="https://t.me/TyagaFitBot" target="_blank" rel="noreferrer" className="button secondary nut-btn-sm">
+            Открыть в Telegram
+            <ExternalLink size={12} aria-hidden="true" />
+          </a>
+        </section>
+      )}
     </main>
   );
 }

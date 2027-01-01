@@ -7,7 +7,6 @@ import {
   Dumbbell,
   Info,
   Layers3,
-  Scale,
   Settings2,
   Trophy,
   Sparkles,
@@ -32,9 +31,6 @@ import { calendarWeek, dateWindowLabel } from "@tyaga-app/core/lib/calendar";
 import type { SupplementsState } from "@tyaga-app/core/domain/Supplements";
 import { quantity } from "@tyaga-app/core/lib/quantity";
 import { AnatomyExplorer } from "../../components/chunks";
-import { BodyweightModal } from "../../components/BodyweightModal";
-import SmartCoachPanel from "../../components/SmartCoachPanel";
-import { NutritionAnalyticsPanel } from "../../components/NutritionAnalyticsPanel";
 import ProgressOverview from "../../components/ProgressOverview";
 import PersonalRecordsView from "../../components/PersonalRecordsView";
 import MuscleVolumePanel from "../../components/MuscleVolumePanel";
@@ -57,7 +53,6 @@ const primaryTabs = [
   { id: "strength", label: "Сила", Icon: Dumbbell },
   { id: "records", label: "Рекорды", Icon: Trophy },
   { id: "balance", label: "Мышцы", Icon: Layers3 },
-  { id: "bodyweight", label: "Вес тела", Icon: Scale },
 ] as const;
 
 const muscleTabs = [
@@ -168,7 +163,12 @@ export default function ProgressScreen({
   const dateWindow = useMemo(() => calendarWeek(addCalendarDays(today, weekOffset * 7)), [today, weekOffset]);
   const reduceMotion = useReducedMotion();
   const tabsId = useId();
-  const activeSection = progressTab === "coach" ? "analytics" : progressTab === "anatomy" ? "balance" : progressTab;
+  const activeSection =
+    progressTab === "coach" || progressTab === "bodyweight"
+      ? "analytics"
+      : progressTab === "anatomy"
+        ? "balance"
+        : progressTab;
   const strengthPanel = useRef<HTMLDivElement>(null);
   const revealStrength = useRef(progressTab === "strength" && progressPick !== null);
   const openStrength = (key: string) => {
@@ -367,14 +367,7 @@ export default function ProgressScreen({
             </button>
           </div>
         ) : null}
-        {progressTab === "bodyweight" && (
-          <>
-            <NutritionAnalyticsPanel onOpenAiCoach={onOpenAiCoach} />
-            <BodyweightModal key={accountId} accountId={accountId} timeZone={settings.timeZone} today={today}
-              workouts={displayed} routines={routines} supplements={supplements} />
-          </>
-        )}
-        {progressTab === "analytics" || progressTab === "coach" ? (
+        {activeSection === "analytics" ? (
           <ProgressOverview
             demo={demo}
             deload={deload}
@@ -390,21 +383,7 @@ export default function ProgressScreen({
             onOpenExerciseDetail={onOpenExerciseDetail}
             onOpenWorkoutSource={onOpenWorkoutSource}
             openAnalysis={progressTab === "coach"}
-            coach={(
-              <SmartCoachPanel
-                demo={demo}
-                onStrength={openStrength}
-                workouts={displayed}
-                routines={routines}
-                supplements={supplements}
-                today={today}
-                timeZone={settings.timeZone}
-                accountId={accountId}
-                bodyMassKg={bodyMassKg}
-                deload={deload}
-                volumeReferences={settings.volumeReferences}
-              />
-            )}
+            coach={null}
           />
         ) : null}
         {progressTab === "records" ? (
