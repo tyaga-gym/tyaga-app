@@ -1,0 +1,58 @@
+@layer product {
+  .selection-panel, .selection-detail, .selection-row > summary > span, .selection-option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    align-content: start;
+  }
+  .selection-panel {
+    padding-top: 6px;
+    font-size: .88rem;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .selection-panel :is(button, summary, select):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .selection-counts { display: flex; flex-wrap: wrap; gap: 5px 12px; font-size: .81rem; }
+  .selection-counts b { color: var(--accent); font-size: 1rem; }
+  .plan-review .selection-row {
+    --selection-color: var(--text-soft);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding-inline: clamp(10px, 3cqi, 18px);
+    background: var(--surface);
+  }
+  .selection-row[data-verdict="keep"], .selection-row[data-verdict="consider"] { --selection-color: var(--accent); }
+  .selection-row[data-verdict="check"] { --selection-color: var(--warn); }
+  .selection-row > summary > span { gap: 4px; }
+  .selection-row > summary strong { font-size: 1rem; }
+  .selection-row > summary b {
+    justify-self: start;
+    max-inline-size: 100%;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--selection-color) 10%, var(--surface));
+    color: var(--selection-color);
+    padding: 3px 8px;
+    font-size: .8rem;
+  }
+  .plan-review .selection-reason { color: var(--text); }
+  .selection-detail > div > strong + p, .selection-detail ul + p { margin-block-start: 4px; }
+  .selection-record {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: 6px;
+  }
+  .selection-record > :not(div) { grid-column: 1 / -1; }
+  .selection-record > div { background: var(--surface-2); padding: 8px; border-radius: 10px; }
+  .selection-record time { display: block; color: var(--text-soft); font-size: .8rem; }
+  .selection-record span { display: block; font-weight: 650; margin-block: 3px; }
+  .selection-option { padding: 12px; border-radius: 12px; gap: 6px; background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+  .selection-option > strong { color: var(--accent); font-size: 1rem; }
+  .selection-option .review-pill { display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .selection-option svg { flex: none; }
+  .selection-detail .pt-day { margin-block-start: 12px; font-size: .82rem; }
+  .selection-detail .pt-day time { font-weight: 700; }
+  .selection-detail .pt-sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr)); gap: 5px; margin-block-start: 4px; }
+  .selection-detail .pt-sets button { padding: 6px 3px; font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; }
+  .selection-detail details > summary { font-size: .88rem; }
+  .selection-detail details[open] { padding-block-end: 0; }
+}

@@ -251,6 +251,8 @@
   }
   .progress-analysis-accordion .progress-disclosure > summary {
     display: grid;
+    overflow-wrap: anywhere;
+    hyphens: auto;
     grid-template-columns: .55em minmax(0, 1fr) auto;
     gap: 5px 10px;
     min-block-size: 44px;

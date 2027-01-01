@@ -101,6 +101,7 @@ function Change({ change: c, onDraft }: { change: ReviewChange; onDraft: () => v
 }
 
 const ProgressionPanel = lazy(() => import("./ProgressionPanel"));
+const ExerciseSelectionPanel = lazy(() => import("./ExerciseSelectionPanel"));
 const TrainingEffectPanel = lazy(() => import("./TrainingEffectPanel"));
 function inputFor(props: ReviewProps, filters: Filters, nowMs: number): ReviewInput {
   const { accountId, routines, workouts, timeZone, energyStatus, deload, readOnly } = props;
@@ -119,6 +120,7 @@ export default function ProgramReviewPanel(props: ReviewProps) {
   const [progressOpen, setProgressOpen] = useState(false);
   const [volumeOpen, setVolumeOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
+  const [selectionOpen, setSelectionOpen] = useState(false);
   const [effectOpen, setEffectOpen] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
   const input = useMemo(() => {
@@ -152,6 +154,13 @@ export default function ProgramReviewPanel(props: ReviewProps) {
       {!plan.template && !!plan.templates.length && <p>Шаблонов без расписания вне расчёта: {plan.templates.length}.</p>}
       {plan.warnings.map(text => <p key={text}>{text}</p>)}
     </details>
+    {props.accountId && !props.demo && !props.readOnly && !!plan.lines.length && <details className="selection-review" name="review-journal" onToggle={e => setSelectionOpen(e.currentTarget.open)}>
+      <summary><span>Персональный подбор<small>Что оставить, что проверить и когда рассмотреть замену</small></span>{arrow}</summary>
+      {selectionOpen && <Suspense fallback={<p role="status">Сверяем упражнения с журналом…</p>}>
+        <ExerciseSelectionPanel key={input.templateId ?? ""} input={input} plan={plan}
+          onOpenWorkoutSource={props.onOpenWorkoutSource} onOpenExerciseDetail={props.onOpenExerciseDetail} />
+      </Suspense>}
+    </details>}
     {!props.demo && !props.readOnly && !plan.template && <details className="personal-review" name="review-journal" onToggle={e => setCoachOpen(e.currentTarget.open)}>
       <summary><span>Личный тренер<small>Выбери один совет и проверь результат на двух тренировках</small></span>{arrow}</summary>
       {coachOpen && <Suspense fallback={<p role="status">Проверяем выбранные советы…</p>}>

@@ -10,6 +10,7 @@ import { BodyweightStrengthCard } from "../src/components/BodyweightStrengthCard
 import { DeloadModal } from "../src/components/DeloadModal";
 import ProgramRoutineCard from "../src/components/ProgramRoutineCard";
 import ProgressOverview from "../src/components/ProgressOverview";
+import ProgramReviewPanel from "../src/features/programs/ProgramReviewPanel";
 import SessionInsights from "../src/components/SessionInsights";
 import WorkoutDetailModal from "../src/components/WorkoutDetailModal";
 
@@ -135,4 +136,30 @@ test("v3 UI renders UnifiedAthleteState trainingLevel in BodyweightStrengthCard,
     }),
   );
   assert.match(overviewHtml, /Силовой тотал/);
+});
+
+test("Подбор в программе: только свой профиль, без личных выводов до открытия раздела", () => {
+  const day = { ...TrainingProgram.empty(), id: "upper", name: "Верх", days: [0], exercises: makeWorkout(["bench"]).exercises };
+  const render = (accountId: string, demo = false, readOnly = false) => renderToStaticMarkup(createElement(ProgramReviewPanel, {
+    demo, accountId, readOnly, routines: [day], workouts: [], timeZone: "Europe/Saratov", energyStatus: "unknown", onDraft() {},
+  }));
+  const mine = render("owner");
+  assert.match(mine, /Персональный подбор/);
+  assert.doesNotMatch(mine, /Подбор упражнений по журналу|selection-row|Тренировки и подходы/);
+  for (const html of [render(""), render("owner", true), render("owner", false, true)]) {
+    assert.doesNotMatch(html, /Персональный подбор|Подбор упражнений по журналу/);
+  }
+});
+
+test("Биомеханический паспорт: скрыт в демо и без аккаунта, не загружает личные поля в свёрнутый обзор", () => {
+  const render = (demo: boolean, accountId: string) => renderToStaticMarkup(createElement(ProgressOverview, {
+    demo, accountId, workouts: [], routines: [], today: "2026-11-10", settings: DEFAULT_SETTINGS, bodyMassKg: null,
+    onStrength() {}, onOpenWorkoutSource() {}, onOpenExerciseDetail() {}, openAnalysis: false, coach: null,
+  }));
+  const mine = render(false, "owner");
+  assert.match(mine, /Биомеханический паспорт/);
+  assert.match(mine, /Эффективность упражнений/);
+  assert.doesNotMatch(mine, /Мой биомеханический паспорт|Пропорции по замерам|Моя динамика за 12 недель/);
+  assert.doesNotMatch(render(true, "owner"), /Биомеханический паспорт|Эффективность упражнений/);
+  assert.doesNotMatch(render(false, ""), /Биомеханический паспорт|Эффективность упражнений/);
 });

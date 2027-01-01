@@ -1,0 +1,47 @@
+@layer screens {
+  .ef-report :is(.ef-modes, .ef-steps) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .ef-report .ef-modes button {
+    flex: 1 1 7em;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    text-align: center;
+    font-weight: 650;
+  }
+  .ef-report .ef-modes button[aria-pressed="true"] {
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .ef-report .ef-steps { margin-block: 4px; max-inline-size: 19rem; }
+  .ef-report .ef-steps > span {
+    flex: 1;
+    display: grid;
+    place-content: center;
+    padding-block: 2px;
+    border-radius: 6px;
+    color: var(--muted);
+    background: var(--bg);
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .ef-report .ef-steps > [data-step="gain"] {
+    color: var(--accent-hover);
+    background: var(--accent-soft);
+  }
+  .ef-report .ef-steps > :is([data-step="loss"], [data-step="strain"]) {
+    color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 9%, var(--bg));
+  }
+  .ef-report [data-result="gain"] .pt-toggle b { color: var(--accent-hover); }
+  .ef-report [data-result="plateau"] { border-inline-start: 3px solid var(--accent); }
+  .ef-report .ef-compare { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ef-report .ef-compare + .ef-compare { padding-block-start: 10px; border-block-start: 1px solid var(--line); }
+  .ef-report .pt-rules, .ef-report .pt-graph { min-inline-size: 0; }
+  .ef-report .ef-compare .pt-rules > summary { padding-block: 10px; }
+  .ef-report :is(.pt-group, .pt-toggle) { gap: 4px; }
+  .ef-report .pt-rules > .pt-group + .pt-group { margin-block-start: 4px; }
+}

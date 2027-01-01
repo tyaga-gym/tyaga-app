@@ -9,6 +9,8 @@ export type ReviewProps = {
   accountId: string; routines: Routine[]; workouts: Workout[]; timeZone: string;
   energyStatus: EnergyStatus; readOnly?: boolean; demo?: boolean; deload?: DeloadPlanRecord | null;
   volumeReferences?: Settings["volumeReferences"]; bodyMassKg?: number | null;
+  onOpenWorkoutSource?: (source: { workout: Workout; setId: string }) => void;
+  onOpenExerciseDetail?: (id: string) => void;
   onDraft: (original: Routine, draft: Routine) => void;
 };
 
