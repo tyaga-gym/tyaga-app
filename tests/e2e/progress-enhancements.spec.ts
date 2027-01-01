@@ -130,7 +130,8 @@ test("AdaptiveNutritionPanel hides technical jargon and syncs logs across page r
   await panel.getByRole("button", { name: "Сохранить день" }).click();
   await putPromise;
 
-  await expect(panel.locator(".nut-sync-btn")).toContainText("Синхронизировано");
+  const nutritionSync = panel.getByRole("button", { name: "Синхронизировать питание с облаком", exact: true });
+  await expect(nutritionSync).toContainText("Синхронизировано");
   await expect(panel).toContainText("1 дн. в базе");
 
   // Clear local cache before reload so restoration proves D1 GET /api/nutrition round-trip.
@@ -147,7 +148,7 @@ test("AdaptiveNutritionPanel hides technical jargon and syncs logs across page r
   await getPromise;
 
   await expect(page.locator(".nut-shell .nut-mode-badge")).toContainText("Точный расчёт");
-  await expect(page.locator(".nut-shell .nut-sync-btn")).toContainText("Синхронизировано");
+  await expect(nutritionSync).toContainText("Синхронизировано");
   await expect(page.locator(".nut-shell")).toContainText("1 дн. в базе");
   await page.locator(".nut-shell").getByText("Последние записи питания (1)").click();
   await expect(page.locator(".nut-shell .nut-logs-list")).toContainText("3100 ккал");

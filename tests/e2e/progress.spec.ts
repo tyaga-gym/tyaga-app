@@ -94,6 +94,8 @@ async function setup(page: Page, empty = false) {
           })
         : json({ accountId: profile.id, preferences: null, updatedAt: null });
     }
+    if (path === "/api/v2/telegram/status" && route.request().method() === "GET")
+      return json({ linked: false, username: null, notificationsOptIn: false, reminderLocalHhmm: "20:00", isBotBlocked: false, linkedAtMs: null });
     if (path === "/api/nutrition") {
       return route.request().method() === "PUT"
         ? json({

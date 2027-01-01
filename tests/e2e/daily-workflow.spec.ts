@@ -87,6 +87,8 @@ async function fixture(page: Page, weights = weightFixture(), data = social()) {
         workouts,
         settings: { ...DEFAULT_SETTINGS, timeZone: "Europe/Saratov" },
       });
+    if (path === "/api/v2/telegram/status" && method === "GET")
+      return json({ linked: false, username: null, notificationsOptIn: false, reminderLocalHhmm: "20:00", isBotBlocked: false, linkedAtMs: null });
     if (path === "/api/nutrition" && method === "GET")
       return json({ accountId: profile.id, state: null, updatedAt: null });
     if (path === "/api/nutrition/checkins" && method === "GET")
