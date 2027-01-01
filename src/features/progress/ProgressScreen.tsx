@@ -34,6 +34,7 @@ import { quantity } from "@tyaga-app/core/lib/quantity";
 import { AnatomyExplorer } from "../../components/chunks";
 import { BodyweightModal } from "../../components/BodyweightModal";
 import SmartCoachPanel from "../../components/SmartCoachPanel";
+import { NutritionAnalyticsPanel } from "../../components/NutritionAnalyticsPanel";
 import ProgressOverview from "../../components/ProgressOverview";
 import PersonalRecordsView from "../../components/PersonalRecordsView";
 import MuscleVolumePanel from "../../components/MuscleVolumePanel";
@@ -367,8 +368,11 @@ export default function ProgressScreen({
           </div>
         ) : null}
         {progressTab === "bodyweight" && (
-          <BodyweightModal key={accountId} accountId={accountId} timeZone={settings.timeZone} today={today}
-            workouts={displayed} routines={routines} supplements={supplements} />
+          <>
+            <NutritionAnalyticsPanel onOpenAiCoach={onOpenAiCoach} />
+            <BodyweightModal key={accountId} accountId={accountId} timeZone={settings.timeZone} today={today}
+              workouts={displayed} routines={routines} supplements={supplements} />
+          </>
         )}
         {progressTab === "analytics" || progressTab === "coach" ? (
           <ProgressOverview

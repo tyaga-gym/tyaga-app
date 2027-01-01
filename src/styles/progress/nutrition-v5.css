@@ -1547,4 +1547,1198 @@
       width: 100%;
     }
   }
+
+  /* =========================================================================
+     Nutrition Flagship v2 — Editorial Paper/Obsidian, Linear Runway, 3-Stage Photo
+     ========================================================================= */
+
+  /* Telegram Mini App Bot API 8.0+ double safe-area insets & stable height */
+  .nut-miniapp-shell {
+    min-block-size: var(--tg-viewport-stable-height, 100dvh);
+    padding-top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px));
+    padding-bottom: max(12px, var(--tg-safe-area-inset-bottom, 0px));
+  }
+
+  .nut-ma-handoff-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .nut-ma-quick-photo-row {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  /* EditorialBudgetBar (ZERO rings, ZERO guilt red) */
+  .nut-eb-card {
+    display: grid;
+    gap: 12px;
+    padding: 18px;
+    border-radius: var(--r-panel, 20px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    min-width: 0;
+  }
+
+  .nut-eb-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .nut-eb-kpi-btn {
+    display: grid;
+    gap: 2px;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    color: var(--text);
+    cursor: pointer;
+    min-height: 44px;
+  }
+
+  .nut-eb-kpi-label {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+
+  .nut-eb-kpi-row {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .nut-eb-kpi-num {
+    font-family: var(--font-body, system-ui, sans-serif);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(1.5rem, 4.8vw, 2.05rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+    color: var(--text);
+  }
+
+  .nut-eb-unit {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-soft);
+  }
+
+  .nut-eb-sigma {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.78rem;
+    color: var(--nut-uncert-text);
+  }
+
+  .nut-eb-meta-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .nut-eb-day-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .nut-eb-info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .nut-eb-formula,
+  .nut-eb-tip,
+  .nut-eb-explanation {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+    color: var(--text-soft);
+  }
+
+  .nut-eb-tip {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    font-size: 0.78rem;
+  }
+
+  .nut-eb-day-popover {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+
+  .nut-eb-day-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* 120% Overrun Runway Linear Bar with uncertainty hatching */
+  .nut-runway {
+    width: 100%;
+    padding: 4px 0;
+  }
+
+  .nut-runway-track {
+    position: relative;
+    height: 8px;
+    width: 100%;
+    border-radius: 999px;
+    background: var(--surface-3);
+    overflow: hidden;
+  }
+
+  .nut-runway.is-compact .nut-runway-track {
+    height: 6px;
+  }
+
+  .nut-runway-fill {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    background: var(--accent);
+    border-radius: 999px 0 0 999px;
+    transition: width 220ms var(--ease-out, ease);
+  }
+
+  .nut-runway-over {
+    position: absolute;
+    inset-block: 0;
+    background: var(--nut-overrun-bar);
+    transition: width 220ms var(--ease-out, ease);
+  }
+
+  .nut-runway-hatch {
+    position: absolute;
+    inset-block: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent 0px,
+      transparent 3px,
+      var(--nut-uncert-hatch) 3px,
+      var(--nut-uncert-hatch) 5px
+    );
+    opacity: 0.85;
+  }
+
+  .nut-runway-tick {
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    width: 1.5px;
+    background: var(--text);
+    opacity: 0.65;
+  }
+
+  .nut-runway-median {
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    width: 2px;
+    background: var(--text);
+  }
+
+  .nut-eb-subline {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-eb-reds {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--nut-reds-text);
+  }
+
+  /* 4px Macro Micro-bars (2x2 on 320px, 4x1 on >=420px) */
+  .nut-mbar-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  @media (min-width: 460px) {
+    .nut-mbar-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .nut-mbar-item {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .nut-mbar-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px;
+    font-size: 0.74rem;
+  }
+
+  .nut-mbar-label {
+    color: var(--text-soft);
+  }
+
+  .nut-mbar-val {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .nut-mbar-target {
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .nut-mbar-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    overflow: hidden;
+  }
+
+  .nut-mbar-fill {
+    height: 100%;
+    border-radius: 999px;
+  }
+
+  .nut-mbar-protein { background: var(--nut-protein); }
+  .nut-mbar-fat { background: var(--nut-fat); }
+  .nut-mbar-carbs { background: var(--nut-carbs); }
+  .nut-mbar-fiber { background: var(--nut-fiber); }
+
+  /* Compact Today Nutrition Card */
+  .nut-today-card {
+    display: grid;
+    gap: 10px;
+    padding: 16px;
+    border-radius: var(--r-panel, 20px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    min-width: 0;
+  }
+
+  .nut-today-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nut-today-context {
+    font-size: 0.76rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  .nut-today-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: transparent;
+    border: 0;
+    padding: 4px 0;
+    color: var(--accent);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .nut-today-kpi {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    text-align: left;
+    color: var(--text);
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-today-kpi strong {
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+
+  .nut-today-prot {
+    font-size: 0.8rem;
+    color: var(--nut-protein);
+    font-weight: 600;
+  }
+
+  .nut-today-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* Dedicated Nutrition Tab (5-zone responsive layout) */
+  .nut-page {
+    display: grid;
+    gap: 18px;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding-bottom: 84px;
+    min-width: 0;
+  }
+
+  .nut-page-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .nut-page-title-block {
+    display: grid;
+    gap: 3px;
+  }
+
+  .nut-serif-title {
+    margin: 0;
+    font-family: var(--font-display, "Lora Variable", Georgia, serif);
+    font-weight: 500;
+    font-size: clamp(1.75rem, 4vw, 2.35rem);
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+    color: var(--text);
+  }
+
+  .nut-sync-line {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .nut-sync-line.is-live {
+    color: var(--success);
+  }
+
+  .nut-date-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px;
+  }
+
+  .nut-date-label {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text);
+    min-width: 82px;
+    text-align: center;
+  }
+
+  .nut-page-grid {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (min-width: 1024px) {
+    .nut-page-grid {
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr);
+      align-items: start;
+    }
+
+    .nut-page-side {
+      position: sticky;
+      top: 18px;
+    }
+  }
+
+  .nut-page-main,
+  .nut-page-side {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .nut-mismatch-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--accent-line, var(--line));
+    font-size: 0.84rem;
+    color: var(--text);
+  }
+
+  .nut-toast {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--obsidian-surface, #181714);
+    color: var(--obsidian-ink, #f6f2ea);
+    font-size: 0.82rem;
+    font-weight: 500;
+  }
+
+  .nut-dock-card,
+  .nut-feed-card {
+    display: grid;
+    gap: 12px;
+    padding: 16px;
+    border-radius: var(--r-panel, 20px);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    min-width: 0;
+  }
+
+  .nut-quick-form {
+    display: flex;
+    gap: 8px;
+  }
+
+  .nut-dock-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .nut-feed-empty {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 24px 12px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+
+  .nut-feed-group {
+    display: grid;
+    gap: 4px;
+  }
+
+  .nut-feed-group-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 6px 0 4px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .nut-feed-group-head h4 {
+    margin: 0;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-soft);
+  }
+
+  .nut-feed-group-head span {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+
+  .nut-feed-row {
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .nut-feed-row-btn {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 2px;
+    background: transparent;
+    border: 0;
+    text-align: left;
+    color: var(--text);
+    cursor: pointer;
+    min-height: 44px;
+  }
+
+  .nut-feed-row-left {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .nut-feed-name {
+    font-size: 0.88rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .nut-feed-meta {
+    font-size: 0.74rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-feed-kcal {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.92rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .nut-feed-detail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 4px 0 10px;
+  }
+
+  .nut-analytics-link-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border-radius: var(--r-panel, 20px);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .nut-analytics-link-card div {
+    display: grid;
+    gap: 3px;
+  }
+
+  .nut-analytics-link-card span {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  /* Shared buttons, inputs, chips & sheets */
+  .nut-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line-strong);
+    background: var(--bg-elevated, var(--surface-2));
+    color: var(--text);
+    font-size: 0.88rem;
+  }
+
+  .nut-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .nut-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .nut-chip.is-active {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+  }
+
+  .nut-btn-sm {
+    min-height: 38px !important;
+    padding: 6px 14px !important;
+    font-size: 0.8rem !important;
+  }
+
+  .nut-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: transparent;
+    border: 0;
+    padding: 8px 10px;
+    color: var(--text-soft);
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    min-height: 40px;
+  }
+
+  .nut-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .nut-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: grid;
+    place-items: end center;
+    padding: 12px;
+    background: var(--scrim);
+  }
+
+  @media (min-width: 720px) {
+    .nut-sheet-backdrop {
+      place-items: center;
+    }
+  }
+
+  .nut-sheet {
+    width: min(100%, 520px);
+    max-height: 90dvh;
+    overflow-y: auto;
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+    border-radius: 22px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--text);
+  }
+
+  .nut-sheet-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .nut-sheet-head h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nut-sheet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* 3-stage photo sheet */
+  .nut-photo-empty {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 20px 10px;
+    text-align: center;
+    color: var(--text-soft);
+    font-size: 0.88rem;
+  }
+
+  .nut-photo-reshoot-msg {
+    margin: 0;
+    color: var(--nut-overrun-text);
+    font-size: 0.86rem;
+    font-weight: 500;
+  }
+
+  .nut-photo-draft {
+    display: grid;
+    gap: 14px;
+  }
+
+  .nut-photo-summary {
+    display: grid;
+    gap: 4px;
+  }
+
+  .nut-photo-kcal {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 1.25rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-photo-sigma {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.78rem;
+    color: var(--nut-uncert-text);
+  }
+
+  .nut-photo-sigma.is-improved {
+    color: var(--success);
+  }
+
+  .nut-photo-macros {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-photo-improved-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin: 4px 0 0;
+    font-size: 0.76rem;
+    color: var(--success);
+  }
+
+  .nut-photo-questions {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--surface-2);
+  }
+
+  .nut-photo-qtitle {
+    margin: 0 0 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .nut-photo-ings {
+    display: grid;
+    gap: 4px;
+  }
+
+  .nut-photo-ing-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .nut-photo-ing-main {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .nut-photo-ing-name {
+    font-size: 0.84rem;
+    font-weight: 500;
+  }
+
+  .nut-photo-ing-kcal {
+    font-size: 0.74rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-photo-ing-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .nut-photo-ing-g {
+    min-width: 44px;
+    text-align: center;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 0.76rem;
+  }
+
+  .nut-step-btn {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  /* Barcode scanner */
+  .nut-scanner-box {
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #000;
+    aspect-ratio: 4 / 3;
+  }
+
+  .nut-scanner-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .nut-scanner-reticle {
+    position: absolute;
+    inset: 22% 16%;
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    border-radius: 12px;
+  }
+
+  .nut-scanner-manual {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* Progress 5-block analytics */
+  .nut-an-shell {
+    display: grid;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .nut-an-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .nut-an-head h3 {
+    margin: 0;
+    font-family: var(--font-display, "Lora Variable", Georgia, serif);
+    font-weight: 500;
+    font-size: 1.3rem;
+  }
+
+  .nut-an-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .nut-an-kpi-row span {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .nut-an-kpi-row strong {
+    font-size: 0.96rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-an-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .nut-adh-table {
+    display: grid;
+    gap: 8px;
+  }
+
+  .nut-adh-row {
+    display: grid;
+    grid-template-columns: 92px 42px minmax(0, 1fr) 52px 72px;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nut-adh-bar-wrap {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--surface-3);
+    overflow: hidden;
+  }
+
+  .nut-adh-bar {
+    display: block;
+    height: 100%;
+    background: var(--nut-protein);
+  }
+
+  .nut-trust-bar {
+    display: flex;
+    height: 10px;
+    width: 100%;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--surface-3);
+  }
+
+  .nut-trust-seg.seg-weighed, .nut-trust-dot.seg-weighed { background: var(--nut-fiber); }
+  .nut-trust-seg.seg-label, .nut-trust-dot.seg-label { background: var(--nut-fat); }
+  .nut-trust-seg.seg-clarified, .nut-trust-dot.seg-clarified { background: var(--nut-carbs); }
+  .nut-trust-seg.seg-text, .nut-trust-dot.seg-text { background: var(--nut-under-bar); }
+  .nut-trust-seg.seg-raw, .nut-trust-dot.seg-raw { background: var(--nut-overrun-bar); }
+
+  .nut-trust-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    font-size: 0.74rem;
+    color: var(--text-soft);
+  }
+
+  .nut-trust-leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .nut-trust-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+  }
+
+  .nut-ins-list {
+    display: grid;
+    gap: 10px;
+  }
+
+  .nut-ins-card {
+    display: grid;
+    gap: 6px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+
+  .nut-ins-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .nut-ins-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--text-soft);
+  }
+
+  .nut-ins-card p {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: var(--text-soft);
+  }
+
+  /* 3-way Telegram Linking QR & 6-digit code */
+  .nut-tg-link-flow {
+    display: grid;
+    gap: 12px;
+  }
+
+  .nut-tg-3way {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--surface-2);
+  }
+
+  .nut-qr-svg {
+    width: 112px;
+    height: 112px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+
+  .nut-tg-3way-meta {
+    display: grid;
+    gap: 8px;
+  }
+
+  .nut-short-code-box span {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .nut-short-code-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: 0;
+    padding: 2px 0;
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .nut-backup-prompt {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    font-size: 0.8rem;
+  }
+
+  .nut-backup-prompt p {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+  }
+
+  .nut-backup-form {
+    display: grid;
+    gap: 8px;
+  }
+
+  .nut-merge-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+  }
+
+  .nut-merge-col {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+
+  .nut-merge-col.is-selected {
+    border-color: var(--accent);
+  }
+
+  .nut-merge-col ul {
+    margin: 0;
+    padding-left: 16px;
+    font-size: 0.8rem;
+  }
+
+  .nut-merge-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .nut-ck-sections {
+    display: grid;
+    gap: 12px;
+  }
+
+  .nut-ck-block h4 {
+    margin: 0 0 4px;
+    font-size: 0.86rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .nut-ck-block p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--text-soft);
+    line-height: 1.45;
+  }
+
+  .nut-ck-note {
+    margin: 6px 0 0;
+    font-size: 0.78rem;
+    color: var(--nut-overrun-text);
+  }
+
+  .nut-ck-actions {
+    display: grid;
+    gap: 8px;
+  }
+
+  .auth-tg-login {
+    margin-top: 12px;
+  }
+
+  .auth-tg-box {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+
+  .auth-tg-meta {
+    display: grid;
+    gap: 4px;
+    font-size: 0.8rem;
+  }
+
+  .auth-tg-meta strong {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 1.25rem;
+    letter-spacing: 0.08em;
+  }
 }

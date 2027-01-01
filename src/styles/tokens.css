@@ -71,6 +71,18 @@
     --on-danger: light-dark(#ffffff, #1c0507);
     --stabilize: light-dark(#0f6f9e, #56c2f0);
 
+    /* Nutrition Flagship v2 editorial WCAG AA tokens (Warm Paper <-> Warm Obsidian) */
+    --nut-protein: light-dark(#8f3d29, #e08469);
+    --nut-carbs: light-dark(#6e5a28, #d5b56e);
+    --nut-fat: light-dark(#4e5f52, #8fa996);
+    --nut-fiber: light-dark(#3c6350, #7db398);
+    --nut-overrun-text: light-dark(#7d5422, #dda75b);
+    --nut-overrun-bar: light-dark(#a87028, #d49e52);
+    --nut-under-bar: light-dark(#4d5d6e, #8faec9);
+    --nut-uncert-text: light-dark(#6b5e4f, #b3a89a);
+    --nut-uncert-hatch: light-dark(#9c8f7e, #877e72);
+    --nut-reds-text: light-dark(#8c4a1f, #e39b62);
+
     /* Shape scale (Oura / Apple / OpenUI precision) */
     --r-panel: 22px;
     --r-card: 16px;

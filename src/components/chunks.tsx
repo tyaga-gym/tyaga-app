@@ -62,6 +62,10 @@ export const HistoryScreen = lazyChunk(
   "История не загрузилась",
 );
 export const SupplementsScreen = lazyChunk(() => import("./SupplementsScreen"), "Добавки не загрузились");
+export const NutritionScreen = lazyNamed(
+  () => import("./NutritionScreen").then((m) => m.NutritionScreen),
+  "Раздел питания не загрузился",
+);
 export const PlateCalculator = lazyChunk(
   () => withStyles(() => import("./PlateCalculator"), [toolsStyles]),
   "Калькулятор блинов не загрузился",

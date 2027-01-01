@@ -43,11 +43,11 @@ test("CSP hardens media/connect/base-uri without external domains and /tyaga.apk
   const csp = page.headers.get("Content-Security-Policy") ?? "";
   assert.match(csp, /media-src 'self';/);
   assert.doesNotMatch(csp, /media-src[^;]*blob:/);
-  assert.match(csp, /connect-src 'self';/);
+  assert.match(csp, /connect-src 'self' wss:;/);
   assert.doesNotMatch(csp, /storage\.googleapis\.com/);
   assert.match(csp, /base-uri 'none'/);
   assert.match(csp, /img-src 'self' data: blob:/);
-  assert.match(page.headers.get("Permissions-Policy") ?? "", /camera=\(\)/);
+  assert.match(page.headers.get("Permissions-Policy") ?? "", /camera=\(self\)/);
   assert.equal(page.headers.get("Cross-Origin-Opener-Policy"), "same-origin-allow-popups");
   assert.equal(page.headers.get("Cross-Origin-Resource-Policy"), "same-origin");
 

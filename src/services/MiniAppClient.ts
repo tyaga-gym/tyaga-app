@@ -15,15 +15,56 @@ import type { DupDayType, GoalMode, NeatLevel, TrendWeightPoint } from "@tyaga-a
 
 export interface TelegramWebAppLike {
   initData?: string;
+  version?: string;
   colorScheme?: "light" | "dark";
   ready?: () => void;
   expand?: () => void;
+  requestFullscreen?: () => void;
+  disableVerticalSwipes?: () => void;
+  enableVerticalSwipes?: () => void;
+  enableClosingConfirmation?: () => void;
+  disableClosingConfirmation?: () => void;
+  setHeaderColor?: (color: string) => void;
+  setBackgroundColor?: (color: string) => void;
+  setBottomBarColor?: (color: string) => void;
+  openLink?: (url: string) => void;
   HapticFeedback?: {
     impactOccurred?: (style: "light" | "medium" | "heavy") => void;
     notificationOccurred?: (type: "success" | "warning" | "error") => void;
+    selectionChanged?: () => void;
   };
   onEvent?: (event: string, cb: () => void) => void;
   offEvent?: (event: string, cb: () => void) => void;
+}
+
+/** True on Android 10 (API 29) where Telegram fullscreen overlaps system status bar. */
+export function shouldSkipTelegramFullscreen(userAgent?: string): boolean {
+  const ua = userAgent ?? (typeof navigator !== "undefined" ? navigator.userAgent : "");
+  return /\bAndroid 10\b/i.test(ua);
+}
+
+/** Applies Bot API 8.0+ editorial theme colors, fullscreen (with Android 10 guard) & safe chrome. */
+export function configureTelegramNativeChrome(wa = getTelegramWebApp()): void {
+  if (!wa) return;
+  try {
+    wa.ready?.();
+    const ver = Number.parseFloat(wa.version ?? "0");
+    if (ver >= 8.0 && !shouldSkipTelegramFullscreen() && typeof wa.requestFullscreen === "function") {
+      try {
+        wa.requestFullscreen();
+      } catch {
+        wa.expand?.();
+      }
+    } else {
+      wa.expand?.();
+    }
+    const isDark = wa.colorScheme === "dark";
+    wa.setHeaderColor?.(isDark ? "#141311" : "#F7F4EE");
+    wa.setBackgroundColor?.(isDark ? "#141311" : "#F7F4EE");
+    wa.setBottomBarColor?.(isDark ? "#1C1A17" : "#EFEAE0");
+  } catch {
+    // Graceful fallback on older Telegram clients
+  }
 }
 
 export interface MiniAppDashboard {
@@ -198,6 +239,10 @@ export class MiniAppClient {
       // Private mode
     }
     return { ok: true, accountId: data.accountId };
+  }
+
+  getToken(): string | undefined {
+    return this.token ?? undefined;
   }
 
   private headers(extra: Record<string, string> = {}): Record<string, string> {

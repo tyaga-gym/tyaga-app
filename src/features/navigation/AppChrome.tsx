@@ -27,6 +27,7 @@ export type ProductView =
   | "overview"
   | "workout"
   | "history"
+  | "nutrition"
   | "library"
   | "progress"
   | "programs"

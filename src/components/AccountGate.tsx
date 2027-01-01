@@ -11,6 +11,8 @@ import { DEFAULT_SETTINGS } from "@tyaga-app/core/lib/model";
 import { browserTimeZone } from "@tyaga-app/core/lib/calendar";
 import { useAndroidApkAvailable } from "../lib/androidApk";
 import { disconnectCloud } from "../device/cloudSync";
+import { NutritionApiV2 } from "../services/NutritionApiV2";
+import { generateQrSvgPath } from "../lib/qrSvg";
 import type { AccountProfile, AccountState } from "@tyaga-app/core/lib/account";
 
 import { profileId } from "../features/navigation/profileRoute";
@@ -78,7 +80,28 @@ export default function AccountGate() {
     setState({ registered: true, profile: null });
     setTimeout(() => deviceAccountData.wipe(), 0);
   }, []);
-  useEffect(() => { void refresh(); window.addEventListener("tyaga:auth-expired", refresh); return () => window.removeEventListener("tyaga:auth-expired", refresh); }, [refresh]);
+  useEffect(() => {
+    // One-Tap Handoff from Telegram Mini App (#t=<token>, cleared immediately so Referer never leaks)
+    const m = location.hash.match(/(?:^#|&)t=([A-Za-z0-9_-]{16,128})(?:&|$)/);
+    if (m && import.meta.env.MODE !== "device") {
+      const token = m[1];
+      history.replaceState(null, "", location.pathname + location.search);
+      void NutritionApiV2.exchangeHandoff(token)
+        .then((res) => {
+          if (res.profile) {
+            offlineSnapshot.saveSession(res.profile as AccountProfile);
+            setState({ registered: true, profile: res.profile as AccountProfile });
+          } else {
+            void refresh();
+          }
+        })
+        .catch(() => void refresh());
+      return;
+    }
+    void refresh();
+    window.addEventListener("tyaga:auth-expired", refresh);
+    return () => window.removeEventListener("tyaga:auth-expired", refresh);
+  }, [refresh]);
   const accountId = state?.profile?.id;
   const lastAccount = useRef(accountId);
   useEffect(() => {
@@ -134,7 +157,35 @@ function SignIn({ registered, onSignedIn }: { registered: boolean; onSignedIn: (
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [tgLogin, setTgLogin] = useState<{ shortCode: string; deepLink: string; status: string } | null>(null);
   const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (!tgLogin || tgLogin.status === "confirmed" || tgLogin.status === "expired" || tgLogin.status === "rejected") return;
+    const id = window.setInterval(() => {
+      void NutritionApiV2.pollTelegramCodeLogin()
+        .then((poll) => {
+          if (poll.status === "confirmed" && poll.profile) {
+            window.clearInterval(id);
+            onSignedIn(poll.profile as AccountProfile);
+          } else if (poll.status === "expired" || poll.status === "rejected") {
+            setTgLogin((prev) => (prev ? { ...prev, status: poll.status } : null));
+          }
+        })
+        .catch(() => {});
+    }, 2000);
+    return () => window.clearInterval(id);
+  }, [tgLogin, onSignedIn]);
+
+  const startTgCodeLogin = async () => {
+    setError("");
+    try {
+      const created = await NutritionApiV2.startTelegramCodeLogin();
+      setTgLogin({ shortCode: created.shortCode, deepLink: created.deepLink, status: "pending" });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Не удалось создать код входа через Telegram");
+    }
+  };
   const changeMode = (value: string) => { setMode(value); setError(""); history.replaceState(null, "", `#/${value}`); };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault(); if (busy) return; const form = new FormData(event.currentTarget);
@@ -242,6 +293,33 @@ function SignIn({ registered, onSignedIn }: { registered: boolean; onSignedIn: (
       <button type="button" className="text-button account-recover" onClick={() => changeMode(mode === "recover" ? "login" : "recover")}>
         {mode === "recover" ? "Вернуться ко входу" : "Забыл пароль"}
       </button>
+      {import.meta.env.MODE !== "device" && mode === "login" && (
+        <div className="auth-tg-login">
+          {!tgLogin ? (
+            <button type="button" className="button secondary full-width" onClick={() => void startTgCodeLogin()}>
+              Войти через Telegram
+            </button>
+          ) : (() => {
+            const qr = generateQrSvgPath(tgLogin.deepLink);
+            return (
+              <div className="auth-tg-box">
+                <svg viewBox={`0 0 ${qr.size} ${qr.size}`} className="nut-qr-svg" role="img" aria-label="QR входа через Telegram">
+                  <rect width={qr.size} height={qr.size} fill="#ffffff" />
+                  <path d={qr.path} fill="#191815" />
+                </svg>
+                <div className="auth-tg-meta">
+                  <span>Отправь код боту @TyagaFitBot:</span>
+                  <strong>{tgLogin.shortCode.slice(0, 3)} {tgLogin.shortCode.slice(3)}</strong>
+                  <a href={tgLogin.deepLink} target="_blank" rel="noreferrer" className="text-button">
+                    Открыть в Telegram →
+                  </a>
+                  {tgLogin.status === "expired" && <span className="auth-field-hint">Код истёк — нажми ещё раз.</span>}
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      )}
       {mode === "login" && <p className="account-assurance">Вход запоминается на 30 дней.</p>}
     </section>
 

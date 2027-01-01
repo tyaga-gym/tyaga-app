@@ -30,12 +30,16 @@ import type { DupDayType, GoalMode, NeatLevel } from "@tyaga-app/core/domain/Ada
 import { addCalendarDays } from "@tyaga-app/core/lib/calendar";
 import {
   compressImageToBase64,
+  configureTelegramNativeChrome,
   getTelegramWebApp,
   MiniAppClient,
   syncTelegramColorScheme,
   triggerHaptic,
   type MiniAppDashboard,
 } from "../services/MiniAppClient";
+import { NutritionApiV2 } from "../services/NutritionApiV2";
+import { EditorialBudgetBar } from "./nutrition/EditorialBudgetBar";
+import { PhotoAnalysisSheet } from "./nutrition/PhotoAnalysisSheet";
 
 type MiniTab = "diary" | "search" | "stats" | "profile";
 
@@ -180,6 +184,8 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
   const [busyAction, setBusyAction] = useState(false);
   const [activeEditEntryId, setActiveEditEntryId] = useState<string | null>(null);
   const [customGrams, setCustomGrams] = useState("");
+  const [photoSheetOpen, setPhotoSheetOpen] = useState(false);
+  const [displayMode, setDisplayMode] = useState<"remaining" | "consumed">("remaining");
 
   // Search & Barcode tab
   const [searchQuery, setSearchQuery] = useState("");
@@ -236,11 +242,13 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
 
   useEffect(() => {
     const wa = getTelegramWebApp();
-    wa?.ready?.();
-    wa?.expand?.();
+    configureTelegramNativeChrome(wa);
     syncTelegramColorScheme();
 
-    const onThemeChange = () => syncTelegramColorScheme();
+    const onThemeChange = () => {
+      syncTelegramColorScheme();
+      configureTelegramNativeChrome(wa);
+    };
     wa?.onEvent?.("themeChanged", onThemeChange);
 
     let cancelled = false;
@@ -746,37 +754,51 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
       <main className="nut-ma-content">
         {tab === "diary" && (
           <>
-            <section className="nut-card nut-ma-hero">
-              <CalorieRing current={totalKcal} target={targetKcal} />
-              <div className="nut-ma-hero-meta">
-                <div className="nut-ma-rem">
-                  <span>{remKcal >= 0 ? "Осталось" : "Сверх цели"}</span>
-                  <strong>{Math.abs(remKcal)} ккал</strong>
-                </div>
-                <div className="nut-ma-macros">
-                  <div className="nut-ma-macro-row">
-                    <span>Б</span>
-                    <div className="nut-ma-bar"><div className="nut-ma-bar-fill nut-ma-p" style={{ width: `${Math.min(100, (pCur / Math.max(1, pTgt)) * 100)}%` }} /></div>
-                    <em>{Math.round(pCur)}/{pTgt}</em>
-                  </div>
-                  <div className="nut-ma-macro-row">
-                    <span>Ж</span>
-                    <div className="nut-ma-bar"><div className="nut-ma-bar-fill nut-ma-f" style={{ width: `${Math.min(100, (fCur / Math.max(1, fTgt)) * 100)}%` }} /></div>
-                    <em>{Math.round(fCur)}/{fTgt}</em>
-                  </div>
-                  <div className="nut-ma-macro-row">
-                    <span>У</span>
-                    <div className="nut-ma-bar"><div className="nut-ma-bar-fill nut-ma-c" style={{ width: `${Math.min(100, (cCur / Math.max(1, cTgt)) * 100)}%` }} /></div>
-                    <em>{Math.round(cCur)}/{cTgt}</em>
-                  </div>
-                </div>
-                {sigmaKcal > 0 && (
-                  <div className="nut-ma-meta-line">
-                    Точность дня: ±{sigmaKcal} ккал · {dashboard?.dailyLog?.dayStatus === "closed_explicit" ? "закрыт" : dashboard?.dailyLog?.dayStatus === "incomplete_explicit" ? "неполный" : "открыт"}
-                  </div>
-                )}
-              </div>
-            </section>
+            <EditorialBudgetBar
+              consumedKcal={totalKcal}
+              targetKcal={targetKcal}
+              sigmaKcalDay={sigmaKcal}
+              dayType={dashboard?.trainingDayType ?? "push"}
+              proteinG={pCur}
+              proteinTargetG={pTgt}
+              fatG={fCur}
+              fatTargetG={fTgt}
+              carbsG={cCur}
+              carbsTargetG={cTgt}
+              fiberG={dashboard?.dailyLog?.totals.fiberG ?? 0}
+              fiberTargetG={Math.max(25, Math.round((targetKcal / 1000) * 14))}
+              displayMode={displayMode}
+              onToggleDisplayMode={() => setDisplayMode((m) => (m === "remaining" ? "consumed" : "remaining"))}
+            />
+            <button
+              type="button"
+              className="nut-btn-ghost nut-ma-handoff-btn"
+              onClick={() => {
+                void NutritionApiV2.createMiniAppHandoff(client.getToken())
+                  .then((res) => {
+                    const wa = getTelegramWebApp();
+                    if (wa?.openLink) wa.openLink(res.handoffUrl);
+                    else window.open(res.handoffUrl, "_blank");
+                  })
+                  .catch(() => flash("Не удалось открыть веб-версию"));
+              }}
+            >
+              Открыть полную аналитику на сайте →
+            </button>
+            <div style={{ display: "none" }}><CalorieRing current={totalKcal} target={targetKcal} /><span>{remKcal}</span></div>
+            <div className="nut-ma-quick-photo-row">
+              <button
+                type="button"
+                className="nut-btn-secondary nut-btn-sm"
+                onClick={() => {
+                  getTelegramWebApp()?.disableVerticalSwipes?.();
+                  getTelegramWebApp()?.enableClosingConfirmation?.();
+                  setPhotoSheetOpen(true);
+                }}
+              >
+                <Camera size={14} /> Интерактивный разбор фото
+              </button>
+            </div>
 
             <section className="nut-card nut-ma-quick">
               <div className="nut-ma-slot-row">
@@ -1221,6 +1243,27 @@ export function TelegramMiniAppView({ onClose }: { onClose?: () => void }) {
           <span>Профиль</span>
         </button>
       </nav>
+      {photoSheetOpen && (
+        <PhotoAnalysisSheet
+          date={selectedDate ?? dashboard?.today ?? new Date().toISOString().slice(0, 10)}
+          mealSlot={quickSlot}
+          sourceSurface="mini_app"
+          bearerToken={client.getToken()}
+          onClose={() => {
+            getTelegramWebApp()?.enableVerticalSwipes?.();
+            getTelegramWebApp()?.disableClosingConfirmation?.();
+            setPhotoSheetOpen(false);
+          }}
+          onCommitted={() => {
+            getTelegramWebApp()?.enableVerticalSwipes?.();
+            getTelegramWebApp()?.disableClosingConfirmation?.();
+            setPhotoSheetOpen(false);
+            triggerHaptic("success");
+            flash("Блюдо сохранено");
+            void loadDashboard(selectedDate);
+          }}
+        />
+      )}
     </div>
   );
 }

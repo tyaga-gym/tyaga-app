@@ -1,15 +1,16 @@
-import { BarChart3, CalendarDays, CircleUserRound, Dumbbell, History, House, LayoutGrid, Pill, Play, Users } from "lucide-react";
+import { BarChart3, CalendarDays, CircleUserRound, Dumbbell, History, House, LayoutGrid, Pill, Play, Users, Utensils } from "lucide-react";
 
 export const deviceJournal = import.meta.env?.MODE === "device";
 
 const today = { id: "overview", label: "Сегодня", icon: House } as const;
 const history = { id: "history", label: "История", icon: History } as const;
+const nutrition = { id: "nutrition", label: "Питание", icon: Utensils } as const;
 const progress = { id: "progress", label: "Прогресс", icon: BarChart3 } as const;
 const programs = { id: "programs", label: "Программы", icon: CalendarDays } as const;
 const library = { id: "library", label: "Упражнения", icon: Dumbbell } as const;
 const friends = { id: "friends", label: "Друзья", icon: Users } as const;
 
-export const browserTabs = [today, history, progress, programs, library, friends] as const;
+export const browserTabs = [today, nutrition, history, progress, programs, library, friends] as const;
 export const deviceTabs = [
   today,
   history,
@@ -18,6 +19,7 @@ export const deviceTabs = [
   { id: "more", label: "Ещё", icon: LayoutGrid },
 ] as const;
 export const deviceSections = [
+  nutrition,
   programs,
   library,
   friends,

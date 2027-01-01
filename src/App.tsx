@@ -111,6 +111,7 @@ import {
   ExerciseLibrary,
   FriendsScreen,
   HistoryScreen,
+  NutritionScreen,
   ProgramsScreen,
   ProgressScreen,
   SupplementsScreen,
@@ -321,6 +322,7 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
   const [settingsDraft, setSettingsDraft] = useState<Settings>(DEFAULT_SETTINGS);
   const [exerciseDetail, setExerciseDetail] = useState<string | null>(null);
   const [aiCoachPrompt, setAiCoachPrompt] = useState<string | null>(null);
+  const [nutritionAutoPhoto, setNutritionAutoPhoto] = useState(false);
 
   const load = useCallback(
     async (signal?: AbortSignal, options?: { background?: boolean }) => {
@@ -1734,10 +1736,26 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                       onOpenCoach={() => go("progress", "coach")}
                       onOpenAiCoach={() => go("ai_coach")}
                       onOpenSupplements={() => go("supplements")}
+                      onOpenNutrition={(autoPhoto) => {
+                        setNutritionAutoPhoto(Boolean(autoPhoto));
+                        go("nutrition");
+                      }}
                       onHistory={() => go("history")}
                       onQuickTool={(tool) => setModal(tool)}
                     />
                   </>
+                ) : null}
+
+                {view === "nutrition" ? (
+                  <Suspense fallback={<p role="status">Открываем питание…</p>}>
+                    <NutritionScreen
+                      accountId={account.id}
+                      today={today}
+                      initialOpenPhoto={nutritionAutoPhoto}
+                      onConsumeInitialPhoto={() => setNutritionAutoPhoto(false)}
+                      onOpenProgressAnalytics={() => go("progress", "bodyweight")}
+                    />
+                  </Suspense>
                 ) : null}
 
                 {view === "supplements" ? (

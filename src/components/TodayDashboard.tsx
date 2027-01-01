@@ -44,6 +44,7 @@ import plate from "../assets/tyaga-plate.webp";
 import WeeklyActivityBar from "./WeeklyActivityBar";
 import WorkoutPreviewCard from "./WorkoutPreviewCard";
 import JointGuardCard from "./JointGuardCard";
+import { TodayNutritionCard } from "./TodayNutritionCard";
 import { DeviceJournalStatus, DeviceQuickStarts } from "./DeviceToday";
 
 /** Изолированный живой таймер на карточке «В работе», чтобы не перерисовывать весь экран каждую секунду. */
@@ -96,6 +97,7 @@ type Props = {
   onOpenCoach?: () => void;
   onOpenAiCoach?: () => void;
   onOpenSupplements?: () => void;
+  onOpenNutrition?: (autoPhoto?: boolean) => void;
   onHistory: () => void;
   onQuickTool?: (tool: "plate" | "orm" | "warmup") => void;
 };
@@ -137,6 +139,7 @@ export default function TodayDashboard({
   onOpenCoach,
   onOpenAiCoach,
   onOpenSupplements,
+  onOpenNutrition,
   onHistory,
   onQuickTool,
 }: Props) {
@@ -702,6 +705,9 @@ export default function TodayDashboard({
         </button>}
 
         <JointGuardCard accountId={accountId} />
+        {onOpenNutrition && (
+          <TodayNutritionCard today={todayProp ?? localDate(nowProp ?? new Date(), timeZone)} onOpenNutrition={onOpenNutrition} />
+        )}
       </div>
 
       {onQuickTool && <div className="today-quick-tools" aria-label="Быстрые инструменты">
