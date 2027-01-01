@@ -36,18 +36,21 @@ export function TodayNutritionCard({ today, onOpenNutrition }: TodayNutritionCar
   useEffect(() => {
     let cancelled = false;
     api<{
-      aggregate?: { totals: { kcal: number; proteinG: number }; sigmaKcalDay: number; trainingDayType: DupDayType };
-      targets?: { targetKcal: number; proteinG: number };
+      trainingDayType?: DupDayType;
+      targetKcal?: number;
+      macroTargets?: { targetKcal?: number; proteinG?: number };
+      budget?: { finalTargetKcal?: number; targetMacros?: { proteinG?: number } };
+      dailyLog?: { totals?: { kcal?: number; proteinG?: number }; sigmaKcalDay?: number } | null;
     }>(`/api/v2/nutrition/dashboard?date=${encodeURIComponent(today)}`, "GET")
       .then((res) => {
         if (cancelled) return;
         setSummary({
-          kcal: res.aggregate?.totals.kcal ?? 0,
-          targetKcal: res.targets?.targetKcal ?? 2300,
-          sigmaKcal: res.aggregate?.sigmaKcalDay ?? 0,
-          proteinG: res.aggregate?.totals.proteinG ?? 0,
-          proteinTargetG: res.targets?.proteinG ?? 150,
-          dayType: res.aggregate?.trainingDayType ?? "push",
+          kcal: res.dailyLog?.totals?.kcal ?? 0,
+          targetKcal: res.budget?.finalTargetKcal ?? res.macroTargets?.targetKcal ?? res.targetKcal ?? 2300,
+          sigmaKcal: res.dailyLog?.sigmaKcalDay ?? 0,
+          proteinG: res.dailyLog?.totals?.proteinG ?? 0,
+          proteinTargetG: res.budget?.targetMacros?.proteinG ?? res.macroTargets?.proteinG ?? 150,
+          dayType: res.trainingDayType ?? "push",
         });
       })
       .catch(() => {

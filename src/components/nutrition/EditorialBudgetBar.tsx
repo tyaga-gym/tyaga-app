@@ -161,8 +161,15 @@ export function EditorialBudgetBar({
       )}
 
       {showDayMenu && (
-        <div className="nut-eb-day-popover">
-          {explanationRu && <p className="nut-eb-explanation">{explanationRu}</p>}
+        <div className="nut-eb-day-popover" role="region" aria-label="Тип тренировочного дня">
+          <p className="nut-eb-explanation">
+            {explanationRu ||
+              (meta.modifierPct > 0
+                ? `${meta.labelRu}: углеводы увеличены на +${meta.modifierPct}% под тренировку, белок и жиры стабильны.`
+                : meta.modifierPct < 0
+                  ? `${meta.labelRu}: углеводы снижены на ${Math.abs(meta.modifierPct)}%, чтобы компенсировать прибавку в тренировочные дни.`
+                  : `${meta.labelRu}: базовый дневной бюджет без смещения углеводов.`)}
+          </p>
           {onChangeDayType && (
             <div className="nut-eb-day-chips">
               {DAY_ORDER.map((dt) => (
@@ -170,6 +177,7 @@ export function EditorialBudgetBar({
                   key={dt}
                   type="button"
                   className={`nut-chip${dt === dayType ? " is-active" : ""}`}
+                  aria-pressed={dt === dayType}
                   onClick={() => {
                     onChangeDayType(dt);
                     setShowDayMenu(false);

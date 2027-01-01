@@ -58,13 +58,15 @@ export function TelegramNutritionCard({ accountId }: TelegramNutritionCardProps)
   const handleUnlink = async () => {
     setBusy(true);
     setMsg("");
-    const ok = await syncV2.unlinkTelegram();
-    setBusy(false);
-    if (ok) {
+    try {
+      await NutritionApiV2.unlinkTelegram(Boolean(status?.isShadowAccount));
       setLinkInfo(null);
+      setMsg("Telegram отвязан. Теперь можно подключить другой аккаунт.");
       await refresh();
-    } else {
-      setMsg("Сначала привяжи резервную почту, чтобы не потерять доступ.");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Не удалось отвязать Telegram.");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -114,7 +116,7 @@ export function TelegramNutritionCard({ accountId }: TelegramNutritionCardProps)
         <div className="nut-backup-prompt">
           <p>
             <ShieldCheck size={14} aria-hidden="true" />
-            Привяжите резервную почту, чтобы сохранить доступ к дневнику при смене Telegram.
+            Ты вошёл во временный Telegram-профиль. Если у тебя уже есть аккаунт «Тяги», выйди в профиле и войди по своей почте — либо привяжи почту к этому дневнику:
           </p>
           {!showBackupForm ? (
             <button type="button" className="nut-chip" onClick={() => setShowBackupForm(true)}>

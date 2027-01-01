@@ -96,7 +96,7 @@ export async function compressFoodPhotoFile(file: File): Promise<{ base64: strin
 
 async function callJson<T>(
   path: string,
-  method: "GET" | "POST" | "PATCH",
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   body?: unknown,
   bearerToken?: string,
 ): Promise<T> {
@@ -173,12 +173,49 @@ export const NutritionApiV2 = {
     }>(`/api/v2/nutrition/analytics?window=${windowDays}`, "GET");
   },
 
-  saveDayTypeOverride(date: string, dayType: DupDayType, reason = "user_confirmed") {
-    return api<{ ok: true; logDate: string; dayType: DupDayType }>(
+  saveDayTypeOverride(date: string, dayType: DupDayType, reason = "user_confirmed", bearerToken?: string) {
+    return callJson<{ ok: true; logDate: string; dayType: DupDayType }>(
       "/api/v2/nutrition/day-type-override",
       "POST",
       { date, dayType, reason },
+      bearerToken,
     );
+  },
+
+  updateProfile(patch: Record<string, unknown>, bearerToken?: string) {
+    return callJson<{ ok: true; targetKcal: number; goalMode: string }>(
+      "/api/v2/nutrition/profile",
+      "PUT",
+      patch,
+      bearerToken,
+    );
+  },
+
+  linkByCredentials(email: string, password: string, bearerToken?: string) {
+    return callJson<{
+      ok: true;
+      accountId: string;
+      displayName: string;
+      email: string;
+      mergedEntries: number;
+      sessionToken: string;
+    }>("/api/v2/telegram/link-by-credentials", "POST", { email, password }, bearerToken);
+  },
+
+  linkByCode(code: string, bearerToken?: string) {
+    return callJson<{
+      ok: true;
+      accountId: string;
+      displayName: string;
+      email: string;
+      mergedEntries: number;
+      sessionToken: string;
+    }>("/api/v2/telegram/link-by-code", "POST", { code }, bearerToken);
+  },
+
+  unlinkTelegram(force = false, bearerToken?: string) {
+    const qs = force ? "?force=1" : "";
+    return callJson<{ ok: true }>(`/api/v2/telegram/link${qs}`, "DELETE", undefined, bearerToken);
   },
 
   saveUiPrefs(patch: Record<string, unknown>) {
@@ -223,6 +260,9 @@ export const NutritionApiV2 = {
   exchangeHandoff(token: string) {
     return api<{
       ok: true;
+      mode?: "signed_in" | "link_offer";
+      shadowAccountId?: string;
+      mergePreview?: MergePreviewResponse;
       profile?: { id: string; email: string; displayName: string; timeZone: string; bodyMassKg: number | null; revision: number; createdAt: string };
     }>("/api/auth/telegram/handoff", "POST", { token });
   },

@@ -11,7 +11,8 @@ import { DEFAULT_SETTINGS } from "@tyaga-app/core/lib/model";
 import { browserTimeZone } from "@tyaga-app/core/lib/calendar";
 import { useAndroidApkAvailable } from "../lib/androidApk";
 import { disconnectCloud } from "../device/cloudSync";
-import { NutritionApiV2 } from "../services/NutritionApiV2";
+import { NutritionApiV2, type MergePreviewResponse } from "../services/NutritionApiV2";
+import { AccountMergeModal } from "./nutrition/AccountMergeModal";
 import { generateQrSvgPath } from "../lib/qrSvg";
 import type { AccountProfile, AccountState } from "@tyaga-app/core/lib/account";
 
@@ -26,6 +27,7 @@ export default function AccountGate() {
   const linkedId = profileId(location.pathname);
   const [signIn, setSignIn] = useState(() => /^#\/(login|register|recover)/.test(location.hash));
   const [recovery, setRecovery] = useState("");
+  const [mergeOffer, setMergeOffer] = useState<MergePreviewResponse | null>(null);
   const refresh = useCallback(async () => {
     const hadSession = !!offlineSnapshot.session() || !!lastAccount.current;
     try {
@@ -88,7 +90,12 @@ export default function AccountGate() {
       history.replaceState(null, "", location.pathname + location.search);
       void NutritionApiV2.exchangeHandoff(token)
         .then((res) => {
-          if (res.profile) {
+          if (res.mode === "link_offer" && res.mergePreview && res.profile) {
+            // Keep existing logged-in real Tyaga account intact and offer 1-click Telegram merge!
+            offlineSnapshot.saveSession(res.profile as AccountProfile);
+            setState({ registered: true, profile: res.profile as AccountProfile });
+            setMergeOffer(res.mergePreview);
+          } else if (res.profile) {
             offlineSnapshot.saveSession(res.profile as AccountProfile);
             setState({ registered: true, profile: res.profile as AccountProfile });
           } else {
@@ -149,6 +156,21 @@ export default function AccountGate() {
         setState({ registered: true, profile }); if (recoveryCode) setRecovery(recoveryCode); history.replaceState(null, "", location.pathname + location.search); }} />}
     {recovery && <RecoveryCodeModal code={recovery} onClose={() => setRecovery("")}
       intro="Сохрани этот код: он нигде больше не показывается. Он позволит установить новый пароль, если забудешь старый. Потерял — войди с паролем и выпусти новый в профиле. Почту мы используем для входа; письма восстановления пока не отправляем." />}
+    {mergeOffer && (
+      <AccountMergeModal
+        preview={mergeOffer}
+        onMerged={() => {
+          setMergeOffer(null);
+          void refresh();
+        }}
+        onRefreshPreview={() => {
+          void NutritionApiV2.previewMerge(mergeOffer.sourceUserId)
+            .then((next) => setMergeOffer(next))
+            .catch(() => setMergeOffer(null));
+        }}
+        onClose={() => setMergeOffer(null)}
+      />
+    )}
   </>;
 }
 function SignIn({ registered, onSignedIn }: { registered: boolean; onSignedIn: (profile: AccountProfile, code?: string, fresh?: boolean) => void }) {

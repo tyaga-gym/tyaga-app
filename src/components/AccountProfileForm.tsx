@@ -11,6 +11,7 @@ import { TimeZoneField } from "./TimeZoneField";
 import { Laptop, LogOut, Monitor, Moon, Smartphone, Sun, Trash2, UserRound, Sparkles } from "lucide-react";
 import { api } from "../services/ApiClient";
 import { signOutAccount } from "../services/signOut";
+import { TelegramNutritionCard } from "./TelegramNutritionCard";
 import { useAndroidApkAvailable } from "../lib/androidApk";
 import type { AccountProfile, SessionDevice } from "@tyaga-app/core/lib/account";
 import {
@@ -210,7 +211,13 @@ export function AccountProfileForm({
         </span>
         <div>
           <b>{account.displayName}</b>
-          {!onDevice && <p>{account.email}</p>}
+          {!onDevice && (
+            <p>
+              {account.email.endsWith("@local.invalid")
+                ? "Временный профиль Telegram"
+                : account.email}
+            </p>
+          )}
         </div>
       </div>
       {onDevice && (
@@ -532,11 +539,14 @@ export function AccountProfileForm({
               Приложение для Android
             </a>
           ) : null}
+          <TelegramNutritionCard accountId={account.id} />
           <button
+            type="button"
             className="button secondary account-logout"
             disabled={busy}
             onClick={() => (hasDraft || queued ? setConfirmLogout(true) : void signOut())}
           >
+            <LogOut size={16} aria-hidden="true" />
             Выйти из аккаунта
           </button>
           <button

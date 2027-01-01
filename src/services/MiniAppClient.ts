@@ -12,14 +12,19 @@ import type {
   MealSlot,
 } from "@tyaga-app/core/domain/NutritionVerifier";
 import type { DupDayType, GoalMode, NeatLevel, TrendWeightPoint } from "@tyaga-app/core/domain/AdaptiveNutritionEngine";
+import type { DynamicDayBudget } from "@tyaga-app/core/domain/NutritionAnalyticsEngine";
+import { applyColorScheme } from "../lib/colorScheme";
 
 export interface TelegramWebAppLike {
   initData?: string;
   version?: string;
   colorScheme?: "light" | "dark";
+  isFullscreen?: boolean;
   ready?: () => void;
   expand?: () => void;
   requestFullscreen?: () => void;
+  exitFullscreen?: () => void;
+  close?: () => void;
   disableVerticalSwipes?: () => void;
   enableVerticalSwipes?: () => void;
   enableClosingConfirmation?: () => void;
@@ -37,31 +42,28 @@ export interface TelegramWebAppLike {
   offEvent?: (event: string, cb: () => void) => void;
 }
 
-/** True on Android 10 (API 29) where Telegram fullscreen overlaps system status bar. */
-export function shouldSkipTelegramFullscreen(userAgent?: string): boolean {
-  const ua = userAgent ?? (typeof navigator !== "undefined" ? navigator.userAgent : "");
-  return /\bAndroid 10\b/i.test(ua);
+/** Always opens in Telegram's native closeable sheet (never forces fullscreen trap). */
+export function shouldSkipTelegramFullscreen(_userAgent?: string): boolean {
+  return true;
 }
 
-/** Applies Bot API 8.0+ editorial theme colors, fullscreen (with Android 10 guard) & safe chrome. */
+/** Applies Tyaga Atelier Warm Paper / Warm Obsidian chrome in a normal closeable Telegram sheet. */
 export function configureTelegramNativeChrome(wa = getTelegramWebApp()): void {
   if (!wa) return;
   try {
     wa.ready?.();
-    const ver = Number.parseFloat(wa.version ?? "0");
-    if (ver >= 8.0 && !shouldSkipTelegramFullscreen() && typeof wa.requestFullscreen === "function") {
+    if (wa.isFullscreen && typeof wa.exitFullscreen === "function") {
       try {
-        wa.requestFullscreen();
+        wa.exitFullscreen();
       } catch {
-        wa.expand?.();
+        // Ignore on clients without exitFullscreen
       }
-    } else {
-      wa.expand?.();
     }
+    wa.expand?.();
     const isDark = wa.colorScheme === "dark";
-    wa.setHeaderColor?.(isDark ? "#141311" : "#F7F4EE");
-    wa.setBackgroundColor?.(isDark ? "#141311" : "#F7F4EE");
-    wa.setBottomBarColor?.(isDark ? "#1C1A17" : "#EFEAE0");
+    wa.setHeaderColor?.(isDark ? "#0f0f0d" : "#f6f2ea");
+    wa.setBackgroundColor?.(isDark ? "#0f0f0d" : "#f6f2ea");
+    wa.setBottomBarColor?.(isDark ? "#151513" : "#ede8dd");
   } catch {
     // Graceful fallback on older Telegram clients
   }
@@ -72,12 +74,28 @@ export interface MiniAppDashboard {
   today: string;
   timeZone: string;
   trainingDayType: DupDayType;
+  dayTypeOverridden?: boolean;
   targetKcal: number;
   macroTargets: {
     targetKcal: number;
     proteinG: number;
     fatG: number;
     carbsG: number;
+    fiberG?: number;
+  };
+  budget?: DynamicDayBudget;
+  account?: {
+    id: string;
+    displayName: string;
+    email: string | null;
+    isShadowAccount: boolean;
+    telegramUsername: string | null;
+  };
+  profileSync?: {
+    weightFromMainTyaga: boolean;
+    latestWeighInKg: number | null;
+    latestWeighInDate: string | null;
+    recentWorkoutsPerWeek: number;
   };
   dailyLog: DailyNutritionAggregate | null;
   entries: FoodEntry[];
@@ -90,6 +108,7 @@ export interface MiniAppDashboard {
     neatLevel: NeatLevel;
     weeklyTrainingSessions: number;
     goalMode: GoalMode;
+    carbCyclingEnabled?: boolean;
     currentTargetKcal: number;
     creatineStartDate: string | null;
     creatineStopDate: string | null;
@@ -155,10 +174,11 @@ export function triggerHaptic(type: "light" | "medium" | "success" | "error"): v
 
 export function syncTelegramColorScheme(): void {
   const wa = getTelegramWebApp();
-  if (!wa?.colorScheme) return;
+  const scheme = wa?.colorScheme;
+  if (!scheme) return;
+  applyColorScheme(scheme, false);
   document.documentElement.classList.remove("light", "dark");
-  document.documentElement.classList.add(wa.colorScheme);
-  document.documentElement.setAttribute("data-theme-preference", wa.colorScheme);
+  document.documentElement.classList.add(scheme);
 }
 
 /** Compresses a File/Blob into a JPEG base64 string (<= ~250 KB) safe for Worker JSON limits. */
@@ -243,6 +263,26 @@ export class MiniAppClient {
 
   getToken(): string | undefined {
     return this.token ?? undefined;
+  }
+
+  setSession(token: string, accountId?: string | null): void {
+    this.token = token;
+    if (accountId !== undefined) this.accountId = accountId;
+    try {
+      sessionStorage.setItem(SESSION_KEY, token);
+    } catch {
+      // Private mode
+    }
+  }
+
+  clearSession(): void {
+    this.token = null;
+    this.accountId = null;
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch {
+      // Private mode
+    }
   }
 
   private headers(extra: Record<string, string> = {}): Record<string, string> {

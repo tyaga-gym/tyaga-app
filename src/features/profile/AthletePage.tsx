@@ -8,6 +8,7 @@ import {
   Dumbbell,
   Flame,
   Link2,
+  LogOut,
   Pencil,
   ShieldCheck,
   LockKeyhole,
@@ -28,6 +29,7 @@ import { addCalendarDays, calendarWeek } from "@tyaga-app/core/lib/calendar";
 import { fmt, type Workout } from "@tyaga-app/core/lib/model";
 import { quantity } from "@tyaga-app/core/lib/quantity";
 import { friendsApi } from "../../services/FriendsApi";
+import { signOutAccount } from "../../services/signOut";
 import { profilePath } from "../navigation/profileRoute";
 import plate from "../../assets/tyaga-plate.webp";
 import PrivacySettings from "./PrivacySettings";
@@ -44,6 +46,7 @@ interface Props {
   timeZone: string;
   now: Date;
   onEdit: () => void;
+  onLogout?: () => void;
   onBack: () => void;
   onFriends: () => void;
   onWorkout: (workout: Workout) => void;
@@ -157,6 +160,7 @@ export default function AthletePage({
   today,
   timeZone,
   onEdit,
+  onLogout,
   onBack,
   onFriends,
   onWorkout,
@@ -337,6 +341,18 @@ export default function AthletePage({
               <button className="button primary" type="button" onClick={onEdit}>
                 <Pencil size={16} />
                 Редактировать
+              </button>
+            )}
+            {own && onLogout && import.meta.env.MODE !== "device" && (
+              <button
+                className="button secondary"
+                type="button"
+                onClick={() => {
+                  void signOutAccount(onLogout).catch(() => onLogout());
+                }}
+              >
+                <LogOut size={16} aria-hidden="true" />
+                Выйти
               </button>
             )}
             {peer && (

@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Camera, Check, Minus, Plus, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
 import type { MealSlot } from "@tyaga-app/core/domain/NutritionVerifier";
 import type { ClarificationQuestion, PhotoDraftState } from "@tyaga-app/core/domain/PhotoAnalysisEngine";
@@ -9,6 +9,7 @@ interface PhotoAnalysisSheetProps {
   mealSlot: MealSlot;
   sourceSurface: "web_pwa" | "mini_app";
   bearerToken?: string;
+  initialFile?: File | null;
   onClose: () => void;
   onCommitted: () => void;
 }
@@ -25,14 +26,18 @@ export function PhotoAnalysisSheet({
   mealSlot,
   sourceSurface,
   bearerToken,
+  initialFile,
   onClose,
   onCommitted,
 }: PhotoAnalysisSheetProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const frame2Ref = useRef<HTMLInputElement | null>(null);
   const lastPhotoRef = useRef<{ base64: string; mimeType: string } | null>(null);
+  const consumedInitialRef = useRef<File | null>(null);
 
-  const [step, setStep] = useState<"idle" | "analyzing" | "reshoot" | "draft" | "error">("idle");
+  const [step, setStep] = useState<"idle" | "analyzing" | "reshoot" | "draft" | "error">(
+    initialFile ? "analyzing" : "idle",
+  );
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [reshootMsg, setReshootMsg] = useState("");
@@ -41,59 +46,78 @@ export function PhotoAnalysisSheet({
   const [draft, setDraft] = useState<PhotoDraftState | null>(null);
   const [questions, setQuestions] = useState<ClarificationQuestion[]>([]);
 
-  const runAnalyze = async (base64: string, mimeType: string, forceEstimate = false) => {
-    setStep("analyzing");
-    setErrorMsg("");
-    try {
-      const res = await NutritionApiV2.analyzePhoto(
-        {
-          imageBase64: base64,
-          mimeType,
-          date,
-          mealSlot,
-          sourceSurface,
-          forceEstimate,
-        },
-        bearerToken,
-      );
-      if (res.status === "reject_reshoot" || res.status === "front_pack_prompt") {
-        setReshootMsg(res.userMessageRu ?? "Попробуйте переснять кадр.");
-        setAllowForce(Boolean(res.allowForcePhotoEstimate));
-        setStep("reshoot");
-        return;
+  const runAnalyze = useCallback(
+    async (base64: string, mimeType: string, forceEstimate = false) => {
+      setStep("analyzing");
+      setErrorMsg("");
+      try {
+        const res = await NutritionApiV2.analyzePhoto(
+          {
+            imageBase64: base64,
+            mimeType,
+            date,
+            mealSlot,
+            sourceSurface,
+            forceEstimate,
+          },
+          bearerToken,
+        );
+        if (res.status === "reject_reshoot" || res.status === "front_pack_prompt") {
+          setReshootMsg(res.userMessageRu ?? "Попробуйте переснять кадр.");
+          setAllowForce(Boolean(res.allowForcePhotoEstimate));
+          setStep("reshoot");
+          return;
+        }
+        if (res.status === "committed") {
+          onCommitted();
+          onClose();
+          return;
+        }
+        if (res.status === "awaiting_clarification" && res.draft && res.sessionId) {
+          setSessionId(res.sessionId);
+          setDraft(res.draft);
+          setQuestions(res.questions ?? []);
+          setStep("draft");
+          return;
+        }
+        setErrorMsg("Не удалось разобрать фото.");
+        setStep("error");
+      } catch (e) {
+        setErrorMsg(e instanceof Error ? e.message : "Ошибка разбора фото");
+        setStep("error");
       }
-      if (res.status === "committed") {
-        onCommitted();
-        onClose();
-        return;
+    },
+    [bearerToken, date, mealSlot, onClose, onCommitted, sourceSurface],
+  );
+
+  const processSelectedFile = useCallback(
+    async (file: File) => {
+      setStep("analyzing");
+      setErrorMsg("");
+      try {
+        const compressed = await compressFoodPhotoFile(file);
+        lastPhotoRef.current = compressed;
+        await runAnalyze(compressed.base64, compressed.mimeType, false);
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : "Не удалось сжать фото");
+        setStep("error");
       }
-      if (res.status === "awaiting_clarification" && res.draft && res.sessionId) {
-        setSessionId(res.sessionId);
-        setDraft(res.draft);
-        setQuestions(res.questions ?? []);
-        setStep("draft");
-        return;
-      }
-      setErrorMsg("Не удалось разобрать фото.");
-      setStep("error");
-    } catch (e) {
-      setErrorMsg(e instanceof Error ? e.message : "Ошибка разбора фото");
-      setStep("error");
+    },
+    [runAnalyze],
+  );
+
+  useEffect(() => {
+    if (initialFile && consumedInitialRef.current !== initialFile) {
+      consumedInitialRef.current = initialFile;
+      void processSelectedFile(initialFile);
     }
-  };
+  }, [initialFile, processSelectedFile]);
 
   const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    try {
-      const compressed = await compressFoodPhotoFile(file);
-      lastPhotoRef.current = compressed;
-      await runAnalyze(compressed.base64, compressed.mimeType, false);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Не удалось сжать фото");
-      setStep("error");
-    }
+    await processSelectedFile(file);
   };
 
   const handleSecondFrame = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -240,10 +264,24 @@ export function PhotoAnalysisSheet({
                     : `±${Math.round(draft.sigmaKcal)}`}
                 </span>
               </div>
-              <p className="nut-photo-macros">
-                Б {Math.round(draft.totalMacros.proteinG)} г · Ж {Math.round(draft.totalMacros.fatG)} г · У{" "}
-                {Math.round(draft.totalMacros.carbsG)} г · Клетчатка {Math.round(draft.totalMacros.fiberG)} г
-              </p>
+              <div className="nut-photo-macro-tiles">
+                <div className="nut-photo-mtile">
+                  <span>Белки</span>
+                  <b>{Math.round(draft.totalMacros.proteinG)} г</b>
+                </div>
+                <div className="nut-photo-mtile">
+                  <span>Жиры</span>
+                  <b>{Math.round(draft.totalMacros.fatG)} г</b>
+                </div>
+                <div className="nut-photo-mtile">
+                  <span>Углеводы</span>
+                  <b>{Math.round(draft.totalMacros.carbsG)} г</b>
+                </div>
+                <div className="nut-photo-mtile">
+                  <span>Клетчатка</span>
+                  <b>{Math.round(draft.totalMacros.fiberG)} г</b>
+                </div>
+              </div>
               {sigmaNarrowed && (
                 <p className="nut-photo-improved-note">
                   <Sparkles size={13} aria-hidden="true" /> Точность улучшена — учтём в TDEE точнее.

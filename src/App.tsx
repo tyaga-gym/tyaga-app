@@ -73,6 +73,7 @@ import {
 import type { AccountProfile } from "@tyaga-app/core/lib/account";
 import type { InstallableRelease } from "./device/release";
 import { api, ApiError } from "./services/ApiClient";
+import { signOutAccount } from "./services/signOut";
 import { productService } from "./services/ProductService";
 import { importService } from "./services/ImportService";
 import { friendsApi } from "./services/FriendsApi";
@@ -1616,6 +1617,29 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                 </button>
               </div>
             ) : null}
+            {!onDevice && account.email.endsWith("@local.invalid") ? (
+              <div className="offline-banner" role="status">
+                <Info size={18} />
+                <span>
+                  Открыт временный профиль Telegram. Если у тебя уже есть аккаунт «Тяги», выйди и войди по своей почте — потом подключи Telegram в разделе «Питание».
+                </span>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => {
+                    void signOutAccount(() => {
+                      history.replaceState(null, "", "/");
+                      onLogout();
+                    }).catch(() => {
+                      history.replaceState(null, "", "/");
+                      onLogout();
+                    });
+                  }}
+                >
+                  Выйти из профиля
+                </button>
+              </div>
+            ) : null}
             {loadError ? (
               <div className="error-banner" role="alert">
                 <Info size={18} />
@@ -2064,6 +2088,10 @@ function JournalApp({ account, onAccountChange, onLogout }: AppProps) {
                       timeZone={timeZone}
                       now={liveNow}
                       onEdit={() => setModal("account")}
+                      onLogout={() => {
+                        history.replaceState(null, "", "/");
+                        onLogout();
+                      }}
                       onWorkout={setDetail}
                       onFriends={() => go("friends")}
                       onBack={() => history.state?.profileEntry ? history.back() : go("overview")}
